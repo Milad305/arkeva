@@ -62,6 +62,7 @@ jobs:
 
       - name: Verify frontend output
         run: test -f frontend/dist/index.html
+
   docker-backend:
     name: Build and verify backend image
     runs-on: ubuntu-latest
@@ -102,6 +103,7 @@ jobs:
               console.log(\"All runtime dependencies loaded successfully\");
             "
           '
+
   docker-frontend:
     name: Build and verify frontend image
     runs-on: ubuntu-latest
@@ -123,6 +125,8 @@ jobs:
 
       - name: Verify frontend image
         run: |
+          set -e
+
           docker run -d \
             --name arkeva-frontend-test \
             -p 8080:80 \
@@ -137,11 +141,16 @@ jobs:
             sleep 2
           done
 
-          test -s /tmp/frontend-index.html
+          if [ ! -s /tmp/frontend-index.html ]; then
+            echo "Frontend container failed to serve index.html"
+            docker logs arkeva-frontend-test
+            exit 1
+          fi
+
           grep -q '<div id="root"></div>' /tmp/frontend-index.html
 
           echo "Frontend container is serving index.html successfully"
-  
+
   docker-landing:
     name: Build and verify landing image
     runs-on: ubuntu-latest
@@ -161,6 +170,8 @@ jobs:
 
       - name: Verify landing image
         run: |
+          set -euo pipefail
+
           docker run -d \
             --name arkeva-landing-test \
             -p 8081:80 \
@@ -175,19 +186,35 @@ jobs:
             sleep 2
           done
 
-          test -s /tmp/landing-index.html
-          grep -q 'پروژه‌یار' /tmp/landing-index.html
+          if [ ! -s /tmp/landing-index.html ]; then
+            echo "Landing container failed to serve index.html"
+            docker logs arkeva-landing-test
+            exit 1
+          fi
+
+          echo "Checking landing brand..."
+          grep -Fq 'آرکبان' /tmp/landing-index.html
+
           echo "Checking referenced assets..."
 
-          grep -oE '(src|href)="[^"]+"' /tmp/landing-index.html \
-            | cut -d '"' -f 2 \
-            | grep '^\./assets/' \
-            | while read -r asset; do
-                url="http://localhost:8081/${asset#./}"
+          mapfile -t assets < <(
+            grep -oE '(src|href)="[^"]+"' /tmp/landing-index.html \
+              | cut -d '"' -f 2 \
+              | grep '^\./assets/' || true
+          )
 
-                echo "Checking: $url"
-                curl -fsS "$url" -o /dev/null
-              done          
+          if [ "${#assets[@]}" -eq 0 ]; then
+            echo "No local assets found in index.html"
+            exit 1
+          fi
+
+          for asset in "${assets[@]}"; do
+            url="http://localhost:8081/${asset#./}"
+
+            echo "Checking: $url"
+            curl --retry 3 --retry-delay 1 --retry-connrefused \
+              -fsS "$url" -o /dev/null
+          done
 
           echo "Landing container and assets verified successfully"
 
@@ -224,6 +251,7 @@ jobs:
           tags: |
             ${{ env.IMAGE_NAME }}:latest
             ${{ env.IMAGE_NAME }}:${{ github.sha }}
+
   publish-frontend:
     name: Publish frontend image to GHCR
     runs-on: ubuntu-latest
@@ -256,8 +284,7 @@ jobs:
           tags: |
             ghcr.io/milad305/arkeva-frontend:latest
             ghcr.io/milad305/arkeva-frontend:${{ github.sha }}
-  
- 
+
   publish-landing:
     name: Publish landing image to GHCR
     runs-on: ubuntu-latest
