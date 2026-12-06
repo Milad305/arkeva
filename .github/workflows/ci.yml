@@ -177,8 +177,17 @@ jobs:
 
           test -s /tmp/landing-index.html
           grep -q 'پروژه‌یار' /tmp/landing-index.html
-          curl -fsS http://localhost:8081/assets/landing.css -o /dev/null
-          curl -fsS http://localhost:8081/assets/landing.js -o /dev/null
+          echo "Checking referenced assets..."
+
+          grep -oE '(src|href)="[^"]+"' /tmp/landing-index.html \
+            | cut -d '"' -f 2 \
+            | grep '^\./assets/' \
+            | while read -r asset; do
+                url="http://localhost:8081/${asset#./}"
+
+                echo "Checking: $url"
+                curl -fsS "$url" -o /dev/null
+              done          
 
           echo "Landing container and assets verified successfully"
 
