@@ -92,7 +92,7 @@ describe('رجیستری قواعد هشدار', () => {
   it('AC-AL-07 — متن هزینه بی `cbs.view_amounts` مبلغ ندارد', () => {
     const rule = RULES_BY_CODE.get('AL-CST-02');
     const finding = rule?.evaluate(reference, { tolerancePct: 0 }).find((entry) => entry.subjectId === 'C2');
-    expect(rule?.guidance(finding?.values ?? {}, true)).toContain('میلیون ریال');
+    expect(rule?.guidance(finding?.values ?? {}, true)).toContain('٬۰۰۰٬۰۰۰ ریال');
     expect(rule?.guidance(finding?.values ?? {}, false)).not.toContain('ریال');
   });
 

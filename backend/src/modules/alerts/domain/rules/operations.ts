@@ -108,7 +108,7 @@ export const STRUCTURE_RULES: RuleDef[] = [
     params: [],
     title: () => 'فعالیت بدون ناظر حوزه',
     guidance: (v) => `گزارش‌های ${fa(v['n'], 0)} فعالیت ناظر حوزه ندارند و به ${fa(v['fallback'])} می‌رسند.`,
-    link: () => '/settings/workflow#routes',
+    link: () => '/approval-routes',
     evaluate: (facts) => {
       const n = facts.leaves.filter((leaf) => leaf.method !== 'time_based' && !leaf.routed).length;
       return n > 0 ? [{ ...project(facts), severity: 'warning', values: { n, fallback: facts.fallbackApproverName }, audience: [PM] }] : [];

@@ -1,4 +1,4 @@
-# projeyar_field — اپ سرپرست کارگاه پروژه‌یار
+# arcban — اپ سرپرست کارگاه آرکبان
 
 اپ Flutter اندروید (F08). قواعد: `docs/rules/flutter-clean-bloc.md`؛ وضعیت و قرارداد API: `mobile/HANDOFF.md`.
 

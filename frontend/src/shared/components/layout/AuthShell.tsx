@@ -44,7 +44,7 @@ export function AuthShell({ headerAside, footer, formWidth = 400, children }: Au
           <Link to={ROUTES.login} className="row g10">
             <BrandMark size="lg" />
             <div className="brand-t">
-              <strong style={{ fontSize: 15 }}>پروژه‌یار</strong>
+              <strong style={{ fontSize: 15 }}>آرکبان</strong>
               <small>مدیریت پیشرفت پروژه‌های عمرانی</small>
             </div>
           </Link>
@@ -96,7 +96,7 @@ export function BackToLogin() {
 export function AuthFooter({ compact }: { compact?: boolean } = {}) {
   return (
     <footer className="col g8" style={{ alignItems: 'center', fontSize: 12, color: '#71717A' }}>
-      <span>©۱۴۰۴ پروژه‌یار. تمامی حقوق محفوظ است.</span>
+      <span>©۱۴۰۴ آرکبان. تمامی حقوق محفوظ است.</span>
       {!compact && (
         <span className="row g16 wrap jc">
           <Link to={ROUTES.help} className="tx6">

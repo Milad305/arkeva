@@ -22,6 +22,32 @@ export interface JwtKey {
   readonly secret: string;
 }
 
+export interface OrgInviteTemplateConfig {
+  readonly templateId: number;
+  readonly fullNameParam: string;
+  readonly orgParam: string;
+}
+
+export interface ProjectInviteTemplateConfig {
+  readonly templateId: number;
+  readonly roleParam: string;
+  readonly projectParam: string;
+  readonly orgParam: string;
+}
+
+export interface SupervisorInviteTemplateConfig {
+  readonly templateId: number;
+  readonly projectParam: string;
+  readonly orgParam: string;
+  readonly codeParam: string;
+}
+
+export interface InviteSmsTemplatesConfig {
+  readonly org: OrgInviteTemplateConfig | null;
+  readonly project: ProjectInviteTemplateConfig | null;
+  readonly supervisor: SupervisorInviteTemplateConfig | null;
+}
+
 export type SmsConfig =
   | { readonly provider: 'console' }
   | {
@@ -29,6 +55,7 @@ export type SmsConfig =
       readonly otpSmsKey: string;
       readonly otpTemplateId: number;
       readonly otpTemplateParam: string;
+      readonly inviteTemplates: InviteSmsTemplatesConfig;
     };
 
 const SMS_IR_ALIASES: ReadonlySet<string> = new Set(['sms.ir', 'smsir', 'sms-ir', 'sms_ir']);
@@ -232,6 +259,58 @@ export function loadConfig(env: Env): AppConfig {
   return config;
 }
 
+function templateParamName(env: Env, key: string, fallback: string, errors: ConfigErrors): string {
+  const raw = optional(env, key);
+  if (raw === null) return fallback;
+  const cleaned = raw.replace(/^#+|#+$/g, '').trim();
+  if (!cleaned) {
+    errors.add(`${key} معتبر نیست`);
+    return fallback;
+  }
+  return cleaned;
+}
+
+function optionalTemplateId(env: Env, key: string, errors: ConfigErrors): number | null {
+  const raw = optional(env, key);
+  if (raw === null) return null;
+  return int(env, key, 0, errors, 1);
+}
+
+function inviteTemplatesConfig(env: Env, errors: ConfigErrors): InviteSmsTemplatesConfig {
+  const orgTemplateId = optionalTemplateId(env, 'ORG_INVITE_TEMPLATE_ID', errors);
+  const projTemplateId = optionalTemplateId(env, 'PROJ_INVITE_TEMPLATE_ID', errors);
+  const supervisorTemplateId = optionalTemplateId(env, 'SUPERVISOR_INVITE_TEMPLATE_ID', errors);
+
+  return {
+    org:
+      orgTemplateId !== null
+        ? {
+            templateId: orgTemplateId,
+            fullNameParam: templateParamName(env, 'ORG_INVITE_FULLNAME', 'FULLNAME', errors),
+            orgParam: templateParamName(env, 'ORG_INVITE_ORG', 'ORG', errors),
+          }
+        : null,
+    project:
+      projTemplateId !== null
+        ? {
+            templateId: projTemplateId,
+            roleParam: templateParamName(env, 'PROJ_INVITE_ROLE', 'ROLE', errors),
+            projectParam: templateParamName(env, 'PROJ_INVITE_PROJECT', 'PROJECT', errors),
+            orgParam: templateParamName(env, 'PROJ_INVITE_ORG', 'ORG', errors),
+          }
+        : null,
+    supervisor:
+      supervisorTemplateId !== null
+        ? {
+            templateId: supervisorTemplateId,
+            projectParam: templateParamName(env, 'SUPERVISOR_INVITE_PROJECT', 'PROJECT', errors),
+            orgParam: templateParamName(env, 'SUPERVISOR_INVITE_ORG', 'ORG', errors),
+            codeParam: templateParamName(env, 'SUPERVISOR_INVITE_CODE', 'CODE', errors),
+          }
+        : null,
+  };
+}
+
 function smsConfig(env: Env, production: boolean, errors: ConfigErrors): SmsConfig {
   const raw = optional(env, 'SMS_PROVIDER')?.toLowerCase();
   if (!raw || raw === 'console') {
@@ -250,6 +329,7 @@ function smsConfig(env: Env, production: boolean, errors: ConfigErrors): SmsConf
       otpSmsKey,
       otpTemplateId,
       otpTemplateParam,
+      inviteTemplates: inviteTemplatesConfig(env, errors),
     };
   }
   errors.add('SMS_PROVIDER باید یکی از console، sms.ir باشد');

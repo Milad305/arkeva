@@ -54,7 +54,7 @@ export function LoginBrand() {
           }}
         >
           <span style={{ width: 6, height: 6, borderRadius: 999, background: '#16A34A' }} />
-          {`${toFaDigits(124)} پروژهٔ فعال روی پروژه‌یار`}
+          {`${toFaDigits(124)} پروژهٔ فعال روی آرکبان`}
         </span>
 
         <h2 style={{ fontSize: 30, fontWeight: 700, lineHeight: 1.4, margin: '4px 0 0' }}>
@@ -70,7 +70,7 @@ export function LoginBrand() {
             margin: 0,
           }}
         >
-          پروژه‌یار مکمل Microsoft Project است؛ گزارش‌های کارگاه را با ساختار WBS و CBS هم‌تراز
+          آرکبان مکمل Microsoft Project است؛ گزارش‌های کارگاه را با ساختار WBS و CBS هم‌تراز
           می‌کند تا پیشرفت فیزیکی و مالی پروژه را در یک نگاه ببینید.
         </p>
 

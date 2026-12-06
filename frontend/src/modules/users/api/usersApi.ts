@@ -36,7 +36,7 @@ export const usersApi = baseApi.injectEndpoints({
       queryFn: serverQuery(() => ENDPOINTS.USERS),
       providesTags: ['User', 'ProjectMember'],
     }),
-    inviteUser: build.mutation<{ invitationId: EntityId; inviteCode?: string }, InviteUserRequest>({
+    inviteUser: build.mutation<{ invitationId: EntityId; inviteCode?: string; smsSent?: boolean }, InviteUserRequest>({
       queryFn: serverQuery((body) => ({ url: ENDPOINTS.INVITATIONS, method: 'POST', body })),
       invalidatesTags: (_result, error) => (error ? [] : [...USERS_AFTER]),
     }),
@@ -82,6 +82,14 @@ export const usersApi = baseApi.injectEndpoints({
         url: ENDPOINTS.USER_DETAILS(userId),
         method: 'PATCH',
         body: { isOrgAdmin },
+      })),
+      invalidatesTags: (_result, error) => (error ? [] : ['User', 'Role']),
+    }),
+    updateOrgRoles: build.mutation<unknown, { userId: EntityId; orgRoleIds: EntityId[] }>({
+      queryFn: serverQuery(({ userId, orgRoleIds }) => ({
+        url: ENDPOINTS.USER_DETAILS(userId),
+        method: 'PATCH',
+        body: { orgRoleIds },
       })),
       invalidatesTags: (_result, error) => (error ? [] : ['User', 'Role']),
     }),
@@ -139,6 +147,7 @@ export const {
   useDisableUserMutation,
   useEnableUserMutation,
   useSetOrgAdminMutation,
+  useUpdateOrgRolesMutation,
   useSetRequire2faMutation,
   useGetRolesQuery,
   useRolesImpactQuery,
@@ -163,6 +172,7 @@ registerApiBehavior({
   },
   enableUser: { showSuccessToast: true, successMessage: 'حساب دوباره فعال شد.' },
   setOrgAdmin: { showSuccessToast: true, successMessage: 'نقش مدیر سازمان به‌روز شد.' },
+  updateOrgRoles: { showSuccessToast: true, successMessage: 'نقش‌های سطح سازمان ذخیره شد.' },
   createRole: { showSuccessToast: true, successMessage: 'نقش تازه ساخته شد.' },
   deleteRole: { showSuccessToast: true, successMessage: 'نقش حذف شد.' },
 });

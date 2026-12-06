@@ -1,5 +1,5 @@
-import 'package:projeyar_field/core/result/result.dart';
-import 'package:projeyar_field/features/sync/domain/entities/sync_entities.dart';
+import 'package:arcban/core/result/result.dart';
+import 'package:arcban/features/sync/domain/entities/sync_entities.dart';
 
 /// همگام‌سازی آینهٔ سرور (`GET /field/sync`) و ضربان (`POST /field/heartbeat`).
 abstract interface class SyncRepository {

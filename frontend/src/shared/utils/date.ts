@@ -1,4 +1,4 @@
-import { toJalaali, toGregorian } from 'jalaali-js';
+import { isValidJalaaliDate, jalaaliMonthLength, toJalaali, toGregorian } from 'jalaali-js';
 
 import { getDisplayPrefs } from './displayPrefs';
 import { toFaDigits, toEnDigits } from './num';
@@ -220,17 +220,26 @@ export function jalaliToIso(jalaliDate: string): string | null {
   const parts = toEnDigits(jalaliDate.trim())
     .split(/[/\-.]/)
     .map(Number);
+  if (parts.length !== 3) return null;
   const [jy, jm, jd] = parts;
 
-  if (!jy || !jm || !jd || jm < 1 || jm > 12 || jd < 1 || jd > 31) return null;
+  if (!jy || !jm || !jd || !Number.isInteger(jy) || !Number.isInteger(jm) || !Number.isInteger(jd)) return null;
   // ورودی میلادی (کاربر با ترجیح میلادی): سال‌ها هم‌پوشانی ندارند
-  if (jy >= 1700) return `${jy}-${String(jm).padStart(2, '0')}-${String(jd).padStart(2, '0')}`;
+  if (jy >= 1700) {
+    if (jm < 1 || jm > 12 || jd < 1 || jd > 31) return null;
+    const check = new Date(Date.UTC(jy, jm - 1, jd));
+    if (check.getUTCFullYear() !== jy || check.getUTCMonth() !== jm - 1 || check.getUTCDate() !== jd) return null;
+    return `${jy}-${String(jm).padStart(2, '0')}-${String(jd).padStart(2, '0')}`;
+  }
 
+  if (!isValidJalaaliDate(jy, jm, jd)) return null;
   const g = toGregorian(jy, jm, jd);
   const mm = String(g.gm).padStart(2, '0');
   const dd = String(g.gd).padStart(2, '0');
   return `${g.gy}-${mm}-${dd}`;
 }
+
+export { isValidJalaaliDate, jalaaliMonthLength };
 
 /** امروز به وقت تهران، شمسی و قالب‌بندی‌شده. */
 export function todayJalali(): string {

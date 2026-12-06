@@ -2,20 +2,20 @@ import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:injectable/injectable.dart';
-import 'package:projeyar_field/core/error/failure.dart';
-import 'package:projeyar_field/core/network/network_info.dart';
-import 'package:projeyar_field/core/time/clock.dart';
-import 'package:projeyar_field/core/util/streams.dart';
-import 'package:projeyar_field/features/activities/domain/entities/activity_entities.dart';
-import 'package:projeyar_field/features/activities/domain/repositories/activities_repository.dart';
-import 'package:projeyar_field/features/activities/domain/usecases/watch_today_activities.dart';
-import 'package:projeyar_field/features/camera/domain/repositories/photo_repository.dart';
-import 'package:projeyar_field/features/queue/domain/entities/queue_entities.dart';
-import 'package:projeyar_field/features/queue/domain/repositories/queue_repository.dart';
-import 'package:projeyar_field/features/queue/domain/usecases/run_sync_cycle.dart';
-import 'package:projeyar_field/features/reports/domain/repositories/reports_repository.dart';
-import 'package:projeyar_field/features/sync/domain/entities/sync_entities.dart';
-import 'package:projeyar_field/features/sync/domain/repositories/sync_repository.dart';
+import 'package:arcban/core/error/failure.dart';
+import 'package:arcban/core/network/network_info.dart';
+import 'package:arcban/core/time/clock.dart';
+import 'package:arcban/core/util/streams.dart';
+import 'package:arcban/features/activities/domain/entities/activity_entities.dart';
+import 'package:arcban/features/activities/domain/repositories/activities_repository.dart';
+import 'package:arcban/features/activities/domain/usecases/watch_today_activities.dart';
+import 'package:arcban/features/camera/domain/repositories/photo_repository.dart';
+import 'package:arcban/features/queue/domain/entities/queue_entities.dart';
+import 'package:arcban/features/queue/domain/repositories/queue_repository.dart';
+import 'package:arcban/features/queue/domain/usecases/run_sync_cycle.dart';
+import 'package:arcban/features/reports/domain/repositories/reports_repository.dart';
+import 'package:arcban/features/sync/domain/entities/sync_entities.dart';
+import 'package:arcban/features/sync/domain/repositories/sync_repository.dart';
 
 part 'today_bloc.freezed.dart';
 
@@ -54,12 +54,14 @@ abstract class TodayState with _$TodayState {
   const TodayState._();
 
   /// ناظر فعالیت‌های امروز برای «ناظر: …».
-  String? get approverName => activities.map((a) => a.approverName).whereType<String>().firstOrNull;
+  String? get approverName =>
+      activities.map((a) => a.approverName).whereType<String>().firstOrNull;
 
   /// مهلت گزارش امروز: زودترین ساعت یادآوری فعال پروژه‌ها (`rules.dailyReminder`).
   String? get deadline => DailyReminder.earliest(projects);
 
-  Project? projectOf(String id) => projects.where((p) => p.id == id).firstOrNull;
+  Project? projectOf(String id) =>
+      projects.where((p) => p.id == id).firstOrNull;
 
   bool get neverSynced => sync.lastSyncAt == null;
 }
@@ -67,8 +69,17 @@ abstract class TodayState with _$TodayState {
 /// M03 امروز (F08 ۹): همه از پایگاه دادهٔ محلی تا بی‌شبکه هم زیر ۲ ثانیه باز شود.
 @injectable
 class TodayBloc extends Bloc<TodayEvent, TodayState> {
-  TodayBloc(this._today, this._activities, this._queue, this._sync, this._reports, this._photos, this._network, this._cycle, Clock clock)
-    : super(TodayState(today: TehranTime.today(clock.now()))) {
+  TodayBloc(
+    this._today,
+    this._activities,
+    this._queue,
+    this._sync,
+    this._reports,
+    this._photos,
+    this._network,
+    this._cycle,
+    Clock clock,
+  ) : super(TodayState(today: TehranTime.today(clock.now()))) {
     on<TodayStarted>(_onStarted, transformer: restartable());
     on<TodayRefreshed>(_onRefreshed, transformer: droppable());
   }
@@ -111,7 +122,10 @@ class TodayBloc extends Bloc<TodayEvent, TodayState> {
     );
   }
 
-  Future<void> _onRefreshed(TodayRefreshed event, Emitter<TodayState> emit) async {
+  Future<void> _onRefreshed(
+    TodayRefreshed event,
+    Emitter<TodayState> emit,
+  ) async {
     emit(state.copyWith(refreshing: true, failure: null));
     final result = await _cycle();
     emit(state.copyWith(refreshing: false, failure: result.failure));

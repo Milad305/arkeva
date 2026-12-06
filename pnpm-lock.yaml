@@ -12,6 +12,9 @@ importers:
 
   backend:
     dependencies:
+      '@avan-persian/holidays':
+        specifier: ^0.1.1
+        version: 0.1.1
       '@aws-sdk/client-s3':
         specifier: 3.1167.0
         version: 3.1167.0
@@ -78,6 +81,9 @@ importers:
       helmet:
         specifier: 8.3.0
         version: 8.3.0
+      jalaali-js:
+        specifier: ^2.0.1
+        version: 2.0.1
       kysely:
         specifier: 0.29.8
         version: 0.29.8
@@ -87,6 +93,9 @@ importers:
       nestjs-pino:
         specifier: 5.3.1
         version: 5.3.1(@nestjs/common@12.4.2(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@12.4.2)(pino-http@11.0.0)(pino@10.4.0)(rxjs@7.8.2)
+      persian-holidays:
+        specifier: ^1.6.1
+        version: 1.6.1
       pg:
         specifier: 8.23.1
         version: 8.23.1
@@ -199,12 +208,18 @@ importers:
       react:
         specifier: ^18.3.1
         version: 18.3.1
+      react-date-object:
+        specifier: ^2.1.9
+        version: 2.1.9
       react-dom:
         specifier: ^18.3.1
         version: 18.3.1(react@18.3.1)
       react-hook-form:
         specifier: ^7.54.2
         version: 7.92.0(@types/react@18.3.31)(react@18.3.1)
+      react-multi-date-picker:
+        specifier: ^4.5.2
+        version: 4.5.2(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       react-redux:
         specifier: ^9.2.0
         version: 9.3.1(@types/react@18.3.31)(react@18.3.1)(redux@5.0.1)
@@ -311,6 +326,12 @@ packages:
 
   '@asamuzakjp/css-color@3.2.0':
     resolution: {integrity: sha512-K1A6z8tS3XsmCMM86xoWdn7Fkdn9m6RSVtocUrJYIwZnFVkng/PvkEoWtOWmP+Scc6saYWHWZYbndEEXxl24jw==}
+
+  '@avan-persian/core@0.1.1':
+    resolution: {integrity: sha512-ack+kzb7/ukrTSu+S2RGuvRY4KTRhFEt0Q+xdgZJbU0LOVAFUiKgjbk65V3RkOeFxoHbIpodm0lrUsnLfSLbFw==}
+
+  '@avan-persian/holidays@0.1.1':
+    resolution: {integrity: sha512-MnCkEd8bnyc7gxA2yWdUumKmhZZX6+9WuDmuCfmW1pmK96zlQyB0WB+Qu/Dm+OxI/haiZnS6R4nU2VEWAkFvZg==}
 
   '@aws-sdk/checksums@3.1002.5':
     resolution: {integrity: sha512-OHlfkNzDFjYnwNPABhwAkDTUi0HPjfsKUHJDR0bSMORpCXNzRpInPCNCIT08xKDhjaPlcLJ+2Av+Sk7hHnuC8A==}
@@ -2787,6 +2808,9 @@ packages:
     resolution: {integrity: sha512-BS8PfmtDGnrgYdOonGZQdLZslWIeCGFP9tpan0hi1Co2Zr2NKADsvGYA8XxuG/4UWgJ6Cjtv+YJnB6MM69QGlQ==}
     engines: {node: '>= 0.4'}
 
+  date-fns-jalali@4.4.0:
+    resolution: {integrity: sha512-LWJaRAyvYW1/uenMQ+UkjEu5tp/kH+VXiuTAIsayev5+3DyQyF0yxIgI0hWtKLLoWZHjfhQIZMPUx+esCO0ljw==}
+
   dateformat@4.6.3:
     resolution: {integrity: sha512-2P0p0pFGzHS5EMnhdxQi7aJN+iMheud0UhG4dlE1DLAlvL8JHjJJTX/CSm4JXwV0Ka5nGk3zC5mcb5bUQUxxMA==}
 
@@ -4037,6 +4061,10 @@ packages:
   pend@1.2.0:
     resolution: {integrity: sha512-F3asv42UuXchdzt+xXqfW1OGlVBe+mxa2mqI0pg5yAHZPvFmY3Y6drSf/GQ1A86WgWEN9Kzh/WrgKa6iGcHXLg==}
 
+  persian-holidays@1.6.1:
+    resolution: {integrity: sha512-87Vs4x/VdIG/VAa6lUh/2mjYloOlO4rDIFLJQVKuhrghQ2vX1ZlKxgUYK6zDf4tPLNVW0EokNdBK35xIQGHQtg==}
+    engines: {node: '>=18.0.0'}
+
   pg-boss@12.38.2:
     resolution: {integrity: sha512-nvB9hB2cDJGSPUwYjN/Mth+EE3zvxffkp7uKXIiYloMAaxSoEiutmZi9mpSW85hNCcPChf3yicNXdwhIWkv2nA==}
     engines: {node: '>=22.12.0'}
@@ -4261,10 +4289,19 @@ packages:
     resolution: {integrity: sha512-K5zQjDllxWkf7Z5xJdV0/B0WTNqx6vxG70zJE4N0kBs4LovmEYWJzQGxC9bS9RAKu3bgM40lrd5zoLJ12MQ5BA==}
     engines: {node: '>= 0.10'}
 
+  react-date-object@2.1.9:
+    resolution: {integrity: sha512-BHxD/quWOTo9fLKV/cfL/M31ePoj4a1JaJ/CnOf8Ndg3mrkh4x9wEMMkCfTrzduxDOgU8ZgR8uarhqI5G71sTg==}
+
   react-dom@18.3.1:
     resolution: {integrity: sha512-5m4nQKp+rZRb09LNH59GM4BxTh9251/ylbKIbpe7TpGxfJ+9kv6BLkLBXIjjspbgbnIBNqlI23tRnTWT0snUIw==}
     peerDependencies:
       react: ^18.3.1
+
+  react-element-popper@2.1.7:
+    resolution: {integrity: sha512-tuM2OxKlW32h+6uFSK6EENHPeZ2OGgOipHfOAl+VLWEv9/j3QkSGbD+ADX3A9uJlmq24i37n28RjJmAbGTfpEg==}
+    peerDependencies:
+      react: '>=16.8.0'
+      react-dom: '>=16.8.0'
 
   react-hook-form@7.92.0:
     resolution: {integrity: sha512-O5ILyY5fYHN7N13Pfxpe55KboyNFsJdM03BHpshQkClJd8raugiAUGY7VjifITrfhVxyx81ko25azXCoayhf1w==}
@@ -4278,6 +4315,12 @@ packages:
 
   react-is@17.0.2:
     resolution: {integrity: sha512-w2GsyukL62IJnlaff/nRegPQR94C/XXamvMWmSHRJ4y7Ts/4ocGRmTHvOs8PSE6pB3dWOrD/nueuU5sduBsQ4w==}
+
+  react-multi-date-picker@4.5.2:
+    resolution: {integrity: sha512-FgWjZB3Z6IA6XpcWiLPk85PwcRUhOiYhKK42o5k672gD/n2I6rzPfQ8bUrldOIiF/Z7FfOCdH7a6FeubzqteLg==}
+    peerDependencies:
+      react: '>=16.8.0'
+      react-dom: '>=16.8.0'
 
   react-redux@9.3.1:
     resolution: {integrity: sha512-vxMLT0lalUjbZPkoTepWyKAZbjIIFssNx/CEL9lTfwQBU6XpkGSmCNdcCIrkOBUgB68uftZMnbXVb6DwGnhRKQ==}
@@ -5263,6 +5306,14 @@ snapshots:
       '@csstools/css-parser-algorithms': 3.0.5(@csstools/css-tokenizer@3.0.4)
       '@csstools/css-tokenizer': 3.0.4
       lru-cache: 10.4.3
+
+  '@avan-persian/core@0.1.1':
+    dependencies:
+      date-fns-jalali: 4.4.0
+
+  '@avan-persian/holidays@0.1.1':
+    dependencies:
+      '@avan-persian/core': 0.1.1
 
   '@aws-sdk/checksums@3.1002.5':
     dependencies:
@@ -7611,6 +7662,8 @@ snapshots:
       es-errors: 1.3.0
       is-data-view: 1.0.2
 
+  date-fns-jalali@4.4.0: {}
+
   dateformat@4.6.3: {}
 
   debug@4.4.3(supports-color@7.2.0):
@@ -8989,6 +9042,8 @@ snapshots:
 
   pend@1.2.0: {}
 
+  persian-holidays@1.6.1: {}
+
   pg-boss@12.38.2(@opentelemetry/api@1.10.0):
     dependencies:
       '@opentelemetry/api': 1.10.0
@@ -9213,11 +9268,18 @@ snapshots:
       iconv-lite: 0.7.3
       unpipe: 1.0.0
 
+  react-date-object@2.1.9: {}
+
   react-dom@18.3.1(react@18.3.1):
     dependencies:
       loose-envify: 1.4.0
       react: 18.3.1
       scheduler: 0.23.2
+
+  react-element-popper@2.1.7(react-dom@18.3.1(react@18.3.1))(react@18.3.1):
+    dependencies:
+      react: 18.3.1
+      react-dom: 18.3.1(react@18.3.1)
 
   react-hook-form@7.92.0(@types/react@18.3.31)(react@18.3.1):
     dependencies:
@@ -9226,6 +9288,13 @@ snapshots:
       '@types/react': 18.3.31
 
   react-is@17.0.2: {}
+
+  react-multi-date-picker@4.5.2(react-dom@18.3.1(react@18.3.1))(react@18.3.1):
+    dependencies:
+      react: 18.3.1
+      react-date-object: 2.1.9
+      react-dom: 18.3.1(react@18.3.1)
+      react-element-popper: 2.1.7(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
 
   react-redux@9.3.1(@types/react@18.3.31)(react@18.3.1)(redux@5.0.1):
     dependencies:

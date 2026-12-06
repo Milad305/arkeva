@@ -5,11 +5,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:formz/formz.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:injectable/injectable.dart';
-import 'package:projeyar_field/core/error/failure.dart';
-import 'package:projeyar_field/core/result/result.dart';
-import 'package:projeyar_field/features/auth/domain/entities/auth_entities.dart';
-import 'package:projeyar_field/features/auth/domain/usecases/auth_usecases.dart';
-import 'package:projeyar_field/features/auth/presentation/forms/auth_inputs.dart';
+import 'package:arcban/core/error/failure.dart';
+import 'package:arcban/core/result/result.dart';
+import 'package:arcban/features/auth/domain/entities/auth_entities.dart';
+import 'package:arcban/features/auth/domain/usecases/auth_usecases.dart';
+import 'package:arcban/features/auth/presentation/forms/auth_inputs.dart';
 
 part 'otp_bloc.freezed.dart';
 
@@ -18,7 +18,11 @@ sealed class OtpEvent {
 }
 
 final class OtpStarted extends OtpEvent {
-  const OtpStarted({required this.challenge, required this.mobile, this.inviteCode});
+  const OtpStarted({
+    required this.challenge,
+    required this.mobile,
+    this.inviteCode,
+  });
   final OtpChallenge challenge;
   final String mobile;
 
@@ -73,7 +77,8 @@ abstract class OtpState with _$OtpState {
 /// M02 کد ورود: تأیید پنج رقم و ارسال دوباره با شمارش معکوس.
 @injectable
 class OtpBloc extends Bloc<OtpEvent, OtpState> {
-  OtpBloc(this._verify, this._requestCode, this._requestInvite) : super(const OtpState()) {
+  OtpBloc(this._verify, this._requestCode, this._requestInvite)
+    : super(const OtpState()) {
     on<OtpStarted>(_onStarted);
     on<OtpCodeChanged>(_onCodeChanged);
     on<OtpSubmitted>(_onSubmitted, transformer: droppable());
@@ -92,16 +97,27 @@ class OtpBloc extends Bloc<OtpEvent, OtpState> {
 
   void _onStarted(OtpStarted event, Emitter<OtpState> emit) {
     final length = event.challenge.codeLength;
-    emit(state.copyWith(challenge: event.challenge, mobile: event.mobile, inviteCode: event.inviteCode, code: OtpCodeInput.pure(length: length)));
+    emit(
+      state.copyWith(
+        challenge: event.challenge,
+        mobile: event.mobile,
+        inviteCode: event.inviteCode,
+        code: OtpCodeInput.pure(length: length),
+      ),
+    );
     _startCountdown(event.challenge.resendAfterSec, emit);
   }
 
-  Future<void> _onCodeChanged(OtpCodeChanged event, Emitter<OtpState> emit) async {
+  Future<void> _onCodeChanged(
+    OtpCodeChanged event,
+    Emitter<OtpState> emit,
+  ) async {
     final length = state.challenge?.codeLength ?? 5;
     final code = OtpCodeInput.dirty(event.value, length: length);
     emit(state.copyWith(code: code, failure: null));
     // با کامل شدن کد، خودکار تأیید می‌شود (کمتر از یک دقیقه؛ F08 ۱)
-    if (code.isValid && state.status != FormzSubmissionStatus.inProgress) add(const OtpSubmitted());
+    if (code.isValid && state.status != FormzSubmissionStatus.inProgress)
+      add(const OtpSubmitted());
   }
 
   Future<void> _onSubmitted(OtpSubmitted event, Emitter<OtpState> emit) async {
@@ -111,22 +127,42 @@ class OtpBloc extends Bloc<OtpEvent, OtpState> {
       emit(state.copyWith(showErrors: true));
       return;
     }
-    emit(state.copyWith(status: FormzSubmissionStatus.inProgress, failure: null));
-    final result = await _verify(VerifyCodeParams(otpToken: challenge.otpToken, code: state.code.normalized));
+    emit(
+      state.copyWith(status: FormzSubmissionStatus.inProgress, failure: null),
+    );
+    final result = await _verify(
+      VerifyCodeParams(
+        otpToken: challenge.otpToken,
+        code: state.code.normalized,
+      ),
+    );
     switch (result) {
       case Ok(:final value):
         _timer?.cancel();
-        emit(state.copyWith(status: FormzSubmissionStatus.success, user: value));
+        emit(
+          state.copyWith(status: FormzSubmissionStatus.success, user: value),
+        );
       case Err(:final failure):
-        emit(state.copyWith(status: FormzSubmissionStatus.failure, failure: failure, showErrors: true));
+        emit(
+          state.copyWith(
+            status: FormzSubmissionStatus.failure,
+            failure: failure,
+            showErrors: true,
+          ),
+        );
     }
   }
 
-  Future<void> _onResend(OtpResendRequested event, Emitter<OtpState> emit) async {
+  Future<void> _onResend(
+    OtpResendRequested event,
+    Emitter<OtpState> emit,
+  ) async {
     if (!state.canResend) return;
     emit(state.copyWith(resending: true, failure: null));
     final invite = state.inviteCode;
-    final result = invite != null ? await _requestInvite(invite) : await _requestCode(state.mobile);
+    final result = invite != null
+        ? await _requestInvite(invite)
+        : await _requestCode(state.mobile);
     switch (result) {
       case Ok(:final value):
         emit(
@@ -148,7 +184,10 @@ class OtpBloc extends Bloc<OtpEvent, OtpState> {
     _timer?.cancel();
     emit(state.copyWith(resendIn: seconds));
     if (seconds <= 0) return;
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) => add(const _OtpTicked()));
+    _timer = Timer.periodic(
+      const Duration(seconds: 1),
+      (_) => add(const _OtpTicked()),
+    );
   }
 
   @override

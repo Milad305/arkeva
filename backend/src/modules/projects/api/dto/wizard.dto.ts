@@ -34,11 +34,16 @@ export class WizardBasicDto {
   @MaxLength(50)
   readonly projectTypeId!: string | null;
   @ApiProperty() @IsString() @MaxLength(300) readonly location!: string;
-  @ApiProperty({ type: String, nullable: true, description: 'با ذخیره‌سازی فایل می‌آید؛ فعلاً نادیده' })
+  @ApiProperty({ type: String, nullable: true, description: 'نام فایل تصویر انتخاب‌شده' })
   @IsOptional()
   @IsString()
   @MaxLength(200)
   readonly imageName!: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true, description: 'کلید ذخیره‌سازی تصویر پیش‌نویس' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  readonly imageKey?: string | null;
 }
 
 export class WizardMilestoneDto {
@@ -142,4 +147,38 @@ export class OfficialHolidaysQuery {
 export class OrgHolidayRequest {
   @ApiProperty({ type: String, format: 'date' }) @IsISO8601(DATE) readonly date!: string;
   @ApiProperty() @IsString() @MaxLength(200) readonly title!: string;
+}
+
+export class OrgHolidayOverrideRequest {
+  @ApiProperty({ type: String, format: 'date', description: 'تاریخ اصلی تعطیلی در تقویم پایهٔ کشور' })
+  @IsISO8601(DATE)
+  readonly replacesDate!: string;
+
+  @ApiProperty({ enum: ['moved', 'removed'] })
+  @IsIn(['moved', 'removed'], { message: 'نوع تغییر باید moved یا removed باشد.' })
+  readonly kind!: 'moved' | 'removed';
+
+  @ApiPropertyOptional({ type: String, format: 'date', description: 'تاریخ جدید در حالت جابه‌جایی' })
+  @IsOptional()
+  @IsISO8601(DATE)
+  readonly date?: string;
+
+  @ApiPropertyOptional({ description: 'عنوان جدید در حالت جابه‌جایی یا ویرایش' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  readonly title?: string;
+}
+
+export class UpdateOrgHolidayRequest {
+  @ApiPropertyOptional({ type: String, format: 'date' })
+  @IsOptional()
+  @IsISO8601(DATE)
+  readonly date?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  readonly title?: string;
 }

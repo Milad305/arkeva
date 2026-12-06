@@ -22,6 +22,7 @@ import { Menu, type MenuEntry } from '@/shared/components/ui/Menu';
 import { Stat, StatStrip } from '@/shared/components/ui/KpiCard';
 import { ProgressBar } from '@/shared/components/ui/ProgressBar';
 import { SegmentedControl } from '@/shared/components/ui/Tabs';
+import { MoneyInput } from '@/shared/components/ui/MoneyInput';
 import { TextInput } from '@/shared/components/ui/TextInput';
 import { Timeline } from '@/shared/components/ui/Timeline';
 import { TreeTable } from '@/shared/components/ui/TreeTable';
@@ -48,8 +49,6 @@ export interface TemplatePanelProps {
   onSetDefault: (isDefault: boolean) => void;
 }
 
-const MILLION = 1_000_000;
-
 const METHOD_LABEL = (method: LeafMeasurementMethod | null) =>
   method ? LEAF_MEASUREMENT_METHODS[method] : '—';
 
@@ -64,9 +63,9 @@ const DEADLINE_LABELS: Record<string, string> = {
   escalate: 'ارجاع به جایگزین',
 };
 
-/** بودجهٔ پیش‌نمایش پیش‌فرض به میلیون ریال — مثال مرجع ۱٬۰۰۰ (AC-TP-01). */
-const defaultBudgetMillions = (template: TemplateDetailDto) =>
-  template.id === 'tpl-reference' ? 1_000 : 500_000;
+/** بودجهٔ پیش‌نمایش پیش‌فرض به ریال کامل — مثال مرجع ۱٬۰۰۰٬۰۰۰٬۰۰۰ ریال (AC-TP-01). */
+const defaultBudgetRial = (template: TemplateDetailDto) =>
+  template.id === 'tpl-reference' ? '1000000000' : '500000000000';
 
 /**
  * پنل پیش‌نمایش قالب (W31) — سرِ قالب، شمارها، چهار زبانهٔ بوم و پانویس
@@ -86,13 +85,13 @@ export function TemplatePanel({
   onSetDefault,
 }: TemplatePanelProps) {
   const [tab, setTab] = useState<TemplateTab>('wbs');
-  const [budgetMillions, setBudgetMillions] = useState(() => defaultBudgetMillions(template));
+  const [budgetRial, setBudgetRial] = useState(() => defaultBudgetRial(template));
   const [workdays, setWorkdays] = useState(template.referenceDurationWd);
   const [expandedIds, setExpandedIds] = useState<ReadonlySet<EntityId>>(new Set());
 
   const preview = useGetTemplatePreviewQuery({
     templateId: template.id,
-    cbsBudgetRial: String(Math.max(0, Math.round(budgetMillions)) * MILLION),
+    cbsBudgetRial: budgetRial || '0',
     projectWorkdays: workdays,
   });
 
@@ -246,13 +245,12 @@ export function TemplatePanel({
 
       {(tab === 'wbs' || tab === 'cbs') && (
         <div className="row wrap g12" style={{ padding: '10px 18px 0', alignItems: 'flex-end' }}>
-          <FormField label={<span className="t-xs tx5">بودجهٔ CBS پیش‌نمایش (میلیون ریال)</span>}>
-            <TextInput
+          <FormField label={<span className="t-xs tx5">بودجهٔ CBS پیش‌نمایش (ریال)</span>}>
+            <MoneyInput
               size="sm"
-              ltr
-              style={{ width: 150 }}
-              value={faNum(budgetMillions)}
-              onChange={(event) => setBudgetMillions(Number(toEnDigits(event.target.value).replace(/[^\d]/g, '')) || 0)}
+              style={{ width: 180 }}
+              value={budgetRial}
+              onValueChange={(next) => setBudgetRial(next ?? '0')}
             />
           </FormField>
           <FormField label={<span className="t-xs tx5">مدت پروژه (روز کاری)</span>}>

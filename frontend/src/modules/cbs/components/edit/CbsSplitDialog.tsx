@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { AppButton } from '@/shared/components/ui/AppButton';
 import { IconButton } from '@/shared/components/ui/IconButton';
 import { Modal } from '@/shared/components/ui/Modal';
+import { MoneyInput } from '@/shared/components/ui/MoneyInput';
 import { TextInput } from '@/shared/components/ui/TextInput';
 import { formatQuantity, toFaDigits } from '@/shared/utils/num';
 import { parseNumber } from '@/modules/plan/services/parseNumber';
@@ -113,14 +114,23 @@ export function CbsSplitDialog({ item, onClose, onSplit }: CbsSplitDialogProps) 
                   <label className="lbl" htmlFor={`split-amount-${part.id}`}>
                     {unitRate ? `مقدار (${item.unit ?? 'واحد'})` : 'مبلغ (ریال)'}
                   </label>
-                  <TextInput
-                    id={`split-amount-${part.id}`}
-                    size="sm"
-                    ltr={!unitRate}
-                    value={part.amount}
-                    invalid={touched && Boolean(partErrors[index]) && Boolean(part.title.trim())}
-                    onChange={(event) => update({ amount: event.target.value })}
-                  />
+                  {unitRate ? (
+                    <TextInput
+                      id={`split-amount-${part.id}`}
+                      size="sm"
+                      value={part.amount}
+                      invalid={touched && Boolean(partErrors[index]) && Boolean(part.title.trim())}
+                      onChange={(event) => update({ amount: event.target.value })}
+                    />
+                  ) : (
+                    <MoneyInput
+                      id={`split-amount-${part.id}`}
+                      size="sm"
+                      value={part.amount || null}
+                      invalid={touched && Boolean(partErrors[index]) && Boolean(part.title.trim())}
+                      onValueChange={(next) => update({ amount: next ?? '' })}
+                    />
+                  )}
                 </div>
               </div>
               {touched && partErrors[index] && <span className="hint err">{partErrors[index]}</span>}

@@ -12,6 +12,7 @@ import { ROUTER_BASENAME } from '@/shared/utils/appUrl';
 // همهٔ صفحه‌ها lazy هستند تا هر ماژول chunk خودش را داشته باشد.
 const LoginPage = lazy(() => import('@/modules/auth/pages/LoginPage'));
 const RegisterPage = lazy(() => import('@/modules/auth/pages/RegisterPage'));
+const ActivateAccountPage = lazy(() => import('@/modules/auth/pages/ActivateAccountPage'));
 const OtpPage = lazy(() => import('@/modules/auth/pages/OtpPage'));
 const ResetPasswordPage = lazy(() => import('@/modules/auth/pages/ResetPasswordPage'));
 const ProjectsPage = lazy(() => import('@/modules/projects/pages/ProjectsPage'));
@@ -23,9 +24,13 @@ const WbsPage = lazy(() => import('@/modules/wbs/pages/WbsPage'));
 const WbsEditPage = lazy(() => import('@/modules/wbs/pages/WbsEditPage'));
 const CbsPage = lazy(() => import('@/modules/cbs/pages/CbsPage'));
 const CbsEditPage = lazy(() => import('@/modules/cbs/pages/CbsEditPage'));
+const CbsImportPage = lazy(() => import('@/modules/cbs/pages/CbsImportPage'));
+const CostLedgerPage = lazy(() => import('@/modules/costs/pages/CostLedgerPage'));
 const LinksPage = lazy(() => import('@/modules/links/pages/LinksPage'));
+const LinksAutoMatchPage = lazy(() => import('@/modules/links/pages/LinksAutoMatchPage'));
 const MembersPage = lazy(() => import('@/modules/team/pages/MembersPage'));
 const AssignmentPage = lazy(() => import('@/modules/team/pages/AssignmentPage'));
+const ApprovalRoutesPage = lazy(() => import('@/modules/team/pages/ApprovalRoutesPage'));
 const RisksPage = lazy(() => import('@/modules/risks/pages/RisksPage'));
 const RiskDetailPage = lazy(() => import('@/modules/risks/pages/RiskDetailPage'));
 const OrgRisksPage = lazy(() => import('@/modules/risks/pages/OrgRisksPage'));
@@ -42,6 +47,7 @@ const ProjectSettingsLayout = lazy(() => import('@/modules/settings/pages/Projec
 const GeneralSettingsPage = lazy(() => import('@/modules/settings/pages/GeneralSettingsPage'));
 const WorkflowSettingsPage = lazy(() => import('@/modules/settings/pages/WorkflowSettingsPage'));
 const IntegrationSettingsPage = lazy(() => import('@/modules/settings/pages/IntegrationSettingsPage'));
+const OrgCalendarPage = lazy(() => import('@/modules/settings/pages/OrgCalendarPage'));
 const AccountPage = lazy(() => import('@/modules/account/pages/AccountPage'));
 const HelpPage = lazy(() => import('@/modules/help/pages/HelpPage'));
 const UsersPage = lazy(() => import('@/modules/users/pages/UsersPage'));
@@ -80,6 +86,7 @@ function AuthRoute({ element }: { element: ReactNode }) {
 export const router = createBrowserRouter([
   { path: ROUTES.login, element: <AuthRoute element={<LoginPage />} /> },
   { path: ROUTES.register, element: <AuthRoute element={<RegisterPage />} /> },
+  { path: ROUTES.activate, element: <AuthRoute element={<ActivateAccountPage />} /> },
   { path: ROUTES.otp, element: <AuthRoute element={<OtpPage />} /> },
   { path: ROUTES.resetPassword, element: <AuthRoute element={<ResetPasswordPage />} /> },
 
@@ -133,6 +140,14 @@ export const router = createBrowserRouter([
         path: ROUTES.mspReview,
         element: <ProtectedRoute permissions={['msp.import']}>{withSuspense(<MspImportPage step={3} />)}</ProtectedRoute>,
       },
+      {
+        path: ROUTES.orgCalendar,
+        element: <ProtectedRoute permissions={['org.settings']}>{withSuspense(<OrgCalendarPage />)}</ProtectedRoute>,
+      },
+      {
+        path: '/settings',
+        element: <Navigate to={ROUTES.orgCalendar} replace />,
+      },
       ...PENDING_ORG_PAGES.map(([path, title]) => ({
         path,
         element: withSuspense(<SectionPendingPage title={title} />),
@@ -173,6 +188,14 @@ export const router = createBrowserRouter([
             element: <ProtectedRoute permissions={['cbs.view']}>{withSuspense(<CbsPage />)}</ProtectedRoute>,
           },
           {
+            path: 'costs',
+            element: (
+              <ProtectedRoute permissions={['cost.view', 'cbs.view_amounts']}>
+                {withSuspense(<CostLedgerPage />)}
+              </ProtectedRoute>
+            ),
+          },
+          {
             path: 'members',
             element: <ProtectedRoute permissions={['team.view']}>{withSuspense(<MembersPage />)}</ProtectedRoute>,
           },
@@ -181,12 +204,24 @@ export const router = createBrowserRouter([
             element: <ProtectedRoute permissions={['team.view']}>{withSuspense(<AssignmentPage />)}</ProtectedRoute>,
           },
           {
+            path: 'approval-routes',
+            element: <ProtectedRoute permissions={['team.view']}>{withSuspense(<ApprovalRoutesPage />)}</ProtectedRoute>,
+          },
+          {
             path: 'links',
             element: <ProtectedRoute permissions={['cbs.view']}>{withSuspense(<LinksPage />)}</ProtectedRoute>,
           },
           {
+            path: 'links/auto-match',
+            element: <ProtectedRoute permissions={['plan.edit_draft']}>{withSuspense(<LinksAutoMatchPage />)}</ProtectedRoute>,
+          },
+          {
             path: 'cbs/edit',
             element: <ProtectedRoute permissions={['plan.edit_draft']}>{withSuspense(<CbsEditPage />)}</ProtectedRoute>,
+          },
+          {
+            path: 'cbs/import',
+            element: <ProtectedRoute permissions={['plan.edit_draft']}>{withSuspense(<CbsImportPage />)}</ProtectedRoute>,
           },
           {
             // W28–W30 — تنظیمات پروژه (F02 ۷)

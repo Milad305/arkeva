@@ -1,17 +1,17 @@
 import 'dart:async';
 
+import 'package:arcban/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:formz/formz.dart';
 import 'package:go_router/go_router.dart';
-import 'package:projeyar_field/app/router/routes.dart';
-import 'package:projeyar_field/core/error/failure.dart';
-import 'package:projeyar_field/core/l10n/digit_input_formatter.dart';
-import 'package:projeyar_field/core/theme/app_tokens.dart';
-import 'package:projeyar_field/core/widgets/app_widgets.dart';
-import 'package:projeyar_field/features/auth/presentation/bloc/auth_bloc.dart';
-import 'package:projeyar_field/features/auth/presentation/bloc/login_bloc.dart';
-import 'package:projeyar_field/features/auth/presentation/pages/otp_page.dart';
+import 'package:arcban/app/router/routes.dart';
+import 'package:arcban/core/error/failure.dart';
+import 'package:arcban/core/l10n/digit_input_formatter.dart';
+import 'package:arcban/core/theme/app_tokens.dart';
+import 'package:arcban/core/widgets/app_widgets.dart';
+import 'package:arcban/features/auth/presentation/bloc/login_bloc.dart';
+import 'package:arcban/features/auth/presentation/pages/otp_page.dart';
 
 /// M01 ورود با شمارهٔ همراه.
 class LoginPage extends StatelessWidget {
@@ -34,7 +34,7 @@ class LoginPage extends StatelessWidget {
             children: [
               const Icon(Icons.engineering_outlined, size: 48, color: AppColors.primary700),
               const SizedBox(height: AppSpace.s16),
-              const Text('پروژه‌یار کارگاه', style: AppText.title1),
+              const Text('آرکبان کارگاه', style: AppText.title1),
               const SizedBox(height: AppSpace.s6),
               Text('برای ورود، شمارهٔ همراهی را که در پروژه ثبت شده وارد کنید.', style: AppText.body.copyWith(color: AppColors.gray600)),
               const SizedBox(height: AppSpace.s32),

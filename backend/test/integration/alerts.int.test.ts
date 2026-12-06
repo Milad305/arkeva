@@ -205,7 +205,7 @@ describe('موتور هشدار سرتاسری', () => {
     const shown = data<{ ruleCode: string; subjectId: string; guidance: string }[]>(
       (await as('finance').get(`/v1/projects/${pid()}/alerts`).expect(200)).body,
     ).find((alert) => alert.ruleCode === 'AL-CST-02' && alert.subjectId === id('C2'));
-    expect(shown?.guidance).toContain('میلیون ریال');
+    expect(shown?.guidance).toContain('٬۰۰۰٬۰۰۰ ریال');
   });
 
   it('AC-AL-03 — ارتقا به بحرانی همان هشدار را ارتقا می‌دهد و یک اعلان تازه برای مدیر', async () => {

@@ -9,11 +9,12 @@ import { DataTable, type Column } from '@/shared/components/ui/DataTable';
 import { Icon } from '@/shared/components/ui/Icon';
 import { IconButton } from '@/shared/components/ui/IconButton';
 import { Menu, type MenuEntry } from '@/shared/components/ui/Menu';
+import { MoneyInput } from '@/shared/components/ui/MoneyInput';
 import { TextInput } from '@/shared/components/ui/TextInput';
 import { formatPercentAuto, formatQuantity, toFaDigits } from '@/shared/utils/num';
 import type { EntityId } from '@/shared/types/api';
 import { CBS_DEEP_LINKS, ROUTES } from '@/config/routes';
-import { CommitInput } from '@/modules/plan/components/EditFields';
+import { CommitInput, CommitMoneyInput } from '@/modules/plan/components/EditFields';
 import { parseNumber } from '@/modules/plan/services/parseNumber';
 import type { PlanValidationIssue } from '@/modules/plan/types';
 import { Money } from '@/modules/cbs/components/Money';
@@ -32,6 +33,7 @@ export interface LeafLinksPanelProps {
   onOp: (op: LinkOp) => void;
   onCopy: () => void;
   onShowUnlinked: () => void;
+  onAutoMatch?: () => void;
 }
 
 type Row = LinkRowDto & { item: LinkCbsOptionDto };
@@ -55,6 +57,7 @@ export function LeafLinksPanel({
   onOp,
   onCopy,
   onShowUnlinked,
+  onAutoMatch,
 }: LeafLinksPanelProps) {
   const itemsById = useMemo(
     () => new Map(view.cbsItems.map((item) => [item.id, item])),
@@ -153,19 +156,18 @@ export function LeafLinksPanel({
           {row.item.pricingMode === 'lump_sum' ? (
           canViewAmounts ? (
             <span className="row g4 nowrap">
-              <span style={{ width: 140, flex: '0 0 auto' }}>
-                <CommitInput
+              <span style={{ width: 156, flex: '0 0 auto' }}>
+                <CommitMoneyInput
                   key={`a:${row.cbsItemId}:${row.amount}`}
-                  value={row.amount ?? ''}
-                  ltr
+                  value={row.amount ?? null}
                   disabled={!canEdit}
-                  onCommit={(text) =>
-                    digits(text) &&
+                  onCommit={(nextAmount) =>
+                    nextAmount &&
                     onOp({
                       type: 'setAmount',
                       wbsItemId: leaf.id,
                       cbsItemId: row.cbsItemId,
-                      amount: digits(text),
+                      amount: nextAmount,
                     })
                   }
                 />
@@ -424,26 +426,53 @@ export function LeafLinksPanel({
               options={view.cbsItems}
               excludedIds={linkedIds}
               value={pick}
-              onChange={setPick}
+              onChange={(next) => {
+                setPick(next);
+                if (!next) {
+                  setAmount('');
+                  return;
+                }
+                const nextItem = itemsById.get(next);
+                if (nextItem?.pricingMode === 'lump_sum') {
+                  const unalloc = nextItem.unallocated;
+                  setAmount(unalloc && BigInt(unalloc) > 0n ? unalloc : '');
+                } else if (nextItem?.pricingMode === 'unit_rate') {
+                  const rem = nextItem.remainingQuantity;
+                  setAmount(rem && rem > 0 ? toFaDigits(String(rem)).replace('.', '٫') : '');
+                } else {
+                  setAmount('');
+                }
+              }}
               disabled={rows.length >= 20}
             />
-            <TextInput
-              size="sm"
-              aria-label={
-                pickedLump
-                  ? 'مبلغ اتصال تازه (ریال)'
-                  : `مقدار اتصال تازه${picked?.unit ? ` (${picked.unit})` : ''}`
-              }
-              placeholder={
-                pickedLump ? 'مبلغ (ریال)' : picked?.unit ? `مقدار (${picked.unit})` : 'مقدار'
-              }
-              ltr={pickedLump}
-              value={amount}
-              disabled={!picked}
-              onChange={(event) => setAmount(event.target.value)}
-              onKeyDown={(event) => event.key === 'Enter' && add()}
-              style={{ width: 130 }}
-            />
+            {pickedLump ? (
+              <MoneyInput
+                size="sm"
+                aria-label="مبلغ اتصال تازه (ریال)"
+                placeholder="مبلغ (ریال)"
+                value={amount || null}
+                disabled={!picked}
+                onValueChange={(next) => setAmount(next ?? '')}
+                onKeyDown={(event) => event.key === 'Enter' && add()}
+                style={{ width: 165 }}
+              />
+            ) : (
+              <TextInput
+                size="sm"
+                aria-label={`مقدار اتصال تازه${picked?.unit ? ` (${picked.unit})` : ''}`}
+                placeholder={picked?.unit ? `مقدار (${picked.unit})` : 'مقدار'}
+                value={amount}
+                disabled={!picked}
+                onChange={(event) => setAmount(event.target.value)}
+                onKeyDown={(event) => event.key === 'Enter' && add()}
+                style={{ width: 130 }}
+              />
+            )}
+            {picked && canViewAmounts && picked.unallocated && (
+              <span className="t-xs tx5">
+                ماندهٔ تخصیص‌نیافته: <Money value={picked.unallocated} short />
+              </span>
+            )}
             <AppButton
               variant="primary"
               size="xs"
@@ -481,14 +510,27 @@ export function LeafLinksPanel({
               <strong>{toFaDigits(view.summary.unlinkedCount)} فعالیت برگ</strong> هنوز به CBS متصل
               نیستند؛ پیشرفت هزینه‌ای و EVM آن‌ها محاسبه نمی‌شود.
             </span>
-            <AppButton
-              variant="outline"
-              size="xs"
-              style={{ alignSelf: 'flex-start' }}
-              onClick={onShowUnlinked}
-            >
-              نمایش فعالیت‌های بدون اتصال
-            </AppButton>
+            <span className="row wrap g8">
+              <AppButton
+                variant="outline"
+                size="xs"
+                style={{ alignSelf: 'flex-start' }}
+                onClick={onShowUnlinked}
+              >
+                نمایش فعالیت‌های بدون اتصال
+              </AppButton>
+              {canEdit && onAutoMatch && (
+                <AppButton
+                  variant="primary"
+                  size="xs"
+                  icon="git-compare-arrows"
+                  style={{ alignSelf: 'flex-start' }}
+                  onClick={onAutoMatch}
+                >
+                  اتصال خودکار و تطبیق
+                </AppButton>
+              )}
+            </span>
           </span>
         </Alert>
       )}

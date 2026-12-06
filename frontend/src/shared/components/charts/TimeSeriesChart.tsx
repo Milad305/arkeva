@@ -56,14 +56,22 @@ function niceMax(value: number): number {
 }
 
 export function TimeSeriesChart({ dates, series, formatY, todayDate, height = 260, ariaLabel, maxTicks = 9, endLabels }: TimeSeriesChartProps) {
+  const maxVal = useMemo(
+    () => niceMax(Math.max(0, ...series.flatMap((item) => item.values.filter((value): value is number => value != null)))),
+    [series],
+  );
+  const yTicks = useMemo(() => [0, 0.25, 0.5, 0.75, 1].map((fraction) => fraction * maxVal), [maxVal]);
+  const maxYLabelLen = Math.max(...yTicks.map((tick) => formatY(tick).length), 4);
+  const leftPad = Math.max(PAD.left, Math.ceil(maxYLabelLen * 6.8) + 16);
+
   const geometry = useMemo(() => {
     const times = dates.map((date) => new Date(`${date}T00:00:00Z`).getTime());
     const t0 = times[0] ?? 0;
     const t1 = times[times.length - 1] ?? 1;
-    const plotW = VIEW_W - PAD.left - PAD.right;
+    const plotW = VIEW_W - leftPad - PAD.right;
     const plotH = height - PAD.top - PAD.bottom;
-    const max = niceMax(Math.max(0, ...series.flatMap((item) => item.values.filter((value): value is number => value != null))));
-    const x = (time: number) => PAD.left + ((time - t0) / Math.max(1, t1 - t0)) * plotW;
+    const max = maxVal;
+    const x = (time: number) => leftPad + ((time - t0) / Math.max(1, t1 - t0)) * plotW;
     const y = (value: number) => PAD.top + plotH - (Math.max(0, value) / max) * plotH;
     const barW = Math.max(6, Math.min(36, (plotW / Math.max(1, dates.length)) * 0.55));
     const pointsOf = (values: (number | null)[]) => values.flatMap((value, index) => (value == null ? [] : ([[x(times[index]!), y(value)]] as [number, number][])));
@@ -74,9 +82,7 @@ export function TimeSeriesChart({ dates, series, formatY, todayDate, height = 26
     const xs = times.map((time) => x(time));
 
     return { x, y, times, xs, max, barW, pointsOf, ticks, todayX, plotH };
-  }, [dates, series, height, maxTicks, todayDate]);
-
-  const yTicks = [0, 0.25, 0.5, 0.75, 1].map((fraction) => fraction * geometry.max);
+  }, [dates, height, leftPad, maxTicks, maxVal, todayDate]);
 
   const cursor = useChartCursor(geometry.xs, VIEW_W);
   const tableSeries = series.filter((item, index) => series.findIndex((other) => other.label === item.label) === index);
@@ -97,8 +103,8 @@ export function TimeSeriesChart({ dates, series, formatY, todayDate, height = 26
     <svg viewBox={`0 0 ${VIEW_W} ${height}`} width="100%" role="img" aria-label={ariaLabel} style={{ display: 'block', direction: 'ltr' }} {...cursor.svgProps}>
       {yTicks.map((tick) => (
         <g key={tick}>
-          <path d={`M${PAD.left} ${geometry.y(tick)}H${VIEW_W - PAD.right}`} stroke="#F4F4F5" strokeWidth={1} />
-          <text className="ax" x={PAD.left - 8} y={geometry.y(tick) + 4} textAnchor="end">
+          <path d={`M${leftPad} ${geometry.y(tick)}H${VIEW_W - PAD.right}`} stroke="#F4F4F5" strokeWidth={1} />
+          <text className="ax" x={leftPad - 8} y={geometry.y(tick) + 4} textAnchor="end">
             {formatY(tick)}
           </text>
         </g>

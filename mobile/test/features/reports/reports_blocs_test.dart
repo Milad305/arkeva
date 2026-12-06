@@ -1,36 +1,58 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:projeyar_field/core/device/location.dart';
-import 'package:projeyar_field/core/error/failure.dart';
-import 'package:projeyar_field/core/network/network_info.dart';
-import 'package:projeyar_field/core/result/result.dart';
-import 'package:projeyar_field/features/camera/domain/entities/photo_entities.dart';
-import 'package:projeyar_field/features/reports/domain/entities/report_entities.dart';
-import 'package:projeyar_field/features/reports/domain/services/progress_preview.dart';
-import 'package:projeyar_field/features/reports/presentation/bloc/report_form_bloc.dart';
-import 'package:projeyar_field/features/reports/presentation/bloc/reports_list_bloc.dart';
-import 'package:projeyar_field/features/reports/presentation/bloc/review_bloc.dart';
-import 'package:projeyar_field/features/reports/presentation/bloc/revision_bloc.dart';
+import 'package:arcban/core/device/location.dart';
+import 'package:arcban/core/error/failure.dart';
+import 'package:arcban/core/network/network_info.dart';
+import 'package:arcban/core/result/result.dart';
+import 'package:arcban/features/camera/domain/entities/photo_entities.dart';
+import 'package:arcban/features/reports/domain/entities/report_entities.dart';
+import 'package:arcban/features/reports/domain/services/progress_preview.dart';
+import 'package:arcban/features/reports/presentation/bloc/report_form_bloc.dart';
+import 'package:arcban/features/reports/presentation/bloc/reports_list_bloc.dart';
+import 'package:arcban/features/reports/presentation/bloc/review_bloc.dart';
+import 'package:arcban/features/reports/presentation/bloc/revision_bloc.dart';
 
 import '../../support/fakes.dart';
 import '../../support/mocks.dart';
 
-StoredPhoto _photo(String id) =>
-    StoredPhoto(id: id, sha256: 'a', sizeBytes: 1, takenAt: DateTime.utc(2026, 11, 20), workDate: '2026-11-20', lat: 35.7, lng: 51.4);
+StoredPhoto _photo(String id) => StoredPhoto(
+  id: id,
+  sha256: 'a',
+  sizeBytes: 1,
+  takenAt: DateTime.utc(2026, 11, 20),
+  workDate: '2026-11-20',
+  lat: 35.7,
+  lng: 51.4,
+);
 
 void main() {
   late MockActivities activities;
   late MockReports reports;
   late MockPhotos photos;
   final clock = FakeClock(DateTime.utc(2026, 11, 20, 6));
-  final draft = ReportDraft(id: 'r1', projectId: 'p1', workDate: '2026-11-20', createdAt: DateTime.utc(2026, 11, 20));
+  final draft = ReportDraft(
+    id: 'r1',
+    projectId: 'p1',
+    workDate: '2026-11-20',
+    createdAt: DateTime.utc(2026, 11, 20),
+  );
 
   setUpAll(() {
     registerFallbackValue(const DraftItem(id: '', activityId: ''));
     registerFallbackValue(const QuickTarget());
     registerFallbackValue(
-      const ResubmissionInput(id: '', item: ServerItem(id: '', reportId: '', projectId: '', activityId: '', status: ItemStatus.submitted), values: ProgressValues()),
+      const ResubmissionInput(
+        id: '',
+        item: ServerItem(
+          id: '',
+          reportId: '',
+          projectId: '',
+          activityId: '',
+          status: ItemStatus.submitted,
+        ),
+        values: ProgressValues(),
+      ),
     );
   });
 
@@ -40,17 +62,29 @@ void main() {
     photos = MockPhotos();
     when(() => activities.activity('a1')).thenAnswer((_) async => pipeActivity);
     when(() => activities.project('p1')).thenAnswer((_) async => pipeProject);
-    when(() => reports.openDraft(projectId: 'p1', workDate: any(named: 'workDate'))).thenAnswer((_) async => Ok(draft));
-    when(() => reports.ensureItem('r1', 'a1')).thenAnswer((_) async => const Ok(DraftItem(id: 'it1', activityId: 'a1')));
-    when(() => photos.watchQuick(any())).thenAnswer((_) => Stream.value(const []));
+    when(
+      () => reports.openDraft(
+        projectId: 'p1',
+        workDate: any(named: 'workDate'),
+      ),
+    ).thenAnswer((_) async => Ok(draft));
+    when(
+      () => reports.ensureItem('r1', 'a1'),
+    ).thenAnswer((_) async => const Ok(DraftItem(id: 'it1', activityId: 'a1')));
+    when(
+      () => photos.watchQuick(any()),
+    ).thenAnswer((_) => Stream.value(const []));
   });
 
   group('ReportFormBloc (M06)', () {
-    ReportFormBloc build() => ReportFormBloc(activities, reports, photos, clock);
+    ReportFormBloc build() =>
+        ReportFormBloc(activities, reports, photos, clock);
 
     blocTest<ReportFormBloc, ReportFormState>(
       'AC-FA-07 ورود ۷۲ متر از ۲٬۴۰۰ با ۵۵٪ ← پیش‌نمایش ۳٪ و ۵۸٪ در حالت فرم',
-      setUp: () => when(() => photos.watchFor(any())).thenAnswer((_) => Stream.value([_photo('1'), _photo('2')])),
+      setUp: () => when(
+        () => photos.watchFor(any()),
+      ).thenAnswer((_) => Stream.value([_photo('1'), _photo('2')])),
       build: build,
       act: (b) async {
         b.add(const ReportFormStarted(projectId: 'p1', activityId: 'a1'));
@@ -69,7 +103,9 @@ void main() {
 
     blocTest<ReportFormBloc, ReportFormState>(
       'ذخیره با عکس کمتر از حداقل مانع است و خطا نشان داده می‌شود',
-      setUp: () => when(() => photos.watchFor(any())).thenAnswer((_) => Stream.value(const [])),
+      setUp: () => when(
+        () => photos.watchFor(any()),
+      ).thenAnswer((_) => Stream.value(const [])),
       build: build,
       act: (b) async {
         b.add(const ReportFormStarted(projectId: 'p1', activityId: 'a1'));
@@ -82,7 +118,10 @@ void main() {
       verify: (b) {
         expect(b.state.status, ReportFormStatus.ready);
         expect(b.state.showErrors, isTrue);
-        expect(b.state.preview!.warnings, contains(PreviewWarning.photosBelowMin));
+        expect(
+          b.state.preview!.warnings,
+          contains(PreviewWarning.photosBelowMin),
+        );
         verifyNever(() => reports.saveItem(any(), any()));
       },
     );
@@ -90,11 +129,20 @@ void main() {
     blocTest<ReportFormBloc, ReportFormState>(
       'ذخیرهٔ معتبر: سربرگ و آیتم با نفرات و رفتن به M08',
       setUp: () {
-        when(() => photos.watchFor(any())).thenAnswer((_) => Stream.value([_photo('1'), _photo('2')]));
         when(
-          () => reports.updateHeader(any(), workDate: any(named: 'workDate'), weather: any(named: 'weather'), temperatureC: any(named: 'temperatureC')),
+          () => photos.watchFor(any()),
+        ).thenAnswer((_) => Stream.value([_photo('1'), _photo('2')]));
+        when(
+          () => reports.updateHeader(
+            any(),
+            workDate: any(named: 'workDate'),
+            weather: any(named: 'weather'),
+            temperatureC: any(named: 'temperatureC'),
+          ),
         ).thenAnswer((_) async => const Ok(unit));
-        when(() => reports.saveItem(any(), any())).thenAnswer((_) async => const Ok(unit));
+        when(
+          () => reports.saveItem(any(), any()),
+        ).thenAnswer((_) async => const Ok(unit));
       },
       build: build,
       act: (b) async {
@@ -109,17 +157,25 @@ void main() {
       wait: const Duration(milliseconds: 20),
       verify: (b) {
         expect(b.state.status, ReportFormStatus.saved);
-        expect(b.state.workDate, '2026-11-20', reason: 'تاریخ آینده ممنوع (F08 ۴.۵)');
-        final item = verify(() => reports.saveItem('r1', captureAny())).captured.single as DraftItem;
+        expect(
+          b.state.workDate,
+          '2026-11-20',
+          reason: 'تاریخ آینده ممنوع (F08 ۴.۵)',
+        );
+        final item =
+            verify(() => reports.saveItem('r1', captureAny())).captured.single
+                as DraftItem;
         expect((item.crewCount, item.values.quantityToday), (6, 72.0));
       },
     );
 
     blocTest<ReportFormBloc, ReportFormState>(
       'فعالیت ناپیدا ← failure',
-      setUp: () => when(() => activities.activity('zz')).thenAnswer((_) async => null),
+      setUp: () =>
+          when(() => activities.activity('zz')).thenAnswer((_) async => null),
       build: build,
-      act: (b) => b.add(const ReportFormStarted(projectId: 'p1', activityId: 'zz')),
+      act: (b) =>
+          b.add(const ReportFormStarted(projectId: 'p1', activityId: 'zz')),
       verify: (b) => expect(b.state.failure, isA<NotFoundFailure>()),
     );
   });
@@ -132,18 +188,32 @@ void main() {
       projectId: 'p1',
       workDate: '2026-11-20',
       createdAt: DateTime.utc(2026, 11, 20),
-      items: const [DraftItem(id: 'it1', activityId: 'a1', values: ProgressValues(quantityToday: 72))],
+      items: const [
+        DraftItem(
+          id: 'it1',
+          activityId: 'a1',
+          values: ProgressValues(quantityToday: 72),
+        ),
+      ],
     );
 
     setUp(() {
       location = MockLocation();
       network = FakeNetwork(NetworkKind.none);
-      when(() => reports.watchReport('r1')).thenAnswer((_) => Stream.value(full));
-      when(() => photos.photosFor(any())).thenAnswer((_) async => [_photo('1'), _photo('2')]);
-      when(() => location.current()).thenAnswer((_) async => const Ok(GeoFix(lat: 35.7, lng: 51.4, accuracyM: 5, mocked: false)));
+      when(
+        () => reports.watchReport('r1'),
+      ).thenAnswer((_) => Stream.value(full));
+      when(
+        () => photos.photosFor(any()),
+      ).thenAnswer((_) async => [_photo('1'), _photo('2')]);
+      when(() => location.current()).thenAnswer(
+        (_) async =>
+            const Ok(GeoFix(lat: 35.7, lng: 51.4, accuracyM: 5, mocked: false)),
+      );
     });
 
-    ReviewBloc build() => ReviewBloc(reports, activities, photos, location, network, clock);
+    ReviewBloc build() =>
+        ReviewBloc(reports, activities, photos, location, network, clock);
 
     blocTest<ReviewBloc, ReviewState>(
       'پیش‌نمایش مسیر و «قبل ← بعد»؛ بی تعهد ارسال نمی‌شود',
@@ -158,13 +228,25 @@ void main() {
         expect(b.state.route!.approvers, ['مهندس کاظمی']);
         expect(b.state.lines.single.preview!.cumulative, closeTo(58, 1e-9));
         expect(b.state.canSubmit, isFalse);
-        verifyNever(() => reports.submit(any(), attestedAt: any(named: 'attestedAt'), gps: any(named: 'gps')));
+        verifyNever(
+          () => reports.submit(
+            any(),
+            attestedAt: any(named: 'attestedAt'),
+            gps: any(named: 'gps'),
+          ),
+        );
       },
     );
 
     blocTest<ReviewBloc, ReviewState>(
       'AC-FA-01 آفلاین: با تعهد «ذخیره در صف ارسال» با موقعیت لحظهٔ ذخیره',
-      setUp: () => when(() => reports.submit('r1', attestedAt: any(named: 'attestedAt'), gps: any(named: 'gps'))).thenAnswer((_) async => const Ok(unit)),
+      setUp: () => when(
+        () => reports.submit(
+          'r1',
+          attestedAt: any(named: 'attestedAt'),
+          gps: any(named: 'gps'),
+        ),
+      ).thenAnswer((_) async => const Ok(unit)),
       build: build,
       act: (b) async {
         b.add(const ReviewStarted('r1'));
@@ -177,14 +259,28 @@ void main() {
       verify: (b) {
         expect(b.state.status, ReviewStatus.queued);
         expect(b.state.online, isFalse);
-        final gps = verify(() => reports.submit('r1', attestedAt: any(named: 'attestedAt'), gps: captureAny(named: 'gps'))).captured.single as GeoFix;
+        final gps =
+            verify(
+                  () => reports.submit(
+                    'r1',
+                    attestedAt: any(named: 'attestedAt'),
+                    gps: captureAny(named: 'gps'),
+                  ),
+                ).captured.single
+                as GeoFix;
         expect(gps.lat, 35.7);
       },
     );
 
     blocTest<ReviewBloc, ReviewState>(
       'خطای ذخیره در حالت می‌ماند',
-      setUp: () => when(() => reports.submit('r1', attestedAt: any(named: 'attestedAt'), gps: any(named: 'gps'))).thenAnswer((_) async => const Err(StorageFailure())),
+      setUp: () => when(
+        () => reports.submit(
+          'r1',
+          attestedAt: any(named: 'attestedAt'),
+          gps: any(named: 'gps'),
+        ),
+      ).thenAnswer((_) async => const Err(StorageFailure())),
       build: build,
       act: (b) async {
         b.add(const ReviewStarted('r1'));
@@ -194,7 +290,10 @@ void main() {
           ..add(const ReviewSubmitted());
       },
       wait: const Duration(milliseconds: 20),
-      verify: (b) => expect((b.state.status, b.state.failure), (ReviewStatus.ready, const StorageFailure())),
+      verify: (b) => expect(
+        (b.state.status, b.state.failure),
+        (ReviewStatus.ready, const StorageFailure()),
+      ),
     );
   });
 
@@ -204,20 +303,59 @@ void main() {
       setUp: () {
         when(() => reports.watchLocalReports()).thenAnswer(
           (_) => Stream.value([
-            ReportDraft(id: 'q', projectId: 'p1', workDate: '2026-11-20', createdAt: DateTime.utc(2026), state: LocalReportState.queued),
-            ReportDraft(id: 'd', projectId: 'p1', workDate: '2026-11-20', createdAt: DateTime.utc(2026)),
+            ReportDraft(
+              id: 'q',
+              projectId: 'p1',
+              workDate: '2026-11-20',
+              createdAt: DateTime.utc(2026),
+              state: LocalReportState.queued,
+            ),
+            ReportDraft(
+              id: 'd',
+              projectId: 'p1',
+              workDate: '2026-11-20',
+              createdAt: DateTime.utc(2026),
+            ),
           ]),
         );
         when(() => reports.watchServerItems()).thenAnswer(
           (_) => Stream.value(const [
-            ServerItem(id: '1', reportId: 'r', projectId: 'p1', activityId: 'a1', status: ItemStatus.stage1),
-            ServerItem(id: '2', reportId: 'r', projectId: 'p1', activityId: 'a1', status: ItemStatus.needsRevision),
-            ServerItem(id: '3', reportId: 'r', projectId: 'p1', activityId: 'a1', status: ItemStatus.approved),
-            ServerItem(id: '4', reportId: 'r', projectId: 'p1', activityId: 'a1', status: ItemStatus.needsResolution),
+            ServerItem(
+              id: '1',
+              reportId: 'r',
+              projectId: 'p1',
+              activityId: 'a1',
+              status: ItemStatus.stage1,
+            ),
+            ServerItem(
+              id: '2',
+              reportId: 'r',
+              projectId: 'p1',
+              activityId: 'a1',
+              status: ItemStatus.needsRevision,
+            ),
+            ServerItem(
+              id: '3',
+              reportId: 'r',
+              projectId: 'p1',
+              activityId: 'a1',
+              status: ItemStatus.approved,
+            ),
+            ServerItem(
+              id: '4',
+              reportId: 'r',
+              projectId: 'p1',
+              activityId: 'a1',
+              status: ItemStatus.needsResolution,
+            ),
           ]),
         );
-        when(() => activities.watchActivities()).thenAnswer((_) => Stream.value([pipeActivity]));
-        when(() => reports.watchQueuedResubmissions()).thenAnswer((_) => Stream.value(const {'2'}));
+        when(
+          () => activities.watchActivities(),
+        ).thenAnswer((_) => Stream.value([pipeActivity]));
+        when(
+          () => reports.watchQueuedResubmissions(),
+        ).thenAnswer((_) => Stream.value(const {'2'}));
       },
       build: () => ReportsListBloc(reports, activities),
       act: (b) => b.add(const ReportsListStarted()),
@@ -244,8 +382,17 @@ void main() {
       revision: RevisionRequest(
         note: 'عکس نزدیک‌تر',
         actions: [
-          RequiredAction(key: 'c', text: 'اندازه را دوباره بگیرید', isPhoto: false),
-          RequiredAction(key: 'p', text: 'دو عکس از نزدیک', isPhoto: true, minPhotos: 2),
+          RequiredAction(
+            key: 'c',
+            text: 'اندازه را دوباره بگیرید',
+            isPhoto: false,
+          ),
+          RequiredAction(
+            key: 'p',
+            text: 'دو عکس از نزدیک',
+            isPhoto: true,
+            minPhotos: 2,
+          ),
         ],
       ),
     );
@@ -254,10 +401,18 @@ void main() {
 
     setUp(() {
       newPhotos = [];
-      when(() => reports.watchServerItem('i1')).thenAnswer((_) => Stream.value(item));
-      when(() => reports.watchQueuedResubmissions()).thenAnswer((_) => Stream.value(const <String>{}));
-      when(() => photos.watchFor(any())).thenAnswer((_) => Stream.value(newPhotos));
-      when(() => reports.resubmit(any())).thenAnswer((_) async => const Ok(unit));
+      when(
+        () => reports.watchServerItem('i1'),
+      ).thenAnswer((_) => Stream.value(item));
+      when(
+        () => reports.watchQueuedResubmissions(),
+      ).thenAnswer((_) => Stream.value(const <String>{}));
+      when(
+        () => photos.watchFor(any()),
+      ).thenAnswer((_) => Stream.value(newPhotos));
+      when(
+        () => reports.resubmit(any()),
+      ).thenAnswer((_) async => const Ok(unit));
     });
 
     RevisionBloc build() => RevisionBloc(reports, activities, photos);
@@ -289,7 +444,11 @@ void main() {
       act: (b) async {
         b.add(const RevisionStarted('i1'));
         await Future<void>.delayed(const Duration(milliseconds: 20));
-        expect(b.state.canResubmit, isFalse, reason: 'کار check هنوز تیک نخورده');
+        expect(
+          b.state.canResubmit,
+          isFalse,
+          reason: 'کار check هنوز تیک نخورده',
+        );
         b
           ..add(const RevisionCheckToggled('c'))
           ..add(const RevisionValueChanged('۶۰'))
@@ -299,8 +458,14 @@ void main() {
       wait: const Duration(milliseconds: 20),
       verify: (b) {
         expect(b.state.status, RevisionStatus.queued);
-        final input = verify(() => reports.resubmit(captureAny())).captured.single as ResubmissionInput;
-        expect(input.values.quantityToday, 60, reason: 'روش مقداری: مقدار آن روز');
+        final input =
+            verify(() => reports.resubmit(captureAny())).captured.single
+                as ResubmissionInput;
+        expect(
+          input.values.quantityToday,
+          60,
+          reason: 'روش مقداری: مقدار آن روز',
+        );
         expect(input.reply, 'انجام شد');
         expect(input.id, b.state.resubmissionId);
       },
@@ -310,7 +475,9 @@ void main() {
       'اصلاحی که در صف است دوباره فرستاده نمی‌شود',
       setUp: () {
         newPhotos = [_photo('n1'), _photo('n2')];
-        when(() => reports.watchQueuedResubmissions()).thenAnswer((_) => Stream.value(const {'i1'}));
+        when(
+          () => reports.watchQueuedResubmissions(),
+        ).thenAnswer((_) => Stream.value(const {'i1'}));
       },
       build: build,
       act: (b) async {
@@ -319,7 +486,8 @@ void main() {
         b.add(const RevisionCheckToggled('c'));
       },
       wait: const Duration(milliseconds: 20),
-      verify: (b) => expect((b.state.alreadyQueued, b.state.canResubmit), (true, false)),
+      verify: (b) =>
+          expect((b.state.alreadyQueued, b.state.canResubmit), (true, false)),
     );
   });
 }

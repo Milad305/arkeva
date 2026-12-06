@@ -1,12 +1,10 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
 import { ROUTES } from '@/config/routes';
 import { Alert } from '@/shared/components/ui/Alert';
 import { AppButton } from '@/shared/components/ui/AppButton';
 import { Badge } from '@/shared/components/ui/Badge';
-import { Chip } from '@/shared/components/ui/Chip';
 import { Icon, type IconName } from '@/shared/components/ui/Icon';
-import { IconButton } from '@/shared/components/ui/IconButton';
 import { Select } from '@/shared/components/ui/Select';
 import { Checkbox, OptionCard, Switch } from '@/shared/components/ui/SelectionControls';
 import { SegmentedControl } from '@/shared/components/ui/Tabs';
@@ -18,7 +16,7 @@ import { formatRial, toEnDigits, toFaDigits } from '@/shared/utils/num';
 import { useState } from 'react';
 import { useClosePeriodMutation, useGetAreasQuery, useSaveAreasMutation, useSaveFieldRulesMutation, useSaveProgressMutation, useSaveWorkflowMutation } from '../api/settingsApi';
 import { NumberStepper, RuleRow, SectionCard, useSectionDraft } from '../components/SettingsKit';
-import type { AreaDto, PeriodDto, WeightGenerator } from '../types';
+import type { PeriodDto, WeightGenerator } from '../types';
 import { useSettingsContext } from './ProjectSettingsLayout';
 
 const GENERATORS: Array<{ key: WeightGenerator; title: string; description: string }> = [
@@ -329,91 +327,83 @@ function WorkflowCard() {
 }
 
 function AreasCard() {
+  const navigate = useNavigate();
   const { project, settings } = useSettingsContext();
   const canManage = useHasPermission('approval_routes.manage') && project.status !== 'archived';
   const query = useGetAreasQuery(project.id);
   const data = query.data;
-  const draft = useSectionDraft('areas', { areas: data?.areas.map(({ id, areaName, rootIds, reviewerUserId }) => ({ id, areaName, rootIds, reviewerUserId })) ?? [], fallbackApproverId: data?.fallbackApproverId ?? '' });
+  const draft = useSectionDraft('areas', { fallbackApproverId: data?.fallbackApproverId ?? '' });
   const [save, state] = useSaveAreasMutation();
-  const value = draft.value;
-  const updateArea = (index: number, patch: Partial<AreaDto>) => draft.set({ areas: value.areas.map((area, position) => (position === index ? { ...area, ...patch } : area)) });
-  const used = new Map(value.areas.flatMap((area, index) => area.rootIds.map((id) => [id, index] as const)));
-  const reviewerOptions = [{ value: '', label: 'بدون ناظر (به جایگزین)' }, ...(data?.reviewers ?? []).map((entry) => ({ value: entry.userId, label: `${entry.fullName}${entry.isManager ? ' · مدیر پروژه' : ''}` }))];
 
   return (
     <SectionCard
       id="routes"
       icon="user-check"
-      title="تأییدکنندهٔ مرحلهٔ اول بر اساس حوزه"
-      subtitle="هر بخش WBS در یک حوزه؛ برگ بدون حوزه به تأییدکنندهٔ جایگزین می‌رسد (F07 ۶)"
+      title="تأییدکنندهٔ مرحلهٔ اول و حوزه‌های نظارت"
+      subtitle="تعیین ناظران روی درخت کامل WBS در بخش «اعضا ← حوزه‌های نظارت» انجام می‌شود (F07 ۶)"
       dirty={draft.dirty}
       saving={state.isLoading}
       error={state.error}
-      onSave={() => void save({ projectId: project.id, areas: value.areas, fallbackApproverId: value.fallbackApproverId }).unwrap().catch(() => undefined)}
+      onSave={() => {
+        if (!data) return;
+        void save({
+          projectId: project.id,
+          areas: data.areas.map(({ id, areaName, rootIds, reviewerUserId }) => ({ id, areaName, rootIds, reviewerUserId })),
+          fallbackApproverId: draft.value.fallbackApproverId,
+        })
+          .unwrap()
+          .catch(() => undefined);
+      }}
       onDiscard={draft.reset}
       readOnly={!canManage}
       action={
-        canManage && (
-          <AppButton size="sm" variant="outline" icon="plus" onClick={() => draft.set({ areas: [...value.areas, { id: null, areaName: '', rootIds: [], reviewerUserId: null }] })}>
-            حوزهٔ تازه
-          </AppButton>
-        )
+        <AppButton size="sm" variant="primary" trailingIcon="arrow-left" onClick={() => navigate(ROUTES.approvalRoutes(project.id))}>
+          مدیریت حوزه‌های نظارت
+        </AppButton>
       }
     >
       {!data ? (
         <span className="t-13 tx6">در حال بارگذاری…</span>
       ) : (
-        <>
+        <div className="col g10">
           {data.unroutedLeafCount > 0 && (
             <Alert tone="wrn" icon="alert-triangle">
               {`گزارش‌های ${toFaDigits(data.unroutedLeafCount)} فعالیت ناظر حوزه ندارند و به تأییدکنندهٔ جایگزین می‌رسند (AL-STR-06).`}
             </Alert>
           )}
-          <div className="col g10">
-            {value.areas.map((area, index) => (
-              <div key={area.id ?? `new-${index}`} className="col g8" style={{ border: '1px solid #E4E4E7', borderRadius: 10, padding: '10px 12px' }}>
-                <div className="row wrap g8">
-                  <TextInput size="sm" aria-label="نام حوزه" placeholder="مثلاً «تأسیسات برقی و مکانیکی»" value={area.areaName} disabled={!canManage} onChange={(event) => updateArea(index, { areaName: event.target.value })} style={{ flex: '1 1 220px' }} invalid={!area.areaName.trim()} />
-                  <Select size="sm" label={`ناظر حوزهٔ ${area.areaName || 'تازه'}`} options={reviewerOptions} value={area.reviewerUserId ?? ''} onChange={(id) => updateArea(index, { reviewerUserId: id || null })} disabled={!canManage} width={220} />
-                  {canManage && <IconButton icon="trash-2" label={`حذف حوزهٔ ${area.areaName}`} size="sm" onClick={() => draft.set({ areas: value.areas.filter((_, position) => position !== index) })} />}
-                </div>
-                <div className="row wrap g6" role="group" aria-label="بخش‌های WBS این حوزه">
-                  {data.wbsRoots.map((root) => {
-                    const owner = used.get(root.id);
-                    const mine = owner === index;
-                    const taken = owner !== undefined && !mine;
-                    return (
-                      <Chip
-                        key={root.id}
-                        selected={mine}
-                        title={taken ? `در حوزهٔ «${value.areas[owner!]?.areaName}»` : root.title}
-                        className={taken ? 'tx5' : undefined}
-                        onClick={
-                          canManage
-                            ? () => {
-                                // انتخاب بخشی که در حوزهٔ دیگری است، آن را جابه‌جا می‌کند
-                                const areas = value.areas.map((entry, position) => ({
-                                  ...entry,
-                                  rootIds: position === index ? (mine ? entry.rootIds.filter((id) => id !== root.id) : [...entry.rootIds, root.id]) : entry.rootIds.filter((id) => id !== root.id),
-                                }));
-                                draft.set({ areas });
-                              }
-                            : undefined
-                        }
-                      >
-                        <span className="mono t-xs">{root.code}</span> {root.title}
-                      </Chip>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-            <div className="row wrap g12" style={{ padding: '10px 12px', background: '#FAFAFA', borderRadius: 10 }}>
-              <span className="t-12 tx6 grow">تأییدکنندهٔ جایگزین در غیاب، تأخیر یا نبودِ حوزه</span>
-              <Select size="sm" label="تأییدکنندهٔ جایگزین" options={settings.members.map((member) => ({ value: member.userId, label: `${member.fullName}${member.isManager ? ' · مدیر پروژه' : ''}` }))} value={value.fallbackApproverId} onChange={(fallbackApproverId) => draft.set({ fallbackApproverId })} disabled={!canManage} width={220} />
+          <div className="row between wrap g10" style={{ padding: '10px 12px', border: '1px solid #E4E4E7', borderRadius: 10, alignItems: 'center' }}>
+            <div className="col" style={{ gap: 2 }}>
+              <span className="t-13 fw6 tx9">
+                {data.areas.length > 0
+                  ? `${toFaDigits(data.areas.length)} حوزهٔ نظارت تعریف شده است`
+                  : 'هنوز حوزهٔ نظارتی تعریف نشده است'}
+              </span>
+              <span className="t-12 tx5">
+                {data.areas.length > 0
+                  ? data.areas.map((area) => `${area.areaName}${area.reviewerName ? ` (${area.reviewerName})` : ''}`).join(' · ')
+                  : 'برای تعیین ناظر هر فاز، بلوک یا تخصص از درخت کامل WBS در صفحهٔ حوزه‌های نظارت استفاده کنید.'}
+              </span>
             </div>
+            <Link className="link t-13 fw6 nowrap" to={ROUTES.approvalRoutes(project.id)}>
+              باز کردن درخت نظارت
+            </Link>
           </div>
-        </>
+          <div className="row wrap g12" style={{ padding: '10px 12px', background: '#FAFAFA', borderRadius: 10 }}>
+            <span className="t-12 tx6 grow">تأییدکنندهٔ جایگزین در غیاب، تأخیر یا نبودِ حوزه</span>
+            <Select
+              size="sm"
+              label="تأییدکنندهٔ جایگزین"
+              options={settings.members.map((member) => ({
+                value: member.userId,
+                label: `${member.fullName}${member.isManager ? ' · مدیر پروژه' : ''}`,
+              }))}
+              value={draft.value.fallbackApproverId}
+              onChange={(fallbackApproverId) => draft.set({ fallbackApproverId })}
+              disabled={!canManage}
+              width={220}
+            />
+          </div>
+        </div>
       )}
     </SectionCard>
   );

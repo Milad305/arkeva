@@ -319,7 +319,7 @@ export function ImportMappingStep({
     },
     {
       key: 'target',
-      header: 'فیلد پروژه‌یار',
+      header: 'فیلد آرکبان',
       minWidth: 210,
       render: (row) => (
         <Select
@@ -328,7 +328,7 @@ export function ImportMappingStep({
           options={targetOptions}
           value={row.target}
           onChange={(value) => onMapping(row.id, value)}
-          label={`فیلد پروژه‌یار برای ${row.mspField}`}
+          label={`فیلد آرکبان برای ${row.mspField}`}
         />
       ),
     },
@@ -359,7 +359,7 @@ export function ImportMappingStep({
     <div className="col g16" style={{ minWidth: 0 }}>
       <Card>
         <CardHeader
-          title="تطبیق فیلدهای فایل با پروژه‌یار"
+          title="تطبیق فیلدهای فایل با آرکبان"
           subtitle={`${toFaDigits(session.mapping.filter((row) => row.status === 'auto').length)} فیلد خودکار تطبیق داده شد · ${toFaDigits(session.mapping.filter((row) => row.status === 'warning' || row.status === 'manual').length)} فیلد نیاز به بررسی دارد`}
           action={
             <Badge icon="layout-template" size="md">

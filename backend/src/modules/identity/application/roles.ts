@@ -18,7 +18,7 @@ import { AppContext } from '../../../platform/context/app-context.js';
 import { newId } from '../../../platform/database/ids.js';
 import { ConflictError, NotFoundError, UnauthorizedError, ValidationFailedError } from '../../../platform/http/errors.js';
 import { Outbox } from '../../../platform/outbox/outbox.js';
-import { OrgRoleCustom, OrgRoleGrant, PERMISSION_SCOPES, Role, RolePermission } from '../domain/role.entity.js';
+import { OrgRoleCustom, OrgRoleGrant, PERMISSION_SCOPES, Role, RolePermission, UserOrgRole } from '../domain/role.entity.js';
 import { Organization } from '../domain/organization.entity.js';
 import { User } from '../domain/user.entity.js';
 import { MembershipPort } from './ports.js';
@@ -235,18 +235,25 @@ export class Roles {
     return [admin, ...records].sort((a, b) => rank(a) - rank(b));
   }
 
-  /** نقش ← کاربران فعال دارندهٔ آن. */
+  /** نقش ← کاربران دارندهٔ آن (عضویت پروژه + مدیران سازمان + نقش‌های سطح سازمان). */
   private async holders(): Promise<Map<string, Set<string>>> {
-    const [memberships, admins] = await Promise.all([
+    const [memberships, admins, orgRoles, nonDisabled] = await Promise.all([
       this.memberships.memberships(),
       this.em.find(User, { isOrgAdmin: true, status: { $in: ['active', 'locked'] } }, { fields: ['id'] }),
+      this.em.find(UserOrgRole, {}),
+      this.em.find(User, { status: { $ne: 'disabled' } }, { fields: ['id'] }),
     ]);
+    const validUsers = new Set(nonDisabled.map((user) => user.id));
     const map = new Map<string, Set<string>>([[ORG_ADMIN_ROLE_ID, new Set(admins.map((user) => user.id))]]);
     for (const entry of memberships) {
       for (const role of entry.roles) {
         const id = SYSTEM_ROLE_IDS[role];
         map.set(id, (map.get(id) ?? new Set()).add(entry.userId));
       }
+    }
+    for (const assignment of orgRoles) {
+      if (!validUsers.has(assignment.userId)) continue;
+      map.set(assignment.roleId, (map.get(assignment.roleId) ?? new Set()).add(assignment.userId));
     }
     return map;
   }

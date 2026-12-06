@@ -1,5 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
-import 'package:projeyar_field/core/network/json_read.dart';
+import 'package:arcban/core/network/json_read.dart';
 
 part 'sync_models.freezed.dart';
 part 'sync_models.g.dart';
@@ -19,7 +19,8 @@ abstract class SyncResponseDto with _$SyncResponseDto {
     @Default([]) List<SyncNotificationDto> notifications,
   }) = _SyncResponseDto;
 
-  factory SyncResponseDto.fromJson(Map<String, dynamic> json) => _$SyncResponseDtoFromJson(json);
+  factory SyncResponseDto.fromJson(Map<String, dynamic> json) =>
+      _$SyncResponseDtoFromJson(json);
 }
 
 @freezed
@@ -30,7 +31,8 @@ abstract class SyncSiteDto with _$SyncSiteDto {
     @JsonKey(fromJson: readNum) double? radiusM,
   }) = _SyncSiteDto;
 
-  factory SyncSiteDto.fromJson(Map<String, dynamic> json) => _$SyncSiteDtoFromJson(json);
+  factory SyncSiteDto.fromJson(Map<String, dynamic> json) =>
+      _$SyncSiteDtoFromJson(json);
 }
 
 @freezed
@@ -45,7 +47,8 @@ abstract class SyncRulesDto with _$SyncRulesDto {
     SyncDailyReminderDto? dailyReminder,
   }) = _SyncRulesDto;
 
-  factory SyncRulesDto.fromJson(Map<String, dynamic> json) => _$SyncRulesDtoFromJson(json);
+  factory SyncRulesDto.fromJson(Map<String, dynamic> json) =>
+      _$SyncRulesDtoFromJson(json);
 }
 
 @freezed
@@ -58,7 +61,8 @@ abstract class SyncProjectDto with _$SyncProjectDto {
     @Default(<String, Object?>{}) Map<String, Object?> calendar,
   }) = _SyncProjectDto;
 
-  factory SyncProjectDto.fromJson(Map<String, dynamic> json) => _$SyncProjectDtoFromJson(json);
+  factory SyncProjectDto.fromJson(Map<String, dynamic> json) =>
+      _$SyncProjectDtoFromJson(json);
 }
 
 @freezed
@@ -70,7 +74,8 @@ abstract class SyncStepDto with _$SyncStepDto {
     @JsonKey(fromJson: readNumOr0) @Default(0) double approvedPercent,
   }) = _SyncStepDto;
 
-  factory SyncStepDto.fromJson(Map<String, dynamic> json) => _$SyncStepDtoFromJson(json);
+  factory SyncStepDto.fromJson(Map<String, dynamic> json) =>
+      _$SyncStepDtoFromJson(json);
 }
 
 @freezed
@@ -80,7 +85,20 @@ abstract class SyncPlanPointDto with _$SyncPlanPointDto {
     @JsonKey(fromJson: readNumOr0) required double plannedPercent,
   }) = _SyncPlanPointDto;
 
-  factory SyncPlanPointDto.fromJson(Map<String, dynamic> json) => _$SyncPlanPointDtoFromJson(json);
+  factory SyncPlanPointDto.fromJson(Map<String, dynamic> json) =>
+      _$SyncPlanPointDtoFromJson(json);
+}
+
+@freezed
+abstract class SyncAncestorDto with _$SyncAncestorDto {
+  const factory SyncAncestorDto({
+    required String id,
+    required String code,
+    required String title,
+  }) = _SyncAncestorDto;
+
+  factory SyncAncestorDto.fromJson(Map<String, dynamic> json) =>
+      _$SyncAncestorDtoFromJson(json);
 }
 
 @freezed
@@ -92,6 +110,8 @@ abstract class SyncActivityDto with _$SyncActivityDto {
     required String title,
     required String method,
     String? parentId,
+    @Default([]) List<SyncAncestorDto> ancestors,
+    @JsonKey(fromJson: readInt) int? sortIndex,
     String? unit,
     @JsonKey(fromJson: readNum) double? totalQuantity,
     List<SyncStepDto>? steps,
@@ -105,7 +125,8 @@ abstract class SyncActivityDto with _$SyncActivityDto {
     String? approverName,
   }) = _SyncActivityDto;
 
-  factory SyncActivityDto.fromJson(Map<String, dynamic> json) => _$SyncActivityDtoFromJson(json);
+  factory SyncActivityDto.fromJson(Map<String, dynamic> json) =>
+      _$SyncActivityDtoFromJson(json);
 }
 
 @freezed
@@ -125,7 +146,8 @@ abstract class SyncItemDto with _$SyncItemDto {
     @Default([]) List<Map<String, Object?>> photos,
   }) = _SyncItemDto;
 
-  factory SyncItemDto.fromJson(Map<String, dynamic> json) => _$SyncItemDtoFromJson(json);
+  factory SyncItemDto.fromJson(Map<String, dynamic> json) =>
+      _$SyncItemDtoFromJson(json);
 }
 
 @freezed
@@ -143,14 +165,19 @@ abstract class SyncIssueDto with _$SyncIssueDto {
     String? category,
   }) = _SyncIssueDto;
 
-  factory SyncIssueDto.fromJson(Map<String, dynamic> json) => _$SyncIssueDtoFromJson(json);
+  factory SyncIssueDto.fromJson(Map<String, dynamic> json) =>
+      _$SyncIssueDtoFromJson(json);
 }
 
 @freezed
 abstract class SyncDailyReminderDto with _$SyncDailyReminderDto {
-  const factory SyncDailyReminderDto({@Default(true) bool enabled, @Default('17:00') String time}) = _SyncDailyReminderDto;
+  const factory SyncDailyReminderDto({
+    @Default(true) bool enabled,
+    @Default('17:00') String time,
+  }) = _SyncDailyReminderDto;
 
-  factory SyncDailyReminderDto.fromJson(Map<String, dynamic> json) => _$SyncDailyReminderDtoFromJson(json);
+  factory SyncDailyReminderDto.fromJson(Map<String, dynamic> json) =>
+      _$SyncDailyReminderDtoFromJson(json);
 }
 
 /// همان شکل `GET /notifications` (backend notifications/my-notifications.ts).
@@ -171,5 +198,6 @@ abstract class SyncNotificationDto with _$SyncNotificationDto {
     @JsonKey(fromJson: readInt) int? mergedCount,
   }) = _SyncNotificationDto;
 
-  factory SyncNotificationDto.fromJson(Map<String, dynamic> json) => _$SyncNotificationDtoFromJson(json);
+  factory SyncNotificationDto.fromJson(Map<String, dynamic> json) =>
+      _$SyncNotificationDtoFromJson(json);
 }

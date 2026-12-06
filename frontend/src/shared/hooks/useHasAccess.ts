@@ -19,12 +19,13 @@ import {
  * هیچ‌جا `user.role === '…'` نوشته نشود؛ همه‌جا همین هوک یا `<Guard>`.
  */
 export function useHasAccess(required: Permission[]): boolean {
+  const hasUser = useAppSelector((state) => state.auth.user !== null);
   const granted = useAppSelector((state) => state.auth.effectivePermissions);
 
   if (required.length === 0) return true;
 
-  // ── حالت توسعه: تا وقتی بک‌اند دسترسی‌ها را نفرستاده، همه‌چیز باز است ──
-  if (granted.length === 0) return true;
+  // فقط در تست‌های بدون نشستِ واردشده (user === null) فهرست خالی باز می‌ماند؛ کاربر واردشدهٔ بی‌نقش هیچ مجوزی ندارد
+  if (!hasUser && granted.length === 0) return true;
 
   const codes = new Set(granted.map((item) => item.code));
   return required.every((code) => codes.has(code));
@@ -44,10 +45,10 @@ export function useHasPermission(permission: Permission): boolean {
  * `null` یعنی کاربر این کد را ندارد.
  */
 export function useScopeFor(permission: Permission): PermissionScope | null {
+  const hasUser = useAppSelector((state) => state.auth.user !== null);
   const granted = useAppSelector((state) => state.auth.effectivePermissions);
 
-  // حالت توسعه، هم‌راستا با useHasAccess
-  if (granted.length === 0) return 'all';
+  if (!hasUser && granted.length === 0) return 'all';
 
   return effectiveScope(granted, permission);
 }

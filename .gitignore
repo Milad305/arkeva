@@ -25,6 +25,9 @@ backend/.snapshot-*.json
 # Local file storage (uploads, encrypted project backups)
 backend/var/
 
+# Android APK binaries placed locally for testing (hosted outside git on server)
+landing/downloads/*.apk
+
 # ── Local AI / dev-tool data ──
 .claude/
 **/.claude/

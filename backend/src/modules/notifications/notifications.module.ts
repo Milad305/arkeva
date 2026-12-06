@@ -7,6 +7,7 @@ import { NotificationDelivery } from './application/notification-delivery.js';
 import { NotificationSettings } from './application/notification-settings.js';
 import { NotificationsController } from './api/notifications.controller.js';
 import { DeadLetterNotifications } from './application/dead-letter.consumer.js';
+import { MemberAddedNotifications } from './application/member-added.consumer.js';
 import { MyNotifications } from './application/my-notifications.js';
 import { NotificationRetention } from './application/notification-retention.js';
 import { Notifier } from './application/notifier.js';
@@ -26,6 +27,7 @@ import { ProjectActivatedNotifications } from './application/project-activated.c
     { provide: ProjectNotificationMatrix, useExisting: NotificationSettings },
     NotificationDelivery,
     DeadLetterNotifications,
+    MemberAddedNotifications,
     MyNotifications,
     NotificationRetention,
     PlanAppliedNotifications,

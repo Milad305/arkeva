@@ -1,6 +1,6 @@
 import 'package:drift/drift.dart';
 import 'package:injectable/injectable.dart';
-import 'package:projeyar_field/core/database/app_database.dart';
+import 'package:arcban/core/database/app_database.dart';
 
 /// کلیدهای جدول `SyncMeta`؛ فقط لایهٔ داده آن را می‌خواند.
 abstract final class MetaKeys {
@@ -21,23 +21,29 @@ class MetaStore {
 
   final AppDatabase _db;
 
-  Future<String?> read(String key) async =>
-      (await (_db.select(_db.syncMeta)..where((t) => t.key.equals(key))).getSingleOrNull())?.value;
+  Future<String?> read(String key) async => (await (_db.select(
+    _db.syncMeta,
+  )..where((t) => t.key.equals(key))).getSingleOrNull())?.value;
 
   Stream<String?> watch(String key) =>
-      (_db.select(_db.syncMeta)..where((t) => t.key.equals(key))).watchSingleOrNull().map((row) => row?.value);
+      (_db.select(_db.syncMeta)..where((t) => t.key.equals(key)))
+          .watchSingleOrNull()
+          .map((row) => row?.value);
 
-  Future<void> write(String key, String value) =>
-      _db.into(_db.syncMeta).insertOnConflictUpdate(SyncMetaCompanion.insert(key: key, value: value));
+  Future<void> write(String key, String value) => _db
+      .into(_db.syncMeta)
+      .insertOnConflictUpdate(SyncMetaCompanion.insert(key: key, value: value));
 
-  Future<void> remove(String key) => (_db.delete(_db.syncMeta)..where((t) => t.key.equals(key))).go();
+  Future<void> remove(String key) =>
+      (_db.delete(_db.syncMeta)..where((t) => t.key.equals(key))).go();
 
   Future<bool> readBool(String key, {bool fallback = false}) async {
     final raw = await read(key);
     return raw == null ? fallback : raw == 'true';
   }
 
-  Stream<bool> watchBool(String key, {bool fallback = false}) => watch(key).map((raw) => raw == null ? fallback : raw == 'true');
+  Stream<bool> watchBool(String key, {bool fallback = false}) =>
+      watch(key).map((raw) => raw == null ? fallback : raw == 'true');
 
   Future<DateTime?> readTime(String key) async {
     final raw = await read(key);
@@ -45,13 +51,16 @@ class MetaStore {
   }
 
   /// قفل یک‌اجرایی میان اپ و کار پس‌زمینه (دو isolate). قفل کهنه‌تر از `stale` شکسته می‌شود.
-  Future<bool> tryLock(String key, DateTime now, {Duration stale = const Duration(minutes: 10)}) =>
-      _db.transaction(() async {
-        final held = await readTime(key);
-        if (held != null && now.difference(held) < stale) return false;
-        await write(key, now.toUtc().toIso8601String());
-        return true;
-      });
+  Future<bool> tryLock(
+    String key,
+    DateTime now, {
+    Duration stale = const Duration(minutes: 10),
+  }) => _db.transaction(() async {
+    final held = await readTime(key);
+    if (held != null && now.difference(held) < stale) return false;
+    await write(key, now.toUtc().toIso8601String());
+    return true;
+  });
 
   Future<void> unlock(String key) => remove(key);
 }

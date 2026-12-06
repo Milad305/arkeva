@@ -2,7 +2,7 @@ import { toFaDigits } from '../../../platform/http/fa.js';
 import { formatJalali } from '../../../platform/time/jalali.js';
 
 // قالب‌بندی متن «این عدد از کجا آمد؟» (G9؛ charts.md ۴). متن را سرور می‌سازد؛ عددها با ارقام فارسی (پیش‌فرض نمایش، `CLAUDE.md` ۵)،
-// مبالغ به میلیون ریال `[پیش‌فرض فنی]`، نسبت‌ها چهار رقم مثل مثال مرجع.
+// مبالغ به ریال کامل با جداکنندهٔ هزارگان، نسبت‌ها چهار رقم مثل مثال مرجع.
 
 export const EXPLAIN_METRICS = [
   'actual_percent',
@@ -59,9 +59,15 @@ export function num(value: number, decimals = 2): string {
 
 export const pct = (value: number): string => `${num(value, 2)}٪`;
 export const ratio = (value: number | null): string => (value === null ? '—' : value.toFixed(4));
-/** مبلغ ریال (رشتهٔ bigint) به میلیون ریال. */
-export const million = (rials: string | bigint | number): string => num(Number(rials) / 1_000_000, 4);
-export const amountText = (rials: string | bigint): string => `${million(rials)} میلیون ریال`;
+/** مبلغ ریال (رشتهٔ bigint) با جداکنندهٔ سه‌رقمی هزارگان. */
+export function rial(rials: string | bigint | number): string {
+  const raw = typeof rials === 'bigint' ? rials.toString() : typeof rials === 'number' ? String(Math.round(rials)) : rials.trim();
+  if (!raw || !/^-?\d+$/.test(raw)) return num(Math.round(Number(rials)), 0);
+  const negative = raw.startsWith('-');
+  const digits = (negative ? raw.slice(1) : raw).replace(/^0+(?=\d)/, '') || '0';
+  return `${negative && digits !== '0' ? '−' : ''}${toFaDigits(group(digits).replace(/,/g, '٬'))}`;
+}
+export const amountText = (rials: string | bigint): string => `${rial(rials)} ریال`;
 export const jalali = (date: string | null): string => (date ? toFaDigits(formatJalali(date)) : '—');
 
 /** «۱۰۰ × ۱ + ۳۰۰ × ۰٫۹ = ۴۹۰» — تا ۶ جمله کامل، بیشتر خلاصه با Σ. */

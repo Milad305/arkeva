@@ -7,6 +7,7 @@ import {
 
 import { behaviorFor, type ApiBehaviorConfig } from '@/app/api/behavior';
 import { toast } from '@/shared/components/feedback/toastStore';
+import { getApiErrorMessage } from '@/shared/utils/apiError';
 import { startLoading, stopLoading } from './uiSlice';
 import { setCredentials, logout, type AuthState } from './authSlice';
 import { writeSession } from './authStorage';
@@ -93,18 +94,10 @@ listenerMiddleware.startListening({
     if (config?.showErrorToast === false) return;
 
     const payload = (action as RtkLifecycleAction).payload;
-    const serverMessage =
-      payload &&
-      typeof payload === 'object' &&
-      'data' in payload &&
-      payload.data &&
-      typeof payload.data === 'object' &&
-      'message' in payload.data
-        ? String((payload.data as { message: unknown }).message)
-        : undefined;
+    const serverMessage = getApiErrorMessage(payload, '');
 
     toast.error(
-      config?.errorMessage ?? serverMessage ?? 'انجام نشد. چند لحظهٔ دیگر دوباره تلاش کنید.',
+      config?.errorMessage ?? (serverMessage || 'انجام نشد. چند لحظهٔ دیگر دوباره تلاش کنید.'),
     );
   },
 });

@@ -97,8 +97,19 @@ export function OverviewKpis({ projectId, overview, showAmounts, showIndices }: 
         </div>
         {showAmounts && budget.ac !== undefined ? (
           <>
-            <div className="row g6 ai-e">
-              <span className="kpi-v">{formatRialParts(budget.ac).value}</span>
+            <div className="row g6 ai-e wrap">
+              <span
+                className="kpi-v num"
+                style={
+                  formatRialParts(budget.ac).value.length > 14
+                    ? { fontSize: 20 }
+                    : formatRialParts(budget.ac).value.length > 10
+                      ? { fontSize: 24 }
+                      : undefined
+                }
+              >
+                {formatRialParts(budget.ac).value}
+              </span>
               <span className="t-13 tx5" style={{ paddingBottom: 3 }}>
                 {formatRialParts(budget.ac).unit}
               </span>

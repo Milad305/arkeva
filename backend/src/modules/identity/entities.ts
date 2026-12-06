@@ -3,7 +3,7 @@ import { BackupCode, Invitation, TrustedDevice } from './domain/invitation.entit
 import { LoginAttempt } from './domain/login-attempt.entity.js';
 import { OtpChallenge } from './domain/otp-challenge.entity.js';
 import { Organization } from './domain/organization.entity.js';
-import { OrgRoleCustom, OrgRoleGrant, Role, RolePermission } from './domain/role.entity.js';
+import { OrgRoleCustom, OrgRoleGrant, Role, RolePermission, UserOrgRole } from './domain/role.entity.js';
 import { SignupChallenge } from './domain/signup-challenge.entity.js';
 import { StepUpChallenge } from './domain/step-up-challenge.entity.js';
 import { User } from './domain/user.entity.js';
@@ -25,6 +25,7 @@ export const IDENTITY_ENTITIES = [
   RolePermission,
   OrgRoleCustom,
   OrgRoleGrant,
+  UserOrgRole,
   DeviceToken,
 ];
 
@@ -36,6 +37,7 @@ export const IDENTITY_TENANT_ENTITIES = [
   TrustedDevice,
   OrgRoleCustom,
   OrgRoleGrant,
+  UserOrgRole,
   AuthSession,
   OtpChallenge,
   StepUpChallenge,

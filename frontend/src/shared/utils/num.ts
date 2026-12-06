@@ -83,64 +83,78 @@ export function formatRatio(value: number, fractionDigits = 2): string {
   return faNum(value, fractionDigits);
 }
 
-const BILLION = 1_000_000_000;
-const MILLION = 1_000_000;
-
 /**
  * ورودی مبلغ.
  * C02: مبالغ `bigint` ریال‌اند و در JSON به‌صورت **رشته** می‌آیند.
- * اینجا فقط برای نمایش به `number` تبدیل می‌شوند — هیچ محاسبهٔ کسب‌وکاری
- * روی این مقدار انجام نمی‌شود (D07).
+ * هیچ محاسبهٔ کسب‌وکاری یا مقیاس میلیارد/میلیون روی مبلغ انجام نمی‌شود (D07)؛
+ * همیشه ریال کامل با جداکنندهٔ سه‌رقمی هزارگان نمایش داده می‌شود.
  */
 export type RialInput = string | number | bigint;
 
-function toRialNumber(amount: RialInput): number {
-  if (typeof amount === 'number') return amount;
-  if (typeof amount === 'bigint') return Number(amount);
-  const parsed = Number(amount);
-  return Number.isFinite(parsed) ? parsed : Number.NaN;
+function parseRialParts(amount: RialInput): { negative: boolean; digits: string } | null {
+  if (typeof amount === 'bigint') {
+    return { negative: amount < 0n, digits: (amount < 0n ? -amount : amount).toString() };
+  }
+  if (typeof amount === 'number') {
+    if (!Number.isFinite(amount)) return null;
+    const rounded = Math.round(amount);
+    return { negative: rounded < 0, digits: String(Math.abs(rounded)) };
+  }
+  const normalized = toEnDigits(amount).trim();
+  if (!normalized) return null;
+  if (/^-?\d+$/.test(normalized)) {
+    const negative = normalized.startsWith('-');
+    const raw = (negative ? normalized.slice(1) : normalized).replace(/^0+(?=\d)/, '');
+    return { negative: negative && raw !== '0', digits: raw || '0' };
+  }
+  const parsed = Number(normalized);
+  if (!Number.isFinite(parsed)) return null;
+  const rounded = Math.round(parsed);
+  return { negative: rounded < 0, digits: String(Math.abs(rounded)) };
+}
+
+function groupDigits(digits: string): string {
+  return toFaDigits(digits.replace(/\B(?=(\d{3})+(?!\d))/g, thousandsSep()));
 }
 
 /**
- * مبلغ ریالی. ورودی همیشه ریال کامل است (C02)؛
- * نمایش به مقیاس خوانا جمع می‌شود.
- *   "850000000000" → «۸۵۰ میلیارد ریال»
+ * مبلغ ریالی کامل با جداکنندهٔ هزارگان (C02).
+ *   "2000000" → «۲٬۰۰۰٬۰۰۰ ریال» (یا «2,000,000 ریال» با ترجیح ارقام لاتین)
  */
 export function formatRial(amount: RialInput, options?: { unit?: boolean }): string {
-  const amountInRial = toRialNumber(amount);
-  if (!Number.isFinite(amountInRial)) return '—';
+  const parsed = parseRialParts(amount);
+  if (!parsed) return '—';
   const withUnit = options?.unit !== false;
-
-  const abs = Math.abs(amountInRial);
-  // واحد نمایش ترجیحی کاربر (W32)؛ «خودکار» از بزرگی مبلغ
-  const scale = getDisplayPrefs().amountScale;
-  if (scale === 'billion' || (scale === 'auto' && abs >= BILLION)) {
-    const billions = amountInRial / BILLION;
-    const value = faNum(billions, billions % 1 === 0 ? 0 : Math.abs(billions) < 1 ? 2 : 1);
-    return withUnit ? `${value} میلیارد ریال` : value;
-  }
-  if (scale === 'million' || (scale === 'auto' && abs >= MILLION)) {
-    const millions = amountInRial / MILLION;
-    const value = faNum(millions, millions % 1 === 0 ? 0 : Math.abs(millions) < 1 ? 2 : 1);
-    return withUnit ? `${value} میلیون ریال` : value;
-  }
-  const value = faNum(amountInRial);
+  const sign = parsed.negative ? (latin() ? '-' : MINUS_SIGN) : '';
+  const value = `${sign}${groupDigits(parsed.digits)}`;
   return withUnit ? `${value} ریال` : value;
 }
 
-/** مبلغ به دو تکهٔ عدد و واحد برای کارت KPI: «۵۲۰» + «میلیون ریال». */
+/** مبلغ به دو تکهٔ عدد با جداکننده و واحد «ریال» برای کارت KPI و `<Money />`. */
 export function formatRialParts(amount: RialInput): { value: string; unit: string } {
-  const full = formatRial(amount);
   const value = formatRial(amount, { unit: false });
-  return { value, unit: full.slice(value.length).trim() };
+  return value === '—' ? { value: '—', unit: '' } : { value, unit: 'ریال' };
 }
 
-/** فقط عدد میلیارد، بدون واحد — برای ستون‌هایی که واحد را در سرستون دارند. */
-export function toBillions(amount: RialInput, fractionDigits = 1): string {
-  const amountInRial = toRialNumber(amount);
-  if (!Number.isFinite(amountInRial)) return '—';
-  const billions = amountInRial / BILLION;
-  return faNum(billions, billions % 1 === 0 ? 0 : fractionDigits);
+/**
+ * نرمال‌سازی ورودی مبلغ کاربر به رشتهٔ ریال صحیح لاتین (`"2000000"`) یا `null` وقتی خالی است.
+ * ارقام فارسی/عربی و جداکننده‌های هزارگان را می‌پذیرد.
+ */
+export function normalizeRialInput(raw: string): string | null {
+  const ascii = raw
+    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[^\d]/g, '');
+  if (!ascii) return null;
+  return ascii.replace(/^0+(?=\d)/, '');
+}
+
+/** قالب‌بندی مقدار درون فیلد ورودی مبلغ با جداکنندهٔ سه‌رقمی: `"2000000"` → `"۲٬۰۰۰٬۰۰۰"` */
+export function formatRialInput(raw: string | null | undefined): string {
+  if (raw === null || raw === undefined) return '';
+  const normalized = normalizeRialInput(raw);
+  if (normalized === null) return '';
+  return groupDigits(normalized);
 }
 
 /** مقدار و واحد اندازه‌گیری WBS: «۱٬۴۵۰ مترمربع» */

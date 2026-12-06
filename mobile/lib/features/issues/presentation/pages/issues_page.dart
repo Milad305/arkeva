@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:projeyar_field/app/router/routes.dart';
-import 'package:projeyar_field/core/l10n/labels.dart';
-import 'package:projeyar_field/core/theme/app_tokens.dart';
-import 'package:projeyar_field/core/time/clock.dart';
-import 'package:projeyar_field/core/widgets/app_widgets.dart';
-import 'package:projeyar_field/features/issues/domain/entities/issue_entities.dart';
-import 'package:projeyar_field/features/issues/presentation/bloc/issues_list_cubit.dart';
+import 'package:arcban/app/router/routes.dart';
+import 'package:arcban/core/l10n/labels.dart';
+import 'package:arcban/core/theme/app_tokens.dart';
+import 'package:arcban/core/time/clock.dart';
+import 'package:arcban/core/widgets/app_widgets.dart';
+import 'package:arcban/features/issues/domain/entities/issue_entities.dart';
+import 'package:arcban/features/issues/presentation/bloc/issues_list_cubit.dart';
 
 /// مشکل‌های کارگاه من (M13 فهرست).
 class IssuesPage extends StatelessWidget {
@@ -23,10 +23,20 @@ class IssuesPage extends StatelessWidget {
     ),
     body: BlocBuilder<IssuesListCubit, List<SiteIssue>?>(
       builder: (context, issues) {
-        if (issues == null) return const Center(child: CircularProgressIndicator());
-        if (issues.isEmpty) return const EmptyState(title: 'مشکلی ثبت نکرده‌اید', icon: Icons.report_problem_outlined);
+        if (issues == null)
+          return const Center(child: CircularProgressIndicator());
+        if (issues.isEmpty)
+          return const EmptyState(
+            title: 'مشکلی ثبت نکرده‌اید',
+            icon: Icons.report_problem_outlined,
+          );
         return ListView(
-          padding: const EdgeInsetsDirectional.fromSTEB(AppSpace.s16, AppSpace.s16, AppSpace.s16, 96),
+          padding: const EdgeInsetsDirectional.fromSTEB(
+            AppSpace.s16,
+            AppSpace.s16,
+            AppSpace.s16,
+            96,
+          ),
           children: [
             for (final i in issues)
               Card(
@@ -49,7 +59,11 @@ class IssuesPage extends StatelessWidget {
                       if (i.riskCode != null) LtrCode(i.riskCode!),
                       Text(
                         Labels.issueStatus(i.status),
-                        style: AppText.label.copyWith(color: i.status == 'rejected' ? AppColors.error700 : AppColors.gray600),
+                        style: AppText.label.copyWith(
+                          color: i.status == 'rejected'
+                              ? AppColors.error700
+                              : AppColors.gray600,
+                        ),
                       ),
                     ],
                   ),

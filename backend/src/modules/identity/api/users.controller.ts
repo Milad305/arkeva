@@ -129,11 +129,11 @@ export class UsersController {
 
   @Patch('users/:userId')
   @Permission('users.manage')
-  @ApiOperation({ summary: 'مدیر سازمان', operationId: 'setOrgAdmin', description: 'AC-AC-12' })
+  @ApiOperation({ summary: 'مدیر سازمان و نقش‌های سطح سازمان', operationId: 'updateOrgUser', description: 'AC-AC-12، AC-AC-14' })
   @ApiEnvelopedOk(FreeformResponse)
   @ApiStandardResponses({ notFound: true, conflict: true })
   update(@Param('userId', uuid) id: string, @Body() body: UpdateUserRequest) {
-    return this.admin.setOrgAdmin(id, body.isOrgAdmin);
+    return this.admin.update(id, body);
   }
 
   @Patch('org/security')

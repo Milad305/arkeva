@@ -101,6 +101,18 @@ final class PlanPoint extends Equatable {
   List<Object?> get props => [date, plannedPercent];
 }
 
+/// گرهٔ والد در سلسله‌مراتب WBS (ریشه تا والد مستقیم) برای نمایش مسیر فعالیت.
+final class ActivityAncestor extends Equatable {
+  const ActivityAncestor({required this.id, required this.code, required this.title});
+
+  final String id;
+  final String code;
+  final String title;
+
+  @override
+  List<Object?> get props => [id, code, title];
+}
+
 /// برگ تخصیص‌یافته به سرپرست (آینهٔ sync).
 final class Activity extends Equatable {
   const Activity({
@@ -111,6 +123,8 @@ final class Activity extends Equatable {
     required this.method,
     required this.approvedPercent,
     this.parentId,
+    this.ancestors = const [],
+    this.sortIndex = 0,
     this.unit,
     this.totalQuantity,
     this.steps = const [],
@@ -126,6 +140,8 @@ final class Activity extends Equatable {
   final String id;
   final String projectId;
   final String? parentId;
+  final List<ActivityAncestor> ancestors;
+  final int sortIndex;
   final String code;
   final String title;
   final MeasureMethod method;
@@ -144,11 +160,42 @@ final class Activity extends Equatable {
   /// «آخرین X٪»: آخرین گزارش در انتظار، وگرنه تأییدشده.
   double get lastPercent => lastPendingPercent ?? approvedPercent;
 
+  /// والد مستقیم در درخت WBS (اگر سرور ارسال کرده باشد).
+  ActivityAncestor? get parent => ancestors.lastOrNull;
+
+  /// فهرست والدین پس از حذف ریشهٔ هم‌نام با پروژه تا عنوان پروژه تکرار نشود.
+  List<ActivityAncestor> meaningfulAncestors({String? projectName}) {
+    if (ancestors.isEmpty) return const [];
+    final normalizedProject = projectName?.trim();
+    if (normalizedProject != null && normalizedProject.isNotEmpty && ancestors.first.title.trim() == normalizedProject) {
+      return ancestors.length > 1 ? ancestors.sublist(1) : const [];
+    }
+    return ancestors;
+  }
+
+  /// مسیر خوانای سلسله‌مراتب برای نمایش روی کارت‌ها و فرم‌ها (مثل «فاز ۱ › بلوک ۲»).
+  String? locationPath({String? projectName, bool includeImmediateParent = true}) {
+    final chain = meaningfulAncestors(projectName: projectName);
+    if (chain.isEmpty) return null;
+    final items = includeImmediateParent ? chain : (chain.length > 1 ? chain.sublist(0, chain.length - 1) : const <ActivityAncestor>[]);
+    if (items.isEmpty) return null;
+    return items.map((a) => a.title).join(' › ');
+  }
+
+  /// نام کوتاه بخش/بلوک (والد مستقیم، و در نبود آن کد والد).
+  String? shortLocation({String? projectName}) {
+    final chain = meaningfulAncestors(projectName: projectName);
+    if (chain.isNotEmpty) return chain.last.title;
+    return parent?.title;
+  }
+
   @override
   List<Object?> get props => [
     id,
     projectId,
     parentId,
+    ancestors,
+    sortIndex,
     code,
     title,
     method,

@@ -3,14 +3,13 @@ import { createPortal } from 'react-dom';
 
 import type { AlertTone } from '@/shared/types/tone';
 import { Icon, type IconName } from '@/shared/components/ui/Icon';
-import { IconButton } from '@/shared/components/ui/IconButton';
 import { dismiss, getToasts, subscribeToToasts, type ToastItem } from './toastStore';
 
 const TONE_ICON: Record<AlertTone, IconName> = {
   ok: 'check',
   inf: 'refresh-cw',
   wrn: 'alert-triangle',
-  err: 'x',
+  err: 'alert-circle',
 };
 
 /** رنگ دایرهٔ آیکن — همان مقادیر توپر بوم در W46. */
@@ -36,7 +35,7 @@ function Toast({ item }: { item: ToastItem }) {
         <button
           type="button"
           className="link"
-          style={{ color: 'var(--primary-300)' }}
+          style={{ color: 'var(--primary-300)', flexShrink: 0 }}
           onClick={() => {
             item.action?.onClick();
             dismiss(item.id);
@@ -46,15 +45,23 @@ function Toast({ item }: { item: ToastItem }) {
         </button>
       )}
 
-      {item.sticky && (
-        <IconButton
-          icon="x"
-          label="بستن پیام"
-          size="sm"
-          onClick={() => dismiss(item.id)}
-          className="tx-w"
-        />
-      )}
+      <button
+        type="button"
+        aria-label="بستن پیام"
+        onClick={() => dismiss(item.id)}
+        style={{
+          width: 26,
+          height: 26,
+          borderRadius: 'var(--r-smp)',
+          display: 'inline-flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          color: 'rgba(255, 255, 255, 0.78)',
+          flexShrink: 0,
+        }}
+      >
+        <Icon name="x" size={14} />
+      </button>
     </div>
   );
 }

@@ -35,6 +35,8 @@ export interface ProjectWizardDraft {
     projectTypeId: EntityId | null;
     location: string;
     imageName: string | null;
+    imageKey?: string | null;
+    imageUrl?: string | null;
   };
   schedule: {
     plannedStart: IsoDate | null;

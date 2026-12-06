@@ -1,30 +1,38 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { PROJECT_STATUS, PROJECT_STATUS_TONES } from '@/config/constants';
 import { ROUTES } from '@/config/routes';
+import { toast } from '@/shared/components/feedback/toastStore';
+import { Guard } from '@/shared/components/rbac/Guard';
 import { Alert } from '@/shared/components/ui/Alert';
-import { AppButton } from '@/shared/components/ui/AppButton';
+import { AppButton, LinkButton } from '@/shared/components/ui/AppButton';
 import { Avatar } from '@/shared/components/ui/Avatar';
 import { Badge } from '@/shared/components/ui/Badge';
 import { Chip } from '@/shared/components/ui/Chip';
+import { DatePickerInput } from '@/shared/components/ui/DatePickerInput';
 import { Icon } from '@/shared/components/ui/Icon';
 import { IconButton } from '@/shared/components/ui/IconButton';
 import { Select } from '@/shared/components/ui/Select';
 import { Switch } from '@/shared/components/ui/SelectionControls';
 import { SegmentedControl } from '@/shared/components/ui/Tabs';
 import { TextArea, TextInput } from '@/shared/components/ui/TextInput';
-import { formatJalaliDate, jalaliToIso } from '@/shared/utils/date';
+import { formatJalaliDate } from '@/shared/utils/date';
 import { formatPercentAuto, formatRial, toEnDigits, toFaDigits } from '@/shared/utils/num';
 import { Link } from 'react-router-dom';
 import { GpsSketch } from '@/modules/reports/components/GpsSketch';
-import { useAddOfficialHolidaysMutation, useSaveCalendarMutation, useSaveGeneralMutation } from '../api/settingsApi';
+import {
+  useAddOfficialHolidaysMutation,
+  useDeleteProjectImageMutation,
+  useSaveCalendarMutation,
+  useSaveGeneralMutation,
+  useUploadProjectImageMutation,
+} from '../api/settingsApi';
 import { SectionCard, useSectionDraft } from '../components/SettingsKit';
 import type { CalendarDto, WeekdayKey } from '../types';
 import { useSettingsContext } from './ProjectSettingsLayout';
 
 const DAY_LABEL: Record<WeekdayKey, string> = { sat: 'شنبه', sun: 'یکشنبه', mon: 'دوشنبه', tue: 'سه‌شنبه', wed: 'چهارشنبه', thu: 'پنجشنبه', fri: 'جمعه' };
 const NEXT_MODE = { full: 'half', half: 'off', off: 'full' } as const;
-const toJalali = (iso: string | null) => (iso ? formatJalaliDate(iso) : '');
 const parseCoords = (text: string): [number, number] | null => {
   const parts = toEnDigits(text).split(/[,،\s]+/).filter(Boolean).map(Number);
   return parts.length === 2 && parts.every(Number.isFinite) ? [parts[0]!, parts[1]!] : null;
@@ -48,39 +56,81 @@ function GeneralCard() {
     clientName: general.clientName,
     projectTypeId: general.projectTypeId,
     description: general.description,
-    plannedStart: toJalali(general.plannedStart),
-    plannedFinish: toJalali(general.plannedFinish),
+    plannedStart: general.plannedStart,
+    plannedFinish: general.plannedFinish,
     currency: general.currency,
     location: general.location,
     coords: general.siteLat != null && general.siteLng != null ? `${general.siteLat}, ${general.siteLng}` : '',
-    imageName: general.imageName,
   });
   const [save, state] = useSaveGeneralMutation();
+  const [uploadImage, uploadState] = useUploadProjectImageMutation();
+  const [deleteImage, deleteState] = useDeleteProjectImageMutation();
+  const [pendingImageFile, setPendingImageFile] = useState<File | null>(null);
+  const [imageRemoved, setImageRemoved] = useState(false);
+  const [localPreviewUrl, setLocalPreviewUrl] = useState<string | null>(null);
+  const [startBad, setStartBad] = useState(false);
+  const [finishBad, setFinishBad] = useState(false);
+
+  useEffect(() => {
+    if (!pendingImageFile) {
+      setLocalPreviewUrl(null);
+      return undefined;
+    }
+    const url = URL.createObjectURL(pendingImageFile);
+    setLocalPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [pendingImageFile]);
+
   const value = draft.value;
   const coords = value.coords.trim() ? parseCoords(value.coords) : null;
   const coordsBad = value.coords.trim() !== '' && !coords;
-  const startIso = jalaliToIso(toEnDigits(value.plannedStart));
-  const finishIso = jalaliToIso(toEnDigits(value.plannedFinish));
+  const startIso = value.plannedStart || null;
+  const finishIso = value.plannedFinish || null;
+  const imageDirty = Boolean(pendingImageFile) || (imageRemoved && Boolean(general.imageUrl));
+  const anyDirty = draft.dirty || imageDirty;
+  const saving = state.isLoading || uploadState.isLoading || deleteState.isLoading;
+  const displayedImageUrl = localPreviewUrl ?? (imageRemoved ? null : (general.imageUrl ?? null));
+  const displayedImageName = pendingImageFile?.name ?? (imageRemoved ? null : general.imageName);
 
   async function submit() {
-    if (coordsBad || !startIso || (value.plannedFinish && !finishIso)) return;
-    await save({
-      projectId: project.id,
-      input: {
-        name: value.name,
-        clientName: value.clientName,
-        projectTypeId: value.projectTypeId,
-        description: value.description,
-        ...(general.mspLinked ? {} : { plannedStart: startIso, plannedFinish: finishIso }),
-        currency: value.currency,
-        location: value.location,
-        siteLat: coords?.[0] ?? null,
-        siteLng: coords?.[1] ?? null,
-        imageName: value.imageName,
-      },
-    })
-      .unwrap()
-      .catch(() => undefined);
+    if (coordsBad || startBad || finishBad || !startIso) return;
+    try {
+      if (pendingImageFile) {
+        await uploadImage({ projectId: project.id, file: pendingImageFile }).unwrap();
+        setPendingImageFile(null);
+        setImageRemoved(false);
+        if (!draft.dirty) toast.success('تصویر پروژه ذخیره شد.');
+      } else if (imageRemoved && general.imageUrl) {
+        await deleteImage(project.id).unwrap();
+        setImageRemoved(false);
+        if (!draft.dirty) toast.success('تصویر پروژه حذف شد.');
+      }
+
+      if (draft.dirty) {
+        await save({
+          projectId: project.id,
+          input: {
+            name: value.name,
+            clientName: value.clientName,
+            projectTypeId: value.projectTypeId,
+            description: value.description,
+            ...(general.mspLinked ? {} : { plannedStart: startIso, plannedFinish: finishIso }),
+            currency: value.currency,
+            location: value.location,
+            siteLat: coords?.[0] ?? null,
+            siteLng: coords?.[1] ?? null,
+          },
+        }).unwrap();
+      }
+    } catch {
+      // خطا در کارت بخش نمایش داده می‌شود
+    }
+  }
+
+  function discard() {
+    draft.reset();
+    setPendingImageFile(null);
+    setImageRemoved(false);
   }
 
   return (
@@ -88,41 +138,79 @@ function GeneralCard() {
       id="general"
       title="اطلاعات عمومی"
       subtitle="اطلاعات پایهٔ پروژه که در گزارش‌ها، داشبورد و اپ سرپرستان نمایش داده می‌شود"
-      dirty={draft.dirty}
-      saving={state.isLoading}
-      error={state.error}
+      dirty={anyDirty}
+      saving={saving}
+      error={uploadState.error ?? deleteState.error ?? state.error}
       onSave={() => void submit()}
-      onDiscard={draft.reset}
+      onDiscard={discard}
       readOnly={!canEdit}
     >
       <div className="row wrap g16">
-        <span className="icb xl" style={{ background: '#1A3354', color: '#FFFFFF', width: 64, height: 64, borderRadius: 14 }}>
-          <Icon name="building-2" size={28} />
+        <span
+          className="icb xl"
+          style={{
+            background: '#1A3354',
+            color: '#FFFFFF',
+            width: 64,
+            height: 64,
+            borderRadius: 14,
+            overflow: 'hidden',
+            padding: 0,
+          }}
+        >
+          {displayedImageUrl ? (
+            <img
+              src={displayedImageUrl}
+              alt={value.name || 'تصویر پروژه'}
+              style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+            />
+          ) : (
+            <Icon name="building-2" size={28} />
+          )}
         </span>
         <div className="col g6">
           <span className="lbl">تصویر پروژه</span>
           <div className="row g8">
             <label className="btn btn-o btn-sm" style={{ cursor: canEdit ? 'pointer' : 'not-allowed' }}>
               <Icon name="image-plus" size={14} />
-              {value.imageName ? 'تغییر تصویر' : 'انتخاب تصویر'}
+              {displayedImageUrl ? 'تغییر تصویر' : 'انتخاب تصویر'}
               <input
                 type="file"
-                accept=".png,.jpg,.jpeg"
+                accept=".png,.jpg,.jpeg,.webp"
                 className="sr-input"
                 disabled={!canEdit}
                 onChange={(event) => {
                   const file = event.target.files?.[0];
-                  if (file && file.size <= 2 * 1024 * 1024) draft.set({ imageName: file.name });
+                  event.target.value = '';
+                  if (!file) return;
+                  if (file.size > 2 * 1024 * 1024) {
+                    toast.error('حجم تصویر بیش از ۲ مگابایت است؛ تصویر کوچک‌تری انتخاب کنید.');
+                    return;
+                  }
+                  setPendingImageFile(file);
+                  setImageRemoved(false);
                 }}
               />
             </label>
-            {value.imageName && (
-              <AppButton variant="ghost" size="sm" disabled={!canEdit} onClick={() => draft.set({ imageName: null })}>
+            {displayedImageUrl && (
+              <AppButton
+                variant="ghost"
+                size="sm"
+                disabled={!canEdit}
+                onClick={() => {
+                  setPendingImageFile(null);
+                  setImageRemoved(true);
+                }}
+              >
                 حذف
               </AppButton>
             )}
           </div>
-          <span className="hint">{value.imageName ?? 'PNG یا JPG، حداکثر ۲ مگابایت؛ تصویر مربعی بهتر نمایش داده می‌شود'}</span>
+          <span className="hint">
+            {pendingImageFile
+              ? `${pendingImageFile.name} (برای ثبت نهایی «ذخیره تغییرات» را بزنید)`
+              : (displayedImageName ?? 'PNG، JPG یا WebP، حداکثر ۲ مگابایت؛ تصویر مربعی بهتر نمایش داده می‌شود')}
+          </span>
         </div>
       </div>
 
@@ -178,7 +266,16 @@ function GeneralCard() {
           <label className="lbl" htmlFor="s-start">
             تاریخ شروع برنامه‌ای
           </label>
-          <TextInput id="s-start" icon="calendar" ltr value={value.plannedStart} readOnly={general.mspLinked} disabled={!canEdit} onChange={(event) => draft.set({ plannedStart: event.target.value })} invalid={!startIso} />
+          <DatePickerInput
+            id="s-start"
+            value={value.plannedStart}
+            readOnly={general.mspLinked}
+            disabled={!canEdit}
+            clearable={false}
+            onChange={(iso) => draft.set({ plannedStart: iso ?? '' })}
+            onInvalidChange={setStartBad}
+            invalid={startBad || !startIso}
+          />
           {general.mspLinked && (
             <span className="hint row g4">
               <Icon name="refresh-cw" size={12} />
@@ -190,7 +287,15 @@ function GeneralCard() {
           <label className="lbl" htmlFor="s-finish">
             تاریخ پایان برنامه‌ای
           </label>
-          <TextInput id="s-finish" icon="calendar" ltr value={value.plannedFinish} readOnly={general.mspLinked} disabled={!canEdit} onChange={(event) => draft.set({ plannedFinish: event.target.value })} invalid={Boolean(value.plannedFinish) && !finishIso} />
+          <DatePickerInput
+            id="s-finish"
+            value={value.plannedFinish}
+            readOnly={general.mspLinked}
+            disabled={!canEdit}
+            onChange={(iso) => draft.set({ plannedFinish: iso })}
+            onInvalidChange={setFinishBad}
+            invalid={finishBad}
+          />
           {general.forecastFinish && (
             <span className="hint">{`پیش‌بینی فعلی: ${formatJalaliDate(general.forecastFinish)}${general.delayWorkingDays ? ` (${toFaDigits(general.delayWorkingDays)} روز تأخیر)` : ''}`}</span>
           )}
@@ -269,13 +374,13 @@ function CalendarCard() {
   const [save, state] = useSaveCalendarMutation();
   const [addOfficial, officialState] = useAddOfficialHolidaysMutation();
   const [showAll, setShowAll] = useState(false);
-  const [newDate, setNewDate] = useState('');
+  const [newIso, setNewIso] = useState<string | null>(null);
+  const [newDateBad, setNewDateBad] = useState(false);
   const [newTitle, setNewTitle] = useState('');
   const value = draft.value;
   const official = value.holidays.filter((holiday) => holiday.type === 'official').length;
   const manual = value.holidays.length - official;
   const visible = showAll ? value.holidays : value.holidays.slice(0, 7);
-  const newIso = newDate.trim() ? jalaliToIso(toEnDigits(newDate.trim())) : null;
 
   return (
     <SectionCard
@@ -330,6 +435,11 @@ function CalendarCard() {
             <p className="hint" style={{ margin: '2px 0 0' }}>{`${toFaDigits(official)} تعطیلی رسمی · ${toFaDigits(manual)} تعطیلی دستی`}</p>
           </div>
           <div className="row wrap g8">
+            <Guard permissions={['org.settings']}>
+              <LinkButton to={ROUTES.orgCalendar} variant="ghost" size="sm" icon="calendar-days">
+                تقویم رسمی سازمان
+              </LinkButton>
+            </Guard>
             {calendar.missingOfficialYears.map((year) => (
               <AppButton key={year} variant="outline" size="sm" icon="calendar-check" disabled={!canEdit || draft.dirty} loading={officialState.isLoading} onClick={() => void addOfficial({ projectId: project.id, year })}>
                 {`افزودن تعطیلات رسمی ${toFaDigits(year)}`}
@@ -370,16 +480,18 @@ function CalendarCard() {
           )}
           {canEdit && (
             <div className="row wrap g8" style={{ padding: '9px 14px', background: '#FAFAFA', borderTop: '1px solid #F4F4F5' }}>
-              <TextInput size="sm" ltr placeholder="۱۴۰۵/۰۹/۱۵" aria-label="تاریخ تعطیلی دستی" value={newDate} onChange={(event) => setNewDate(event.target.value)} invalid={newDate.trim() !== '' && !newIso} style={{ width: 130 }} />
+              <DatePickerInput size="sm" placeholder="۱۴۰۵/۰۹/۱۵" aria-label="تاریخ تعطیلی دستی" value={newIso} onChange={setNewIso} onInvalidChange={setNewDateBad} invalid={newDateBad} style={{ width: 148 }} />
               <TextInput size="sm" placeholder="مثلاً «بازدید ایمنی سالانه»" aria-label="عنوان تعطیلی دستی" value={newTitle} onChange={(event) => setNewTitle(event.target.value)} style={{ flex: '1 1 200px' }} />
               <AppButton
                 size="sm"
                 variant="ghost"
                 icon="plus"
-                disabled={!newIso || !newTitle.trim()}
+                disabled={!newIso || newDateBad || !newTitle.trim()}
                 onClick={() => {
-                  draft.set({ holidays: [...value.holidays.filter((entry) => entry.date !== newIso), { date: newIso!, title: newTitle.trim(), type: 'manual' as const, enabled: true }].sort((a, b) => a.date.localeCompare(b.date)) });
-                  setNewDate('');
+                  if (!newIso) return;
+                  draft.set({ holidays: [...value.holidays.filter((entry) => entry.date !== newIso), { date: newIso, title: newTitle.trim(), type: 'manual' as const, enabled: true }].sort((a, b) => a.date.localeCompare(b.date)) });
+                  setNewIso(null);
+                  setNewDateBad(false);
                   setNewTitle('');
                 }}
               >

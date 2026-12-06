@@ -40,6 +40,10 @@ export function KpiCard({
   layout = 'stacked',
   className,
 }: KpiCardProps) {
+  const textLen = typeof value === 'string' ? value.length : 0;
+  const kpiStyle = textLen > 16 ? { fontSize: 19 } : textLen > 11 ? { fontSize: 23 } : undefined;
+  const statStyle = textLen > 14 ? { fontSize: 16 } : textLen > 10 ? { fontSize: 18 } : undefined;
+
   if (layout === 'inline') {
     return (
       <div
@@ -48,7 +52,7 @@ export function KpiCard({
       >
         {icon && <IconBox icon={icon} tone={tone} size="lg" />}
         <span className="col">
-          <span className={cn('stat-v', valueClassName)}>{value}</span>
+          <span className={cn('stat-v', valueClassName)} style={statStyle}>{value}</span>
           <span className="t-sm tx6">{label}</span>
         </span>
       </div>
@@ -65,14 +69,14 @@ export function KpiCard({
       {visual ? (
         <div className="row between ai-e">
           <div className="row g8 ai-e">
-            <span className={cn('kpi-v', valueClassName)}>{value}</span>
+            <span className={cn('kpi-v', valueClassName)} style={kpiStyle}>{value}</span>
             {delta}
           </div>
           {visual}
         </div>
       ) : (
         <div className="row g8 ai-e">
-          <span className={cn('kpi-v', valueClassName)}>{value}</span>
+          <span className={cn('kpi-v', valueClassName)} style={kpiStyle}>{value}</span>
           {delta}
         </div>
       )}
@@ -125,6 +129,8 @@ export function Stat({
   delta,
   unit,
 }: StatProps) {
+  const textLen = typeof value === 'string' ? value.length : 0;
+  const statStyle = textLen > 14 ? { fontSize: 16 } : textLen > 10 ? { fontSize: 18 } : undefined;
   return (
     <div>
       <span className="row g6 t-sm tx5">
@@ -135,8 +141,8 @@ export function Stat({
         )}
         {label}
       </span>
-      <span className={unit || delta ? 'row g6 ai-e' : undefined}>
-        <span className={cn('stat-v', valueClassName)}>{value}</span>
+      <span className={unit || delta ? 'row g6 ai-e wrap' : undefined}>
+        <span className={cn('stat-v num', valueClassName)} style={statStyle}>{value}</span>
         {unit && (
           <span className="t-12 tx5" style={{ paddingBottom: 3 }}>
             {unit}

@@ -7,7 +7,7 @@
 
 | بخش | وضعیت |
 |---|---|
-| پروژه `mobile/` (اندروید، `ir.projeyar.projeyar_field`، minSdk 26) | ساخته شد |
+| پروژه `mobile/` (اندروید، `ir.projeyar.arcban`، minSdk 26) | ساخته شد |
 | وابستگی‌ها، فونت‌های بسته‌بندی‌شده (Vazirmatn، JetBrains Mono با OFL) | انجام شد |
 | امنیت اندروید: HTTPS در release، cleartext فقط debug برای 10.0.2.2، بدون پشتیبان، R8، بدون مجوز گالری | انجام شد |
 | `core/`: Result، Failure، ErrorMapper، ApiClient با interceptorها (Request-Id، Idempotency، Auth تک‌پرواز)، TokenStore، SecureStore، FileCipher (AES-GCM)، AppDatabase (SQLCipher + همهٔ جدول‌ها)، Tehran/Jalali، faNum، تم از توکن‌ها، ویجت‌های پایه | انجام شد |

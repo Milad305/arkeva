@@ -101,7 +101,7 @@ export default function OtpPage() {
           <p className="t-14 tx6 lh">
             {`کد ${toFaDigits(OTP_LENGTH)} رقمی به شمارهٔ `}
             <Badge tone="pri" icon="smartphone" mono style={{ fontSize: 12 }}>
-              {state.maskedMobile}
+              <bdi dir="ltr">{state.maskedMobile}</bdi>
             </Badge>
             {' پیامک شد.'}
           </p>

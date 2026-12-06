@@ -19,6 +19,7 @@ import { ConsoleSmsSender, SmsSender } from './sms-sender.js';
               apiKey: config.sms.otpSmsKey,
               otpTemplateId: config.sms.otpTemplateId,
               otpTemplateParam: config.sms.otpTemplateParam,
+              inviteTemplates: config.sms.inviteTemplates,
             });
         }
       },

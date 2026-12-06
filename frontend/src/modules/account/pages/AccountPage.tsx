@@ -302,9 +302,17 @@ function SecurityCard({ data }: { data: AccountDto }) {
               {security.orgRequires2fa && <span className="t-xs tx5">اجباری سازمان</span>}
             </span>
             <span className="t-12 tx5">
-              {security.twoFactorEnabled
-                ? `کد پیامکی به ${security.maskedMobile} · ${toFaDigits(security.backupCodesLeft)} کد پشتیبان باقی مانده است`
-                : 'ورود فقط با رمز عبور؛ با روشن کردن، کد پیامکی هم لازم می‌شود'}
+              {security.twoFactorEnabled ? (
+                <>
+                  {'کد پیامکی به '}
+                  <bdi dir="ltr" className="mono">
+                    {security.maskedMobile}
+                  </bdi>
+                  {` · ${toFaDigits(security.backupCodesLeft)} کد پشتیبان باقی مانده است`}
+                </>
+              ) : (
+                'ورود فقط با رمز عبور؛ با روشن کردن، کد پیامکی هم لازم می‌شود'
+              )}
             </span>
           </div>
           {security.twoFactorEnabled ? (
@@ -583,19 +591,6 @@ function PreferencesCard({ data }: { data: AccountDto }) {
           </div>
           <FormField label="صفحهٔ شروع پس از ورود">
             <Select label="صفحهٔ شروع" options={START_PAGES} value={draft.startPage ?? ''} onChange={(value) => set('startPage', value || null)} width="100%" />
-          </FormField>
-          <FormField label="واحد نمایش مبالغ" hint="ریال یا تومان تنظیم هر پروژه است.">
-            <Select
-              label="واحد نمایش مبالغ"
-              options={[
-                { value: 'auto', label: 'خودکار (بر اساس بزرگی مبلغ)' },
-                { value: 'million', label: 'میلیون ریال' },
-                { value: 'billion', label: 'میلیارد ریال' },
-              ]}
-              value={draft.amountScale}
-              onChange={(value) => set('amountScale', value as UserPreferences['amountScale'])}
-              width="100%"
-            />
           </FormField>
         </div>
         {(draft.calendar !== 'jalali' || draft.digits !== 'fa') && (

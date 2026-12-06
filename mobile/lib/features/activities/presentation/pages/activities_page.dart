@@ -1,90 +1,191 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:projeyar_field/app/router/routes.dart';
-import 'package:projeyar_field/core/theme/app_tokens.dart';
-import 'package:projeyar_field/core/widgets/app_widgets.dart';
-import 'package:projeyar_field/features/activities/presentation/bloc/activities_bloc.dart';
-import 'package:projeyar_field/features/activities/presentation/widgets/activity_tile.dart';
+import 'package:arcban/app/router/routes.dart';
+import 'package:arcban/core/l10n/fa_num.dart';
+import 'package:arcban/core/theme/app_tokens.dart';
+import 'package:arcban/core/widgets/app_widgets.dart';
+import 'package:arcban/features/activities/presentation/bloc/activities_bloc.dart';
+import 'package:arcban/features/activities/presentation/widgets/activities_controls.dart';
+import 'package:arcban/features/activities/presentation/widgets/activity_group_card.dart';
 
-/// M04 فعالیت‌های من.
-class ActivitiesPage extends StatelessWidget {
+/// M04 فعالیت‌های من: نمایش ساختاریافتهٔ WBS و نوع کار، جستجوی آفلاین، فیلتر وضعیت و همگام‌سازی.
+class ActivitiesPage extends StatefulWidget {
   const ActivitiesPage({super.key});
 
-  static const Map<ActivityFilter, String> _filters = {
-    ActivityFilter.all: 'همه',
-    ActivityFilter.today: 'امروز',
-    ActivityFilter.behind: 'عقب از برنامه',
-    ActivityFilter.pending: 'در انتظار تأیید',
-    ActivityFilter.done: 'تمام‌شده',
-  };
+  @override
+  State<ActivitiesPage> createState() => _ActivitiesPageState();
+}
+
+class _ActivitiesPageState extends State<ActivitiesPage> {
+  final TextEditingController _searchController = TextEditingController();
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('فعالیت‌های من')),
-    body: BlocBuilder<ActivitiesBloc, ActivitiesState>(
-      builder: (context, state) {
-        if (!state.loaded) return const Center(child: CircularProgressIndicator());
-        final groups = state.groups;
-        return Column(
-          children: [
-            SizedBox(
-              height: AppSize.controlLg,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSpace.s16, vertical: AppSpace.s8),
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(
+    BuildContext context,
+  ) => BlocConsumer<ActivitiesBloc, ActivitiesState>(
+    listenWhen: (a, b) => a.failure != b.failure && b.failure != null,
+    listener: (context, state) =>
+        showAppSnack(context, state.failure!.message, error: true),
+    builder: (context, state) {
+      final bloc = context.read<ActivitiesBloc>();
+      final groups = state.groups;
+      final projectNames = {for (final p in state.projects) p.id: p.name};
+      final showProjectTag =
+          state.projects.length > 1 && state.effectiveProjectId == null;
+      return Scaffold(
+        appBar: AppBar(
+          title: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('فعالیت‌های من'),
+              if (state.loaded && state.all.isNotEmpty)
+                Text(
+                  _subtitle(state),
+                  style: AppText.caption.copyWith(color: AppColors.gray600),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+            ],
+          ),
+          actions: [
+            if (groups.length > 1)
+              IconButton(
+                tooltip: state.anyExpanded
+                    ? 'بستن همهٔ بخش‌ها'
+                    : 'باز کردن همهٔ بخش‌ها',
+                icon: Icon(
+                  state.anyExpanded ? Icons.unfold_less : Icons.unfold_more,
+                ),
+                onPressed: () => bloc.add(const ActivitiesToggleAllGroups()),
+              ),
+          ],
+        ),
+        body: !state.loaded
+            ? const Center(child: CircularProgressIndicator())
+            : Column(
                 children: [
-                  for (final f in _filters.entries)
-                    Padding(
-                      padding: const EdgeInsetsDirectional.only(end: AppSpace.s8),
-                      child: ChoiceChip(
-                        label: Text(f.value),
-                        selected: state.filter == f.key,
-                        onSelected: (_) => context.read<ActivitiesBloc>().add(ActivitiesFilterChanged(f.key)),
-                      ),
+                  if (state.all.isNotEmpty)
+                    ActivitiesControls(
+                      projects: state.projects,
+                      selectedProjectId: state.effectiveProjectId,
+                      query: state.query,
+                      searchController: _searchController,
+                      groupMode: state.groupMode,
+                      filter: state.filter,
+                      filterCounts: state.filterCounts,
+                      onProjectChanged: (id) =>
+                          bloc.add(ActivitiesProjectChanged(id)),
+                      onQueryChanged: (q) =>
+                          bloc.add(ActivitiesSearchChanged(q)),
+                      onGroupModeChanged: (m) =>
+                          bloc.add(ActivitiesGroupModeChanged(m)),
+                      onFilterChanged: (f) =>
+                          bloc.add(ActivitiesFilterChanged(f)),
                     ),
+                  Expanded(
+                    child: RefreshIndicator(
+                      onRefresh: () async {
+                        bloc.add(const ActivitiesRefreshed());
+                        await bloc.stream.firstWhere((s) => !s.refreshing);
+                      },
+                      child: groups.isEmpty
+                          ? LayoutBuilder(
+                              builder: (context, constraints) =>
+                                  SingleChildScrollView(
+                                    physics:
+                                        const AlwaysScrollableScrollPhysics(),
+                                    child: ConstrainedBox(
+                                      constraints: BoxConstraints(
+                                        minHeight: constraints.maxHeight,
+                                      ),
+                                      child: _emptyState(state, bloc),
+                                    ),
+                                  ),
+                            )
+                          : ListView.builder(
+                              physics: const AlwaysScrollableScrollPhysics(),
+                              padding: const EdgeInsetsDirectional.fromSTEB(
+                                AppSpace.s16,
+                                AppSpace.s12,
+                                AppSpace.s16,
+                                AppSpace.s24,
+                              ),
+                              itemCount: groups.length,
+                              itemBuilder: (context, index) {
+                                final group = groups[index];
+                                return ActivityGroupCard(
+                                  group: group,
+                                  today: state.today,
+                                  collapsed: state.isCollapsed(group.key),
+                                  showProjectTag: showProjectTag,
+                                  projectNames: projectNames,
+                                  onToggle: () => bloc.add(
+                                    ActivitiesGroupToggled(group.key),
+                                  ),
+                                  onOpen: (a) =>
+                                      context.push(Routes.activityOf(a.id)),
+                                  onReport: (a) => context.push(
+                                    Routes.reportFormFor(
+                                      projectId: a.projectId,
+                                      activityId: a.id,
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                    ),
+                  ),
                 ],
               ),
-            ),
-            Expanded(
-              child: groups.isEmpty
-                  ? EmptyState(
-                      title: state.all.isEmpty ? 'فعالیتی به شما سپرده نشده' : 'فعالیتی با این فیلتر نیست',
-                      message: state.all.isEmpty ? 'پس از تخصیص در وب و همگام‌سازی، فعالیت‌ها اینجا می‌آیند.' : null,
-                      actionLabel: state.all.isEmpty ? null : 'نمایش همه',
-                      onAction: state.all.isEmpty ? null : () => context.read<ActivitiesBloc>().add(const ActivitiesFilterChanged(ActivityFilter.all)),
-                      icon: Icons.checklist,
-                    )
-                  : ListView(
-                      padding: const EdgeInsetsDirectional.fromSTEB(AppSpace.s16, 0, AppSpace.s16, AppSpace.s16),
-                      children: [
-                        for (final g in groups) ...[
-                          Padding(
-                            padding: const EdgeInsetsDirectional.only(top: AppSpace.s12, bottom: AppSpace.s8),
-                            child: Row(
-                              children: [
-                                Flexible(child: Text(g.project.name, style: AppText.subheading)),
-                                if (g.parentCode != null) ...[
-                                  const SizedBox(width: AppSpace.s8),
-                                  LtrCode(g.parentCode!),
-                                ],
-                              ],
-                            ),
-                          ),
-                          for (final a in g.activities)
-                            ActivityTile(
-                              activity: a,
-                              today: state.today,
-                              onOpen: () => context.push(Routes.activityOf(a.id)),
-                              onReport: () => context.push(Routes.reportFormFor(projectId: a.projectId, activityId: a.id)),
-                            ),
-                        ],
-                      ],
-                    ),
-            ),
-          ],
-        );
-      },
-    ),
+      );
+    },
   );
+
+  String _subtitle(ActivitiesState state) {
+    final total = '${toFaDigits(state.all.length)} فعالیت';
+    if (state.projects.length == 1)
+      return '${state.projects.first.name} · $total';
+    if (state.projects.length > 1)
+      return '${toFaDigits(state.projects.length)} پروژه · $total';
+    return total;
+  }
+
+  Widget _emptyState(ActivitiesState state, ActivitiesBloc bloc) {
+    if (state.all.isEmpty) {
+      return EmptyState(
+        title: 'فعالیتی به شما سپرده نشده',
+        message:
+            'پس از تخصیص در پنل وب و همگام‌سازی، فعالیت‌ها اینجا نمایش داده می‌شوند.',
+        actionLabel: 'همگام‌سازی',
+        onAction: () => bloc.add(const ActivitiesRefreshed()),
+        icon: Icons.checklist,
+      );
+    }
+    if (state.query.trim().isNotEmpty) {
+      return EmptyState(
+        title: 'فعالیتی با این جستجو پیدا نشد',
+        message: 'نام فعالیت، نام بلوک یا کد WBS دیگری را امتحان کنید.',
+        actionLabel: 'پاک کردن جستجو',
+        onAction: () {
+          _searchController.clear();
+          bloc.add(const ActivitiesSearchChanged(''));
+        },
+        icon: Icons.search_off,
+      );
+    }
+    return EmptyState(
+      title: 'فعالیتی با این فیلتر نیست',
+      actionLabel: 'نمایش همه',
+      onAction: () =>
+          bloc.add(const ActivitiesFilterChanged(ActivityFilter.all)),
+      icon: Icons.filter_alt_off_outlined,
+    );
+  }
 }

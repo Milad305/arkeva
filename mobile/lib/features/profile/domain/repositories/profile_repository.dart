@@ -1,4 +1,4 @@
-import 'package:projeyar_field/core/result/result.dart';
+import 'package:arcban/core/result/result.dart';
 
 /// تنظیمات و دادهٔ محلی M14.
 abstract interface class ProfileRepository {

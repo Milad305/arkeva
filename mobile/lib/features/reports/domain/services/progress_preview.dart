@@ -1,12 +1,19 @@
 import 'dart:math' as math;
 
 import 'package:equatable/equatable.dart';
-import 'package:projeyar_field/core/device/location.dart';
-import 'package:projeyar_field/features/activities/domain/entities/activity_entities.dart';
-import 'package:projeyar_field/features/reports/domain/entities/report_entities.dart';
+import 'package:arcban/core/device/location.dart';
+import 'package:arcban/features/activities/domain/entities/activity_entities.dart';
+import 'package:arcban/features/reports/domain/entities/report_entities.dart';
 
 /// هشدار پیش‌نمایش؛ هشدار است نه مانع (rules ۱۱)، جز `photosBelowMin` و `decreaseNotAllowed` که سرور هم پرچم یا رد می‌کند.
-enum PreviewWarning { jumpAboveLimit, decreaseNotAllowed, photosBelowMin, gpsOutOfRange, overHundred, percentQuantityMismatch }
+enum PreviewWarning {
+  jumpAboveLimit,
+  decreaseNotAllowed,
+  photosBelowMin,
+  gpsOutOfRange,
+  overHundred,
+  percentQuantityMismatch,
+}
 
 final class ProgressPreview extends Equatable {
   const ProgressPreview({
@@ -28,7 +35,9 @@ final class ProgressPreview extends Equatable {
   final Set<PreviewWarning> warnings;
 
   /// مانع ارسال سمت گوشی: فقط آنچه سرور هم رد یا پرچم می‌کند.
-  bool get blocking => warnings.contains(PreviewWarning.decreaseNotAllowed) || warnings.contains(PreviewWarning.photosBelowMin);
+  bool get blocking =>
+      warnings.contains(PreviewWarning.decreaseNotAllowed) ||
+      warnings.contains(PreviewWarning.photosBelowMin);
 
   @override
   List<Object?> get props => [base, todayPercent, cumulative, warnings];
@@ -66,7 +75,9 @@ abstract final class ProgressPreviewer {
         if (total != null && total > 0 && qty != null) {
           today = qty / total * 100;
           // مبنای مقدار: مقدار تأییدشده؛ اگر نبود، از درصد تأییدشده
-          final approvedQty = activity.approvedQuantity ?? activity.approvedPercent * total / 100;
+          final approvedQty =
+              activity.approvedQuantity ??
+              activity.approvedPercent * total / 100;
           cumulative = (approvedQty + qty) / total * 100;
         }
       case MeasureMethod.percent:
@@ -74,8 +85,12 @@ abstract final class ProgressPreviewer {
         final qty = values.quantityToday;
         final total = activity.totalQuantity;
         if (cumulative != null && qty != null && total != null && total > 0) {
-          final implied = (activity.approvedQuantity ?? activity.approvedPercent * total / 100) + qty;
-          if (((implied / total * 100) - cumulative).abs() > 1) warnings.add(PreviewWarning.percentQuantityMismatch);
+          final implied =
+              (activity.approvedQuantity ??
+                  activity.approvedPercent * total / 100) +
+              qty;
+          if (((implied / total * 100) - cumulative).abs() > 1)
+            warnings.add(PreviewWarning.percentQuantityMismatch);
         }
       case MeasureMethod.steps:
         cumulative = stepsPercent(activity, values.steps);
@@ -84,14 +99,23 @@ abstract final class ProgressPreviewer {
     if (cumulative != null) {
       final jump = cumulative - base;
       final limit = rules.maxJumpPct;
-      if (limit != null && jump > limit) warnings.add(PreviewWarning.jumpAboveLimit);
-      if (!rules.allowDecrease && cumulative < base - 1e-9) warnings.add(PreviewWarning.decreaseNotAllowed);
+      if (limit != null && jump > limit)
+        warnings.add(PreviewWarning.jumpAboveLimit);
+      if (!rules.allowDecrease && cumulative < base - 1e-9)
+        warnings.add(PreviewWarning.decreaseNotAllowed);
       if (cumulative > 100 + 1e-9) warnings.add(PreviewWarning.overHundred);
     }
-    if (photos.length < rules.minPhotos) warnings.add(PreviewWarning.photosBelowMin);
-    if (site != null && site.radiusM != null && isMostlyOutside(photos, site)) warnings.add(PreviewWarning.gpsOutOfRange);
+    if (photos.length < rules.minPhotos)
+      warnings.add(PreviewWarning.photosBelowMin);
+    if (site != null && site.radiusM != null && isMostlyOutside(photos, site))
+      warnings.add(PreviewWarning.gpsOutOfRange);
 
-    return ProgressPreview(base: base, todayPercent: today, cumulative: cumulative, warnings: warnings);
+    return ProgressPreview(
+      base: base,
+      todayPercent: today,
+      cumulative: cumulative,
+      warnings: warnings,
+    );
   }
 
   /// درصد کل گام‌ها با وزن (G12). گامی که وارد نشده، تأییدشده‌اش حساب می‌شود.
@@ -109,15 +133,22 @@ abstract final class ProgressPreviewer {
 
   /// پرچم `gps_out_of_range` وقتی **بیشتر** عکس‌ها بیرون از شعاع باشند `[تأییدشده]`.
   static bool isMostlyOutside(List<PhotoSpot> photos, SiteArea site) {
-    final located = photos.where((p) => p.lat != null && p.lng != null).toList();
+    final located = photos
+        .where((p) => p.lat != null && p.lng != null)
+        .toList();
     if (located.isEmpty) return false;
     final radius = site.radiusM!;
-    final outside = located.where((p) => distanceMeters(p.lat!, p.lng!, site.lat, site.lng) > radius).length;
+    final outside = located
+        .where(
+          (p) => distanceMeters(p.lat!, p.lng!, site.lat, site.lng) > radius,
+        )
+        .length;
     return outside * 2 > located.length;
   }
 
   static bool isInside(double lat, double lng, SiteArea site) =>
-      site.radiusM == null || distanceMeters(lat, lng, site.lat, site.lng) <= site.radiusM!;
+      site.radiusM == null ||
+      distanceMeters(lat, lng, site.lat, site.lng) <= site.radiusM!;
 
   /// گرد کردن فقط در نمایش (C04)؛ اینجا فقط برای مقایسه.
   static double clampPercent(double value) => math.max(0, math.min(100, value));

@@ -56,7 +56,12 @@ export interface WorkflowPatch {
   readonly autoApproveMaxDelta?: number;
 }
 
-export function generalView(project: Project, manager: PersonRef, canViewAmounts: boolean) {
+export function generalView(
+  project: Project,
+  manager: PersonRef,
+  canViewAmounts: boolean,
+  image: { readonly imageName: string | null; readonly imageUrl: string | null } = { imageName: null, imageUrl: null },
+) {
   return {
     code: project.code,
     name: project.name,
@@ -79,7 +84,8 @@ export function generalView(project: Project, manager: PersonRef, canViewAmounts
     siteLat: project.siteLat ?? null,
     siteLng: project.siteLng ?? null,
     gpsRadiusM: project.gpsRadiusM,
-    imageName: null,
+    imageName: image.imageName,
+    imageUrl: image.imageUrl,
   };
 }
 

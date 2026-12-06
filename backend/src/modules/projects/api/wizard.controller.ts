@@ -1,8 +1,10 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Put, Query } from '@nestjs/common';
-import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Put, Query, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { ApiBody, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ApiEnvelopedOk, ApiStandardResponses, FreeformResponse } from '../../../platform/http/swagger.decorators.js';
 import { Permission } from '../../../platform/security/decorators.js';
 import { ProjectCreation } from '../application/project-creation.js';
+import { PROJECT_IMAGE_MAX_BYTES, ProjectImages, type UploadedProjectImage } from '../application/project-images.js';
 import { ProjectTemplates } from '../application/settings-ports.js';
 import { WizardDrafts } from '../application/wizard-drafts.js';
 import { WizardPreview } from '../application/wizard-preview.js';
@@ -12,6 +14,10 @@ import { CodeAvailabilityQuery, TeamCheckRequest, WizardDraftRequest, WizardSche
 // ProjectsController ثبت می‌شود تا `/projects/code-available` با `/projects/:projectId` خلط نشود.
 
 const draftId = new ParseUUIDPipe();
+const imageUpload = FileInterceptor('file', { limits: { fileSize: PROJECT_IMAGE_MAX_BYTES + 1, files: 1 } });
+const imageBody = {
+  schema: { type: 'object', properties: { file: { type: 'string', format: 'binary', description: 'تصویر PNG، JPG یا WebP (حداکثر ۲ مگابایت)' } } },
+};
 
 @ApiTags('ساخت پروژه')
 @Controller('projects')
@@ -21,6 +27,7 @@ export class WizardController {
     private readonly preview: WizardPreview,
     private readonly creation: ProjectCreation,
     private readonly templateLibrary: ProjectTemplates,
+    private readonly images: ProjectImages,
   ) {}
 
   @Get('drafts/options')
@@ -114,6 +121,28 @@ export class WizardController {
   @ApiStandardResponses()
   deleteDraft(@Param('draftId', draftId) id: string) {
     return this.drafts.delete(id);
+  }
+
+  @Post('drafts/:draftId/image')
+  @HttpCode(HttpStatus.OK)
+  @Permission('project.create')
+  @UseInterceptors(imageUpload)
+  @ApiConsumes('multipart/form-data')
+  @ApiBody(imageBody)
+  @ApiOperation({ summary: 'بارگذاری تصویر روی پیش‌نویس ویزارد', operationId: 'uploadWizardDraftImage' })
+  @ApiEnvelopedOk(FreeformResponse)
+  @ApiStandardResponses({ notFound: true, unprocessable: true })
+  uploadDraftImage(@Param('draftId', draftId) id: string, @UploadedFile() file: UploadedProjectImage | undefined) {
+    return this.images.uploadForDraft(id, file);
+  }
+
+  @Delete('drafts/:draftId/image')
+  @Permission('project.create')
+  @ApiOperation({ summary: 'حذف تصویر پیش‌نویس ویزارد', operationId: 'deleteWizardDraftImage' })
+  @ApiEnvelopedOk(FreeformResponse)
+  @ApiStandardResponses({ notFound: true })
+  deleteDraftImage(@Param('draftId', draftId) id: string) {
+    return this.images.removeForDraft(id);
   }
 
   @Post('drafts/:draftId/create')

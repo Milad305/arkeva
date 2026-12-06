@@ -30,10 +30,10 @@ export interface ActionInput {
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-/** «۳٫۲۵ میلیارد ریال» */
-function billions(value: bigint): string {
-  const text = (Number(value) / 1e9).toLocaleString('en-US', { maximumFractionDigits: 2 }).replace(/,/g, '٬').replace('.', '٫');
-  return `${toFaDigits(text)} میلیارد ریال`;
+/** «۳٬۲۵۰٬۰۰۰٬۰۰۰ ریال» */
+function rialText(value: bigint): string {
+  const abs = (value < 0n ? -value : value).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '٬');
+  return `${value < 0n ? '−' : ''}${toFaDigits(abs)} ریال`;
 }
 
 @Injectable()
@@ -205,7 +205,7 @@ export class RiskWork {
       const available = BigInt(project.contingencyReserve) - others;
       if (amount > available) {
         throw new DomainError('CONTINGENCY_EXCEEDED', 422, {
-          reason: `از ذخیرهٔ احتیاطی فقط ${billions(available < 0n ? 0n : available)} برای این ریسک مانده است.`,
+          reason: `از ذخیرهٔ احتیاطی فقط ${rialText(available < 0n ? 0n : available)} برای این ریسک مانده است.`,
           available: (available < 0n ? 0n : available).toString(),
         });
       }
@@ -221,7 +221,7 @@ export class RiskWork {
         createdByUserId: actor.userId,
         createdAt: this.clock.now(),
       });
-      this.store.note(tx, risk, 'contingency', `ذخیرهٔ احتیاطی تخصیص‌یافته: ${billions(amount)}`, actor.userId);
+      this.store.note(tx, risk, 'contingency', `ذخیرهٔ احتیاطی تخصیص‌یافته: ${rialText(amount)}`, actor.userId);
       this.audit.record(tx, {
         action: 'risk.contingency_allocated',
         entityType: 'Risk',

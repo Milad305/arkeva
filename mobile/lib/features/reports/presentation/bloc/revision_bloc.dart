@@ -4,17 +4,17 @@ import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:injectable/injectable.dart';
-import 'package:projeyar_field/core/error/failure.dart';
-import 'package:projeyar_field/core/forms/inputs.dart';
-import 'package:projeyar_field/core/l10n/fa_num.dart';
-import 'package:projeyar_field/core/result/result.dart';
-import 'package:projeyar_field/core/util/streams.dart';
-import 'package:projeyar_field/features/activities/domain/entities/activity_entities.dart';
-import 'package:projeyar_field/features/activities/domain/repositories/activities_repository.dart';
-import 'package:projeyar_field/features/camera/domain/entities/photo_entities.dart';
-import 'package:projeyar_field/features/camera/domain/repositories/photo_repository.dart';
-import 'package:projeyar_field/features/reports/domain/entities/report_entities.dart';
-import 'package:projeyar_field/features/reports/domain/repositories/reports_repository.dart';
+import 'package:arcban/core/error/failure.dart';
+import 'package:arcban/core/forms/inputs.dart';
+import 'package:arcban/core/l10n/fa_num.dart';
+import 'package:arcban/core/result/result.dart';
+import 'package:arcban/core/util/streams.dart';
+import 'package:arcban/features/activities/domain/entities/activity_entities.dart';
+import 'package:arcban/features/activities/domain/repositories/activities_repository.dart';
+import 'package:arcban/features/camera/domain/entities/photo_entities.dart';
+import 'package:arcban/features/camera/domain/repositories/photo_repository.dart';
+import 'package:arcban/features/reports/domain/entities/report_entities.dart';
+import 'package:arcban/features/reports/domain/repositories/reports_repository.dart';
 import 'package:uuid/uuid.dart';
 
 part 'revision_bloc.freezed.dart';
@@ -85,7 +85,9 @@ abstract class RevisionState with _$RevisionState {
 
   int get requiredPhotos => request?.requiredNewPhotos ?? 0;
 
-  bool get checksDone => (request?.actions ?? const []).where((a) => !a.isPhoto).every((a) => checkedKeys.contains(a.key));
+  bool get checksDone => (request?.actions ?? const [])
+      .where((a) => !a.isPhoto)
+      .every((a) => checkedKeys.contains(a.key));
 
   /// AC-FA-09: «ارسال دوباره» تا انجام همهٔ کارهای نوع `photo` (افزودن عکس تازه) غیرفعال است.
   bool get photosDone => newPhotos.length >= requiredPhotos;
@@ -106,24 +108,35 @@ abstract class RevisionState with _$RevisionState {
     return activity?.method == MeasureMethod.quantity || n <= 100;
   }
 
-  bool get canResubmit => status == RevisionStatus.ready && !alreadyQueued && photosDone && checksDone;
+  bool get canResubmit =>
+      status == RevisionStatus.ready &&
+      !alreadyQueued &&
+      photosDone &&
+      checksDone;
 
-  String? get valueError => showErrors && !valueValid ? 'مقدار را درست وارد کنید.' : null;
+  String? get valueError =>
+      showErrors && !valueValid ? 'مقدار را درست وارد کنید.' : null;
 }
 
 /// M11 اصلاح (F08 ۴.۷؛ AC-FA-09).
 @injectable
 class RevisionBloc extends Bloc<RevisionEvent, RevisionState> {
-  RevisionBloc(this._reports, this._activities, this._photos) : super(RevisionState(resubmissionId: const Uuid().v4())) {
+  RevisionBloc(this._reports, this._activities, this._photos)
+    : super(RevisionState(resubmissionId: const Uuid().v4())) {
     on<RevisionStarted>(_onStarted, transformer: restartable());
     on<RevisionValueChanged>((e, emit) => emit(state.copyWith(value: e.value)));
-    on<RevisionStepChanged>((e, emit) => emit(state.copyWith(steps: {...state.steps, e.key: e.percent})));
+    on<RevisionStepChanged>(
+      (e, emit) =>
+          emit(state.copyWith(steps: {...state.steps, e.key: e.percent})),
+    );
     on<RevisionCheckToggled>((e, emit) {
       final next = {...state.checkedKeys};
       if (!next.remove(e.key)) next.add(e.key);
       emit(state.copyWith(checkedKeys: next));
     });
-    on<RevisionReplyChanged>((e, emit) => emit(state.copyWith(reply: state.reply.change(e.value))));
+    on<RevisionReplyChanged>(
+      (e, emit) => emit(state.copyWith(reply: state.reply.change(e.value))),
+    );
     on<RevisionPhotoDeleted>((e, emit) async => _photos.delete(e.photoId));
     on<RevisionSubmitted>(_onSubmitted, transformer: droppable());
   }
@@ -134,12 +147,21 @@ class RevisionBloc extends Bloc<RevisionEvent, RevisionState> {
 
   RevisionTarget? get photoTarget {
     final item = state.item;
-    return item == null ? null : RevisionTarget(projectId: item.projectId, resubmissionId: state.resubmissionId, serverItemId: item.id);
+    return item == null
+        ? null
+        : RevisionTarget(
+            projectId: item.projectId,
+            resubmissionId: state.resubmissionId,
+            serverItemId: item.id,
+          );
   }
 
   Future<Uint8List?> photoBytes(String id) => _photos.bytesOf(id);
 
-  Future<void> _onStarted(RevisionStarted event, Emitter<RevisionState> emit) async {
+  Future<void> _onStarted(
+    RevisionStarted event,
+    Emitter<RevisionState> emit,
+  ) async {
     final first = await _reports.watchServerItem(event.itemId).first;
     if (first == null) {
       emit(state.copyWith(status: RevisionStatus.missing));
@@ -152,8 +174,17 @@ class RevisionBloc extends Bloc<RevisionEvent, RevisionState> {
         status: RevisionStatus.ready,
         item: first,
         activity: activity,
-        value: activity?.method == MeasureMethod.percent && previous != null ? toFaDigits(previous.toStringAsFixed(previous == previous.roundToDouble() ? 0 : 1)) : '',
-        steps: {for (final s in activity?.steps ?? const <ActivityStep>[]) s.key: s.approvedPercent},
+        value: activity?.method == MeasureMethod.percent && previous != null
+            ? toFaDigits(
+                previous.toStringAsFixed(
+                  previous == previous.roundToDouble() ? 0 : 1,
+                ),
+              )
+            : '',
+        steps: {
+          for (final s in activity?.steps ?? const <ActivityStep>[])
+            s.key: s.approvedPercent,
+        },
       ),
     );
     await emit.forEach<(ServerItem?, Set<String>, List<StoredPhoto>)>(
@@ -165,13 +196,25 @@ class RevisionBloc extends Bloc<RevisionEvent, RevisionState> {
       ),
       onData: (v) {
         final item = v.$1;
-        if (item == null) return state.copyWith(status: state.status == RevisionStatus.queued ? RevisionStatus.queued : RevisionStatus.missing);
-        return state.copyWith(item: item, alreadyQueued: v.$2.contains(item.id), newPhotos: v.$3);
+        if (item == null)
+          return state.copyWith(
+            status: state.status == RevisionStatus.queued
+                ? RevisionStatus.queued
+                : RevisionStatus.missing,
+          );
+        return state.copyWith(
+          item: item,
+          alreadyQueued: v.$2.contains(item.id),
+          newPhotos: v.$3,
+        );
       },
     );
   }
 
-  Future<void> _onSubmitted(RevisionSubmitted event, Emitter<RevisionState> emit) async {
+  Future<void> _onSubmitted(
+    RevisionSubmitted event,
+    Emitter<RevisionState> emit,
+  ) async {
     if (!state.canResubmit) return;
     if (!state.valueValid || state.reply.isNotValid) {
       emit(state.copyWith(showErrors: true));
@@ -179,7 +222,12 @@ class RevisionBloc extends Bloc<RevisionEvent, RevisionState> {
     }
     emit(state.copyWith(status: RevisionStatus.submitting, failure: null));
     final result = await _reports.resubmit(
-      ResubmissionInput(id: state.resubmissionId, item: state.item!, values: state.values, reply: state.reply.trimmedOrNull),
+      ResubmissionInput(
+        id: state.resubmissionId,
+        item: state.item!,
+        values: state.values,
+        reply: state.reply.trimmedOrNull,
+      ),
     );
     switch (result) {
       case Ok():

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { EntityManager, UniqueConstraintViolationException } from '@mikro-orm/postgresql';
 import type { ProjectRoleCode } from '@projeyar/shared';
 import { Audit } from '../../../platform/audit/audit.js';
@@ -19,6 +19,7 @@ import { normalizeCode, PROJECT_CODE } from '../domain/rules/project-code.js';
 import { inviteMobile, type WizardState, wizardBlockers } from '../domain/rules/wizard.js';
 import { OfficialHolidays } from './official-holidays.js';
 import { PlanBootstrap } from './plan-ports.js';
+import { ProjectImages } from './project-images.js';
 import { ProjectTemplates } from './settings-ports.js';
 import { WizardDrafts } from './wizard-drafts.js';
 import { WizardPreview } from './wizard-preview.js';
@@ -34,6 +35,8 @@ export interface CreateProjectResult {
 
 @Injectable()
 export class ProjectCreation {
+  private readonly logger = new Logger(ProjectCreation.name);
+
   constructor(
     private readonly em: EntityManager,
     private readonly context: AppContext,
@@ -48,6 +51,7 @@ export class ProjectCreation {
     private readonly plans: PlanBootstrap,
     private readonly templates: ProjectTemplates,
     private readonly routes: ApprovalRoutes,
+    private readonly images: ProjectImages,
   ) {}
 
   async create(draftId: string): Promise<CreateProjectResult> {
@@ -92,8 +96,9 @@ export class ProjectCreation {
       const mobile = member.userId ? null : inviteMobile(member.inviteTarget);
       return mobile ? [{ mobile, fullName: member.fullName.trim() || mobile, roles: [...member.roles] }] : [];
     });
-    /** شماره ← کد دعوت اپ برای پیامک پس از commit (OD-20). */
-    const inviteCodes = new Map<string, string>();
+    /** شماره ← کد دعوت و نام سازمان برای پیامک پس از commit (OD-20). */
+    const inviteCodes = new Map<string, { readonly code: string; readonly orgName: string }>();
+    const promotedImage = await this.images.promoteDraftImage(actor.orgId, projectId, basic.imageKey);
 
     try {
       await this.em.transactional(async (tx) => {
@@ -115,7 +120,7 @@ export class ProjectCreation {
           contingencyReserve: reserve.toString(),
           displayCurrencyUnit: schedule.currency,
           location: basic.location.trim() || null,
-          imageKey: null,
+          imageKey: promotedImage.key,
           plannedTotalBudget: budget.toString(),
           contingencyPct: schedule.contingencyPct,
           siteLat: null,
@@ -144,7 +149,7 @@ export class ProjectCreation {
             { orgId: actor.orgId, actorUserId: actor.userId, projectId, fullName: invite.fullName, mobile: invite.mobile, email: null, roles: invite.roles },
             this.clock.now(),
           );
-          inviteCodes.set(invite.mobile, created.inviteCode);
+          inviteCodes.set(invite.mobile, { code: created.inviteCode, orgName: created.orgName });
         }
         // مبنای کاری (F04 ۳): نسخهٔ ۰ با منبع wizard و گروه «نقاط عطف کلیدی» با وزن ۰ (project-setup.md ۵.۲)
         await this.plans.createBaseline(tx, {
@@ -167,13 +172,31 @@ export class ProjectCreation {
         await this.outbox.emit(tx, { type: 'ProjectCreated', projectId, payload: { v: 1, structure: structure.mode } });
       });
     } catch (error) {
+      await this.images.deleteKey(promotedImage.key);
       // دو نفر هم‌زمان یک کد (F02 ۱۳): دومی «کد گرفته شد» با پیشنهاد بعدی
       if (error instanceof UniqueConstraintViolationException) {
         throw new ConflictError('PROJECT_CODE_TAKEN', { suggestion: await this.preview.suggestCode() });
       }
       throw error;
     }
-    for (const invite of invites) await this.invitations.notify(invite.mobile, basic.name.trim(), inviteCodes.get(invite.mobile) ?? '');
+    await promotedImage.cleanup();
+    const projectName = basic.name.trim();
+    for (const invite of invites) {
+      const issued = inviteCodes.get(invite.mobile);
+      if (!issued) continue;
+      try {
+        await this.invitations.notify({
+          mobile: invite.mobile,
+          fullName: invite.fullName,
+          orgName: issued.orgName,
+          projectName,
+          roles: invite.roles,
+          inviteCode: issued.code,
+        });
+      } catch (cause) {
+        this.logger.warn(`invite SMS failed after project creation (project=${projectId}): ${cause instanceof Error ? cause.message : String(cause)}`);
+      }
+    }
     return { projectId, next: structure.mode === 'msp' ? 'msp_import' : 'overview' };
   }
 

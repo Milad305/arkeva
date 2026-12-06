@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { isPermission, type Permission, type PermissionScope } from '@projeyar/shared';
-import { OrgRoleCustom, OrgRoleGrant, Role, RolePermission } from '../domain/role.entity.js';
+import { AuthSession } from '../domain/auth-session.entity.js';
+import { OrgRoleCustom, OrgRoleGrant, Role, RolePermission, UserOrgRole } from '../domain/role.entity.js';
 import { Organization } from '../domain/organization.entity.js';
 import { User } from '../domain/user.entity.js';
 
@@ -15,6 +16,8 @@ export interface MemberProfile {
   readonly mobile: string;
   readonly status: string;
   readonly lastActiveAt: Date | null;
+  /** آخرین زمان فعالیت نشست فعال اپ اندروید؛ null یعنی هنوز در اپ وارد نشده است. */
+  readonly androidLastUsedAt: Date | null;
 }
 
 export interface PersonRef {
@@ -30,6 +33,7 @@ export interface DirectoryUser {
   readonly avatarTone: string;
   readonly contact: string;
   readonly note: string;
+  readonly status: 'active' | 'invited';
 }
 
 export interface RoleGrant {
@@ -45,6 +49,12 @@ export class IdentityService {
   async isOrgAdmin(userId: string): Promise<boolean> {
     const user = await this.em.findOne(User, { id: userId }, { fields: ['isOrgAdmin'] });
     return user?.isOrgAdmin ?? false;
+  }
+
+  /** شناسه‌های نقش سطح سازمان کاربر (تصمیم کاربر 1405/09/12). */
+  async orgRoleIds(userId: string): Promise<string[]> {
+    const rows = await this.em.find(UserOrgRole, { userId }, { fields: ['roleId'] });
+    return rows.map((row) => row.roleId);
   }
 
   /** ایمیل کاربران فعال برای ارسال گزارش (F18 ۷.۴). */
@@ -65,10 +75,20 @@ export class IdentityService {
     return new Map(users.map((user) => [user.id, { id: user.id, fullName: user.fullName, avatarTone: user.avatarTone }]));
   }
 
-  /** نمایهٔ اعضا برای W16: نام، رنگ، موبایل، وضعیت و آخرین فعالیت (موبایل را فراخواننده با team.manage نشان می‌دهد). */
+  /** نمایهٔ اعضا برای W16: نام، رنگ، موبایل، وضعیت، آخرین فعالیت و وضعیت نشست اپ اندروید. */
   async memberProfiles(userIds: readonly string[]): Promise<Map<string, MemberProfile>> {
     if (userIds.length === 0) return new Map();
-    const users = await this.em.find(User, { id: { $in: [...new Set(userIds)] } }, { fields: ['fullName', 'avatarTone', 'mobile', 'status', 'lastActiveAt'] });
+    const ids = [...new Set(userIds)];
+    const [users, androidSessions] = await Promise.all([
+      this.em.find(User, { id: { $in: ids } }, { fields: ['fullName', 'avatarTone', 'mobile', 'status', 'lastActiveAt'] }),
+      this.em.find(AuthSession, { userId: { $in: ids }, client: 'android', revokedAt: null }, { fields: ['userId', 'lastUsedAt', 'createdAt'] }),
+    ]);
+    const androidByUser = new Map<string, Date>();
+    for (const session of androidSessions) {
+      const seenAt = session.lastUsedAt ?? session.createdAt;
+      const prev = androidByUser.get(session.userId);
+      if (!prev || seenAt > prev) androidByUser.set(session.userId, seenAt);
+    }
     return new Map(
       users.map((user) => [
         user.id,
@@ -79,6 +99,7 @@ export class IdentityService {
           mobile: user.mobile,
           status: user.status,
           lastActiveAt: user.lastActiveAt ?? null,
+          androidLastUsedAt: androidByUser.get(user.id) ?? null,
         },
       ]),
     );
@@ -130,12 +151,13 @@ export class IdentityService {
     return rows.map((row) => ({ id: row.id, fullName: row.full_name, jobTitle: row.job_title, avatarTone: row.avatar_tone }));
   }
 
-  async directory(search: string, limit = 8): Promise<DirectoryUser[]> {
+  async directory(search: string, limit = 8, includeInvited = false): Promise<DirectoryUser[]> {
     const q = search.trim();
     const like = `%${q.replace(/[\\%_]/g, (char) => `\\${char}`)}%`;
+    const statusFilter = includeInvited ? { status: { $in: ['active', 'invited'] as const } } : { status: 'active' as const };
     const users = await this.em.find(
       User,
-      q ? { status: 'active', $or: [{ fullName: { $ilike: like } }, { mobile: { $ilike: like } }, { email: { $ilike: like } }] } : { status: 'active' },
+      q ? { ...statusFilter, $or: [{ fullName: { $ilike: like } }, { mobile: { $ilike: like } }, { email: { $ilike: like } }] } : statusFilter,
       { orderBy: { fullName: 'asc' }, limit },
     );
     return users.map((user) => ({
@@ -144,6 +166,7 @@ export class IdentityService {
       avatarTone: user.avatarTone,
       contact: user.mobile,
       note: user.jobTitle ?? '',
+      status: user.status === 'invited' ? 'invited' : 'active',
     }));
   }
 }

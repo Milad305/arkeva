@@ -1,50 +1,37 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import { AppButton } from '@/shared/components/ui/AppButton';
+import { DatePickerInput } from '@/shared/components/ui/DatePickerInput';
 import { IconBox } from '@/shared/components/ui/IconBox';
 import { IconButton } from '@/shared/components/ui/IconButton';
 import { Select } from '@/shared/components/ui/Select';
 import { SegmentedControl } from '@/shared/components/ui/Tabs';
+import { MoneyInput } from '@/shared/components/ui/MoneyInput';
 import { TextInput } from '@/shared/components/ui/TextInput';
-import { formatJalaliDate, jalaliToIso } from '@/shared/utils/date';
-import { toEnDigits, toFaDigits } from '@/shared/utils/num';
+import { formatRial, toEnDigits, toFaDigits } from '@/shared/utils/num';
 import { usePreviewScheduleQuery } from '../../api/wizardApi';
 import type { ProjectWizardDraft, WizardOptionsDto } from '../../types/wizard';
 
 type Schedule = ProjectWizardDraft['schedule'];
 
-const toJalaliText = (iso: string | null) => (iso ? formatJalaliDate(iso) : '');
-const billionsText = (rial: string | null) => (rial ? toFaDigits(String(Number(rial) / 1e9)).replace('.', '٫') : '');
-const parseBillions = (text: string): string | null => {
-  const value = Number(toEnDigits(text).replace(/[٫/]/g, '.').replace(/[٬,]/g, ''));
-  return text.trim() && Number.isFinite(value) ? String(Math.round(value * 1e9)) : null;
-};
-const formatBillions = (rial: string) => `${toFaDigits((Number(rial) / 1e9).toLocaleString('en-US', { maximumFractionDigits: 2 })).replace(/,/g, '٬').replace('.', '٫')} میلیارد ریال`;
-
-/** فیلد تاریخ شمسی: متن را نگه می‌دارد و تاریخ میلادی را به بالا می‌دهد (C03). */
+/** فیلد تاریخ شمسی با انتخابگر تقویم: تاریخ میلادی را به بالا می‌دهد (C03). */
 function DateField({ id, label, value, onChange, weekday, invalid }: { id: string; label: string; value: string | null; onChange: (iso: string | null) => void; weekday: string | null; invalid: boolean }) {
-  const [text, setText] = useState(toJalaliText(value));
-  useEffect(() => setText(toJalaliText(value)), [value]);
-  const bad = text.trim() !== '' && !jalaliToIso(toEnDigits(text.trim()));
+  const [bad, setBad] = useState(false);
   return (
     <div className="fg">
       <label className="lbl" htmlFor={id}>
         {label} <span className="req">*</span>
       </label>
-      <TextInput
+      <DatePickerInput
         id={id}
-        icon="calendar"
-        ltr
         placeholder="۱۴۰۵/۰۹/۰۱"
-        value={text}
+        value={value}
         invalid={bad || invalid}
-        onChange={(event) => {
-          setText(event.target.value);
-          onChange(event.target.value.trim() ? jalaliToIso(toEnDigits(event.target.value.trim())) : null);
-        }}
+        onInvalidChange={setBad}
+        onChange={onChange}
         trailing={weekday && !bad ? <span className="t-12 tx5">{weekday}</span> : undefined}
       />
-      {bad && <span className="hint err">تاریخ را شمسی مثل ۱۴۰۵/۰۹/۰۱ بنویسید.</span>}
+      {bad && <span className="hint err">تاریخ را شمسی مثل ۱۴۰۵/۰۹/۰۱ بنویسید یا از تقویم انتخاب کنید.</span>}
     </div>
   );
 }
@@ -53,7 +40,6 @@ function DateField({ id, label, value, onChange, weekday, invalid }: { id: strin
 export function StepSchedule({ value, onChange, options, showErrors }: { value: Schedule; onChange: (next: Schedule) => void; options: WizardOptionsDto; showErrors: boolean }) {
   const preview = usePreviewScheduleQuery(value);
   const data = preview.data;
-  const [budgetText, setBudgetText] = useState(billionsText(value.plannedTotalBudget));
   const [pctText, setPctText] = useState(value.contingencyPct != null ? toFaDigits(String(value.contingencyPct)).replace('.', '٫') : '');
   const set = (patch: Partial<Schedule>) => onChange({ ...value, ...patch });
 
@@ -72,7 +58,7 @@ export function StepSchedule({ value, onChange, options, showErrors }: { value: 
               مدت محاسبه‌شده: <strong className="tx9">{toFaDigits(data.calendarDays)} روز تقویمی</strong> · حدود {toFaDigits(String(data.months)).replace('.', '٫')} ماه
             </span>
             <span className="t-12 tx6">
-              {toFaDigits(data.workDays ?? 0)} روز کاری با تقویم «{data.calendarName}» و {toFaDigits(data.holidays ?? 0)} تعطیلی رسمی ثابت
+              {toFaDigits(data.workDays ?? 0)} روز کاری با تقویم «{data.calendarName}» و {toFaDigits(data.holidays ?? 0)} تعطیلی رسمی
             </span>
           </div>
         </div>
@@ -102,15 +88,12 @@ export function StepSchedule({ value, onChange, options, showErrors }: { value: 
           <label className="lbl" htmlFor="np-budget">
             بودجهٔ کل <span className="req">*</span>
           </label>
-          <TextInput
+          <MoneyInput
             id="np-budget"
-            value={budgetText}
-            suffix="میلیارد ریال"
+            value={value.plannedTotalBudget}
+            suffix="ریال"
             invalid={(showErrors && !value.plannedTotalBudget) || Boolean(data?.errors.budget)}
-            onChange={(event) => {
-              setBudgetText(event.target.value);
-              set({ plannedTotalBudget: parseBillions(event.target.value) });
-            }}
+            onValueChange={(plannedTotalBudget) => set({ plannedTotalBudget })}
           />
           <span className={data?.errors.budget ? 'hint err' : 'hint'}>{data?.errors.budget ?? 'راهنما تا پیش از فعال‌سازی؛ بودجهٔ واقعی جمع اقلام CBS است.'}</span>
         </div>
@@ -131,7 +114,7 @@ export function StepSchedule({ value, onChange, options, showErrors }: { value: 
           />
           <span className={data?.errors.contingency ? 'hint err' : 'hint'}>
             {data?.errors.contingency ??
-              (data?.contingencyReserve && data.cbsShare ? `${formatBillions(data.contingencyReserve)} بیرون از CBS؛ سهم CBS ${formatBillions(data.cbsShare)}` : '۰ تا ۲۰ درصد')}
+              (data?.contingencyReserve && data.cbsShare ? `${formatRial(data.contingencyReserve)} بیرون از CBS؛ سهم CBS ${formatRial(data.cbsShare)}` : '۰ تا ۲۰ درصد')}
           </span>
         </div>
       </div>
@@ -174,21 +157,15 @@ export function StepSchedule({ value, onChange, options, showErrors }: { value: 
 }
 
 function MilestoneDate({ value, onChange, label, invalid }: { value: string | null; onChange: (iso: string | null) => void; label: string; invalid: boolean }) {
-  const [text, setText] = useState(toJalaliText(value));
-  const bad = text.trim() !== '' && !jalaliToIso(toEnDigits(text.trim()));
   return (
-    <TextInput
+    <DatePickerInput
       size="sm"
-      ltr
       aria-label={label}
       placeholder="۱۴۰۵/۰۹/۰۱"
-      value={text}
-      invalid={bad || invalid}
-      onChange={(event) => {
-        setText(event.target.value);
-        onChange(event.target.value.trim() ? jalaliToIso(toEnDigits(event.target.value.trim())) : null);
-      }}
-      style={{ width: 130 }}
+      value={value}
+      invalid={invalid}
+      onChange={onChange}
+      style={{ width: 146 }}
     />
   );
 }

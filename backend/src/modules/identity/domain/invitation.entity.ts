@@ -40,7 +40,7 @@ const InvitationSchema = defineEntity({
   properties: {
     ...mutableBase(),
     userId: p.uuid(),
-    projectId: p.uuid(),
+    projectId: p.uuid().nullable(),
     channel: p.enum(['sms', 'email'] as const),
     target: p.string(),
     roleCodes: p.array<string>(),

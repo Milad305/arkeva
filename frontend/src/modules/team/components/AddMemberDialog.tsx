@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 
+import { toast } from '@/shared/components/feedback/toastStore';
 import { Alert } from '@/shared/components/ui/Alert';
 import { AppButton } from '@/shared/components/ui/AppButton';
 import { Avatar } from '@/shared/components/ui/Avatar';
@@ -9,7 +10,7 @@ import { Checkbox, OptionCard } from '@/shared/components/ui/SelectionControls';
 import { SegmentedControl } from '@/shared/components/ui/Tabs';
 import { TextInput } from '@/shared/components/ui/TextInput';
 import { getApiErrorMessage } from '@/shared/utils/apiError';
-import { toFaDigits } from '@/shared/utils/num';
+import { toEnDigits, toFaDigits } from '@/shared/utils/num';
 import type { EntityId } from '@/shared/types/api';
 import type { ProjectDetailDto } from '@/modules/projects/types';
 import { useGetWbsTreeQuery } from '@/modules/wbs/api/wbsApi';
@@ -71,6 +72,7 @@ export function AddMemberDialog({ project, onClose }: AddMemberDialogProps) {
     });
 
   const reviewer = roles.includes('reviewer');
+  const pickedInvited = picked?.status === 'invited';
   const errors = {
     who:
       !picked && !(inviting && target.trim())
@@ -79,7 +81,7 @@ export function AddMemberDialog({ project, onClose }: AddMemberDialogProps) {
     name: inviting && !fullName.trim() ? 'نام فرد دعوت‌شده را بنویسید.' : null,
     roles: roles.length === 0 ? 'دست‌کم یک نقش انتخاب کنید.' : null,
     area:
-      reviewer && picked && areaRoots.size === 0
+      reviewer && picked && !pickedInvited && areaRoots.size === 0
         ? 'برای ناظر دست‌کم یک بخش WBS انتخاب کنید.'
         : null,
   };
@@ -92,10 +94,12 @@ export function AddMemberDialog({ project, onClose }: AddMemberDialogProps) {
       const result = await add({
         projectId: project.id,
         userId: inviting ? null : (picked?.userId ?? null),
-        invite: inviting ? { channel, target: target.trim(), fullName: fullName.trim() } : null,
+        invite: inviting
+          ? { channel, target: channel === 'sms' ? toEnDigits(target.trim()) : target.trim(), fullName: fullName.trim() }
+          : null,
         roles,
         area:
-          reviewer && !inviting
+          reviewer && !inviting && !pickedInvited
             ? {
                 name:
                   areaName.trim() ||
@@ -108,8 +112,13 @@ export function AddMemberDialog({ project, onClose }: AddMemberDialogProps) {
             : null,
         sendAppSms: sendSms,
       }).unwrap();
-      if (result.inviteCode) setInviteCode(result.inviteCode);
-      else onClose();
+      const targetName = inviting ? fullName.trim() : (picked?.fullName ?? '');
+      if (roles.includes('supervisor') && result.inviteCode) {
+        setInviteCode(result.inviteCode);
+      } else {
+        if (inviting || pickedInvited) toast.success(`پیامک دعوت به پروژه برای «${targetName}» ارسال شد.`);
+        onClose();
+      }
     } catch (cause) {
       setError(getApiErrorMessage(cause));
     }
@@ -117,7 +126,15 @@ export function AddMemberDialog({ project, onClose }: AddMemberDialogProps) {
 
   const smsTarget = inviting ? (channel === 'sms' ? target : null) : picked?.mobile;
 
-  if (inviteCode) return <InviteQrDialog code={inviteCode} name={fullName.trim() || null} onClose={onClose} />;
+  if (inviteCode) {
+    return (
+      <InviteQrDialog
+        code={inviteCode}
+        name={inviting ? fullName.trim() || null : (picked?.fullName ?? null)}
+        onClose={onClose}
+      />
+    );
+  }
 
   return (
     <Modal
@@ -133,11 +150,11 @@ export function AddMemberDialog({ project, onClose }: AddMemberDialogProps) {
           </AppButton>
           <AppButton
             variant="primary"
-            icon={inviting ? 'send' : 'user-plus'}
+            icon={inviting || pickedInvited ? 'send' : 'user-plus'}
             loading={addState.isLoading}
             onClick={() => void submit()}
           >
-            {inviting ? 'فرستادن دعوت' : 'افزودن به پروژه'}
+            {inviting ? 'فرستادن دعوت' : pickedInvited ? 'ارسال دعوت به پروژه' : 'افزودن به پروژه'}
           </AppButton>
         </>
       }
@@ -194,26 +211,34 @@ export function AddMemberDialog({ project, onClose }: AddMemberDialogProps) {
               />
               <div
                 className="col"
-                style={{ border: '1px solid #E4E4E7', borderRadius: 10, overflow: 'hidden' }}
+                style={{ border: '1px solid #E4E4E7', borderRadius: 10, overflowY: 'auto', maxHeight: 240 }}
                 role="listbox"
                 aria-label="کاربران سازمان"
               >
                 {(users.data ?? []).map((user) => {
                   const selected = picked?.userId === user.userId;
+                  const unavailable = user.alreadyMember || Boolean(user.alreadyInvited);
+                  const subtitle = user.alreadyMember
+                    ? 'از پیش عضو این پروژه'
+                    : user.alreadyInvited
+                      ? 'دعوت در انتظار برای این پروژه'
+                      : user.status === 'invited'
+                        ? `در انتظار فعال‌سازی · ${toFaDigits(user.mobile)}`
+                        : (user.note || toFaDigits(user.mobile));
                   return (
                     <button
                       key={user.userId}
                       type="button"
                       role="option"
                       aria-selected={selected}
-                      disabled={user.alreadyMember}
+                      disabled={unavailable}
                       className="row g10"
                       style={{
                         padding: '9px 12px',
                         background: selected ? '#E5EBF3' : undefined,
                         borderTop: '1px solid #F4F4F5',
                         textAlign: 'start',
-                        opacity: user.alreadyMember ? 0.55 : 1,
+                        opacity: unavailable ? 0.55 : 1,
                       }}
                       onClick={() => setPicked(user)}
                     >
@@ -222,9 +247,7 @@ export function AddMemberDialog({ project, onClose }: AddMemberDialogProps) {
                         <span className={`t-13 ${selected ? 'fw6' : 'fw5'} tx9`}>
                           {user.fullName}
                         </span>
-                        <span className="t-xs tx5">
-                          {user.alreadyMember ? 'از پیش عضو این پروژه' : (user.note ?? '')}
-                        </span>
+                        <span className="t-xs tx5">{subtitle}</span>
                       </span>
                       {selected && <Icon name="check" size={16} className="tx-pri" />}
                     </button>
@@ -282,7 +305,7 @@ export function AddMemberDialog({ project, onClose }: AddMemberDialogProps) {
           {touched && errors.roles && <span className="hint err">{errors.roles}</span>}
         </div>
 
-        {reviewer && !inviting && (
+        {reviewer && !inviting && !pickedInvited && (
           <div className="fg">
             <span className="lbl">حوزهٔ مسئولیت</span>
             <div className="box col g4" style={{ maxHeight: 180, overflowY: 'auto', padding: 6 }}>
@@ -325,9 +348,14 @@ export function AddMemberDialog({ project, onClose }: AddMemberDialogProps) {
               <span className="col" style={{ gap: 1 }}>
                 <span>ارسال پیامک نصب اپلیکیشن اندروید</span>
                 <span className="t-xs tx5">
-                  {smsTarget
-                    ? `پیوند دانلود و کد ورود به ${toFaDigits(maskMobile(smsTarget))}`
-                    : 'پیوند دانلود و کد ورود'}
+                  {smsTarget ? (
+                    <>
+                      {'پیوند دانلود و کد ورود به '}
+                      <bdi dir="ltr">{toFaDigits(maskMobile(smsTarget))}</bdi>
+                    </>
+                  ) : (
+                    'پیوند دانلود و کد ورود'
+                  )}
                 </span>
               </span>
             }

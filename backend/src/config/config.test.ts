@@ -50,6 +50,7 @@ describe('پیکربندی', () => {
       otpSmsKey: 'live-api-key',
       otpTemplateId: 123456,
       otpTemplateParam: 'Code',
+      inviteTemplates: { org: null, project: null, supervisor: null },
     });
 
     const aliasAndCustom = loadConfig({
@@ -58,12 +59,28 @@ describe('پیکربندی', () => {
       OTP_SMS_KEY: 'live-api-key',
       OTP_TEMPLATE_ID: '987654',
       OTP_TEMPLATE_PARAM: '#VERIFICATION_CODE#',
+      ORG_INVITE_TEMPLATE_ID: '162934',
+      ORG_INVITE_FULLNAME: 'FULLNAME',
+      ORG_INVITE_ORG: '#ORG#',
+      PROJ_INVITE_TEMPLATE_ID: '443763',
+      PROJ_INVITE_ROLE: 'ROLE',
+      PROJ_INVITE_PROJECT: 'PROJECT',
+      PROJ_INVITE_ORG: 'ORG',
+      SUPERVISOR_INVITE_TEMPLATE_ID: '559537',
+      SUPERVISOR_INVITE_PROJECT: 'PROJECT',
+      SUPERVISOR_INVITE_ORG: 'ORG',
+      SUPERVISOR_INVITE_CODE: 'CODE',
     });
     expect(aliasAndCustom.sms).toEqual({
       provider: 'sms.ir',
       otpSmsKey: 'live-api-key',
       otpTemplateId: 987654,
       otpTemplateParam: 'VERIFICATION_CODE',
+      inviteTemplates: {
+        org: { templateId: 162934, fullNameParam: 'FULLNAME', orgParam: 'ORG' },
+        project: { templateId: 443763, roleParam: 'ROLE', projectParam: 'PROJECT', orgParam: 'ORG' },
+        supervisor: { templateId: 559537, projectParam: 'PROJECT', orgParam: 'ORG', codeParam: 'CODE' },
+      },
     });
 
     expect(() => loadConfig({ ...BASE, SMS_PROVIDER: 'sms.ir' })).toThrow(

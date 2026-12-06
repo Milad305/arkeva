@@ -27,3 +27,15 @@ export type SessionClient = (typeof SESSION_CLIENTS)[number];
  */
 export const STEP_UP_PURPOSES = ['project.transfer_manager', 'project.delete', 'account.enable_2fa'] as const;
 export type StepUpPurpose = (typeof STEP_UP_PURPOSES)[number];
+
+/** نوع بازنویسی تعطیلی رسمی توسط مدیر سازمان (F02 ۶؛ تصمیم کاربر 1405/09/09). */
+export const OFFICIAL_HOLIDAY_OVERRIDE_KINDS = ['added', 'moved', 'removed'] as const;
+export type OfficialHolidayOverrideKind = (typeof OFFICIAL_HOLIDAY_OVERRIDE_KINDS)[number];
+
+/** منبع تعطیلی رسمی پس از اعمال تقویم پایه و بازنویسی‌های سازمان. */
+export const OFFICIAL_HOLIDAY_SOURCES = ['system', 'org', 'moved'] as const;
+export type OfficialHolidaySource = (typeof OFFICIAL_HOLIDAY_SOURCES)[number];
+
+/** دسته‌بندی مناسبت تعطیلی رسمی. */
+export const OFFICIAL_HOLIDAY_CATEGORIES = ['solar', 'lunar', 'custom'] as const;
+export type OfficialHolidayCategory = (typeof OFFICIAL_HOLIDAY_CATEGORIES)[number];

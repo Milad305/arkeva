@@ -51,6 +51,8 @@ export interface SidebarProps {
   organization: { name: string; initials: string; activeProjectCount: number };
   user: { fullName: string; initials: string; jobTitle: string; avatarTone: string };
   counts?: SidebarCounts;
+  collapsed?: boolean;
+  onToggleCollapse?: () => void;
   onSwitchOrganization?: () => void;
 }
 
@@ -60,7 +62,14 @@ export interface SidebarProps {
  * عرض ثابتی روی خودش ندارد؛ عرض از `.sb-slot` در پوستهٔ اپ می‌آید
  * (`flex: 1 1 224px`) تا در عرض کم بتواند wrap شود.
  */
-export function Sidebar({ organization, user, counts, onSwitchOrganization }: SidebarProps) {
+export function Sidebar({
+  organization,
+  user,
+  counts,
+  collapsed = false,
+  onToggleCollapse,
+  onSwitchOrganization,
+}: SidebarProps) {
   const projectMatch = useMatch('/projects/:projectId/*');
   const activeProjectId =
     projectMatch?.params.projectId && projectMatch.params.projectId !== 'new'
@@ -74,47 +83,92 @@ export function Sidebar({ organization, user, counts, onSwitchOrganization }: Si
       label: 'تنظیمات',
       icon: 'settings',
     },
+    {
+      to: ROUTES.orgCalendar,
+      label: 'تقویم رسمی سازمان',
+      icon: 'calendar-days',
+      permissions: ['org.settings'],
+    },
     { to: ROUTES.help, label: 'راهنما و پشتیبانی', icon: 'life-buoy' },
   ];
 
+  const toggleLabel = collapsed ? 'باز کردن نوار کناری' : 'بستن نوار کناری';
+
   return (
-    <div className="sb" style={{ width: '100%', minHeight: '100%' }}>
+    <div className={cn('sb', collapsed && 'is-collapsed')} style={{ width: '100%', minHeight: '100%' }}>
       <div className="sb-brand">
         <BrandMark size="md" />
-        <div className="brand-t">
-          <strong>پروژه‌یار</strong>
-          <small>پنل مدیریت پیشرفت</small>
-        </div>
+        {!collapsed && (
+          <div className="brand-t">
+            <strong>آرکبان</strong>
+            <small>پنل مدیریت پیشرفت</small>
+          </div>
+        )}
+        {onToggleCollapse && (
+          <button
+            type="button"
+            className="ibtn sm sb-toggle"
+            aria-label={toggleLabel}
+            aria-expanded={!collapsed}
+            title={toggleLabel}
+            onClick={onToggleCollapse}
+          >
+            <Icon name={collapsed ? 'panel-right-open' : 'panel-right-close'} size={16} />
+          </button>
+        )}
       </div>
 
-      <button className="sb-org" type="button" aria-label="تغییر سازمان" onClick={onSwitchOrganization}>
+      <button
+        className="sb-org"
+        type="button"
+        aria-label={collapsed ? `تغییر سازمان — ${organization.name}` : 'تغییر سازمان'}
+        title={collapsed ? `${organization.name} (${toFaDigits(organization.activeProjectCount)} پروژه فعال)` : undefined}
+        onClick={onSwitchOrganization}
+      >
         <span className="org-mark">{organization.initials}</span>
-        <span className="col grow" style={{ lineHeight: 1.3, minWidth: 0 }}>
-          <strong className="t-13 fw6 trunc">{organization.name}</strong>
-          <small className="t-xs tx5">
-            {`${toFaDigits(organization.activeProjectCount)} پروژه فعال`}
-          </small>
-        </span>
-        <span className="tx5" style={{ display: 'inline-flex' }}>
-          <Icon name="chevrons-up-down" size={14} />
-        </span>
+        {!collapsed && (
+          <>
+            <span className="col grow" style={{ lineHeight: 1.3, minWidth: 0 }}>
+              <strong className="t-13 fw6 trunc">{organization.name}</strong>
+              <small className="t-xs tx5">
+                {`${toFaDigits(organization.activeProjectCount)} پروژه فعال`}
+              </small>
+            </span>
+            <span className="tx5" style={{ display: 'inline-flex' }}>
+              <Icon name="chevrons-up-down" size={14} />
+            </span>
+          </>
+        )}
       </button>
 
-      <div className="sb-sec">منوی اصلی</div>
-      <NavSection entries={MAIN_NAV} counts={counts} label="منوی اصلی" />
+      <div className="sb-sec" aria-hidden={collapsed || undefined}>
+        {collapsed ? '' : 'منوی اصلی'}
+      </div>
+      <NavSection entries={MAIN_NAV} counts={counts} label="منوی اصلی" collapsed={collapsed} />
 
-      <div className="sb-sec">سیستم</div>
-      <NavSection entries={systemNav} counts={counts} label="سیستم" />
+      <div className="sb-sec" aria-hidden={collapsed || undefined}>
+        {collapsed ? '' : 'سیستم'}
+      </div>
+      <NavSection entries={systemNav} counts={counts} label="سیستم" collapsed={collapsed} />
 
-      <Link className="sb-user" to={ROUTES.account}>
+      <Link
+        className="sb-user"
+        to={ROUTES.account}
+        aria-label={collapsed ? user.fullName : undefined}
+        title={collapsed ? `${user.fullName} — ${user.jobTitle}` : undefined}
+      >
         <span className={cn('av m', user.avatarTone)}>{user.initials}</span>
-        <span className="col grow" style={{ lineHeight: 1.3, minWidth: 0 }}>
-          <strong className="t-13 fw6 trunc">{user.fullName}</strong>
-          <small className="t-xs tx5 trunc">{user.jobTitle}</small>
-        </span>
-        <span className="tx5" style={{ display: 'inline-flex' }}>
-          <Icon name="more-vertical" size={14} />
-        </span>
+        {!collapsed && (
+          <>
+            <span className="col grow" style={{ lineHeight: 1.3, minWidth: 0 }}>
+              <strong className="t-13 fw6 trunc">{user.fullName}</strong>
+              <small className="t-xs tx5 trunc">{user.jobTitle}</small>
+            </span>
+            <span className="tx5" style={{ display: 'inline-flex' }}>
+              <Icon name="more-vertical" size={14} />
+            </span>
+          </>
+        )}
       </Link>
     </div>
   );
@@ -124,31 +178,52 @@ function NavSection({
   entries,
   counts,
   label,
+  collapsed,
 }: {
   entries: NavEntry[];
   counts?: SidebarCounts;
   label: string;
+  collapsed: boolean;
 }) {
   return (
     <nav className="sb-nav" aria-label={label}>
       {entries.map((entry) => (
-        <NavEntryLink key={`${entry.to}-${entry.label}`} entry={entry} counts={counts} />
+        <NavEntryLink key={`${entry.to}-${entry.label}`} entry={entry} counts={counts} collapsed={collapsed} />
       ))}
     </nav>
   );
 }
 
-function NavEntryLink({ entry, counts }: { entry: NavEntry; counts?: SidebarCounts }) {
+function NavEntryLink({
+  entry,
+  counts,
+  collapsed,
+}: {
+  entry: NavEntry;
+  counts?: SidebarCounts;
+  collapsed: boolean;
+}) {
   const allowed = useHasAccess(entry.permissions ?? []);
   if (!allowed) return null;
 
   const count = entry.countKey ? counts?.[entry.countKey] : undefined;
+  const hasCount = count !== undefined && count > 0;
+  const titleText = collapsed
+    ? hasCount
+      ? `${entry.label} (${toFaDigits(count)})`
+      : entry.label
+    : undefined;
 
   return (
-    <NavLink to={entry.to} className={({ isActive }) => cn('nav-a', isActive && 'on')}>
+    <NavLink
+      to={entry.to}
+      className={({ isActive }) => cn('nav-a', isActive && 'on')}
+      aria-label={collapsed ? entry.label : undefined}
+      title={titleText}
+    >
       <Icon name={entry.icon} size={16} />
-      <span className="trunc">{entry.label}</span>
-      {count !== undefined && count > 0 && (
+      {!collapsed && <span className="trunc">{entry.label}</span>}
+      {hasCount && (
         <span className={cn('cnt', entry.countTone)}>{toFaDigits(count)}</span>
       )}
     </NavLink>

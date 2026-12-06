@@ -1,20 +1,26 @@
 import 'package:drift/drift.dart';
 import 'package:injectable/injectable.dart';
-import 'package:projeyar_field/core/database/app_database.dart';
-import 'package:projeyar_field/core/database/meta_store.dart';
-import 'package:projeyar_field/core/error/failure.dart';
-import 'package:projeyar_field/core/result/result.dart';
-import 'package:projeyar_field/core/security/file_cipher.dart';
-import 'package:projeyar_field/core/time/clock.dart';
-import 'package:projeyar_field/core/util/streams.dart';
-import 'package:projeyar_field/features/issues/domain/entities/issue_entities.dart';
-import 'package:projeyar_field/features/issues/domain/repositories/issues_repository.dart';
-import 'package:projeyar_field/features/queue/domain/repositories/queue_repository.dart';
+import 'package:arcban/core/database/app_database.dart';
+import 'package:arcban/core/database/meta_store.dart';
+import 'package:arcban/core/error/failure.dart';
+import 'package:arcban/core/result/result.dart';
+import 'package:arcban/core/security/file_cipher.dart';
+import 'package:arcban/core/time/clock.dart';
+import 'package:arcban/core/util/streams.dart';
+import 'package:arcban/features/issues/domain/entities/issue_entities.dart';
+import 'package:arcban/features/issues/domain/repositories/issues_repository.dart';
+import 'package:arcban/features/queue/domain/repositories/queue_repository.dart';
 import 'package:uuid/uuid.dart';
 
 @LazySingleton(as: IssuesRepository)
 class IssuesRepositoryImpl implements IssuesRepository {
-  IssuesRepositoryImpl(this._db, this._outbox, this._queue, this._cipher, this._clock);
+  IssuesRepositoryImpl(
+    this._db,
+    this._outbox,
+    this._queue,
+    this._cipher,
+    this._clock,
+  );
 
   final AppDatabase _db;
   final OutboxWriter _outbox;
@@ -44,13 +50,34 @@ class IssuesRepositoryImpl implements IssuesRepository {
                 deviceRecordedAt: now,
               ),
             );
-        await _outbox.enqueue(kind: 'issue', entityId: draft.id, projectId: draft.projectId, now: now);
-        final photos = await (_db.select(_db.localPhotos)..where((t) => t.ownerKind.equals('issue') & t.issueId.equals(draft.id))).get();
+        await _outbox.enqueue(
+          kind: 'issue',
+          entityId: draft.id,
+          projectId: draft.projectId,
+          now: now,
+        );
+        final photos =
+            await (_db.select(_db.localPhotos)..where(
+                  (t) =>
+                      t.ownerKind.equals('issue') & t.issueId.equals(draft.id),
+                ))
+                .get();
         for (final p in photos) {
-          await (_db.update(_db.localPhotos)..where((t) => t.id.equals(p.id))).write(
-            LocalPhotosCompanion(uploadState: const Value('queued'), projectId: Value(draft.projectId)),
+          await (_db.update(
+            _db.localPhotos,
+          )..where((t) => t.id.equals(p.id))).write(
+            LocalPhotosCompanion(
+              uploadState: const Value('queued'),
+              projectId: Value(draft.projectId),
+            ),
           );
-          await _outbox.enqueue(kind: 'photo', entityId: p.id, projectId: draft.projectId, now: now, bytes: p.sizeBytes);
+          await _outbox.enqueue(
+            kind: 'photo',
+            entityId: p.id,
+            projectId: draft.projectId,
+            now: now,
+            bytes: p.sizeBytes,
+          );
         }
       });
       _queue.kick();
@@ -62,10 +89,16 @@ class IssuesRepositoryImpl implements IssuesRepository {
 
   @override
   Future<void> discard(String issueId) async {
-    final saved = await (_db.select(_db.localIssues)..where((t) => t.id.equals(issueId))).getSingleOrNull();
+    final saved = await (_db.select(
+      _db.localIssues,
+    )..where((t) => t.id.equals(issueId))).getSingleOrNull();
     if (saved != null) return;
-    final photos = await (_db.select(_db.localPhotos)..where((t) => t.issueId.equals(issueId))).get();
-    await (_db.delete(_db.localPhotos)..where((t) => t.issueId.equals(issueId))).go();
+    final photos = await (_db.select(
+      _db.localPhotos,
+    )..where((t) => t.issueId.equals(issueId))).get();
+    await (_db.delete(
+      _db.localPhotos,
+    )..where((t) => t.issueId.equals(issueId))).go();
     for (final p in photos) {
       await _cipher.delete(p.filePath);
     }
@@ -73,7 +106,9 @@ class IssuesRepositoryImpl implements IssuesRepository {
 
   @override
   Stream<List<SiteIssue>> watchIssues() => combineLatest2(
-    (_db.select(_db.localIssues)..where((t) => t.state.isNotIn(['sent']))).watch(),
+    (_db.select(
+      _db.localIssues,
+    )..where((t) => t.state.isNotIn(['sent']))).watch(),
     _db.select(_db.siteIssues).watch(),
     (List<LocalIssueRow> local, List<SiteIssueRow> server) {
       final serverIds = server.map((s) => s.id).toSet();
@@ -98,7 +133,9 @@ class IssuesRepositoryImpl implements IssuesRepository {
             type: s.type,
             effect: s.effect,
             status: s.status,
-            reportedAt: DateTime.tryParse(s.reportedAt) ?? DateTime.fromMillisecondsSinceEpoch(0),
+            reportedAt:
+                DateTime.tryParse(s.reportedAt) ??
+                DateTime.fromMillisecondsSinceEpoch(0),
             riskCode: s.riskCode,
           ),
       ]..sort((a, b) => b.reportedAt.compareTo(a.reportedAt));

@@ -1,4 +1,4 @@
-// کتابخانهٔ کامپوننت پروژه‌یار.
+// کتابخانهٔ کامپوننت آرکبان.
 //
 // هر کامپوننت اینجا دقیقاً کلاس‌های kit.css بوم را emit می‌کند.
 // هیچ صفحه‌ای مجاز نیست markup این‌ها را دوباره بنویسد؛ اگر چیزی لازم است
@@ -46,6 +46,8 @@ export {
   type TextAreaProps,
   type FieldSize,
 } from './TextInput';
+export { MoneyInput, type MoneyInputProps } from './MoneyInput';
+export { DatePickerInput, type DatePickerInputProps } from './DatePickerInput';
 export { Select, type SelectProps, type SelectOption } from './Select';
 export {
   Checkbox,

@@ -62,6 +62,7 @@ export interface LinkCbsOptionDto {
   unitRate: RialAmount | null;
   budget: RialAmount | null;
   unallocated: RialAmount | null;
+  remainingQuantity?: number | null;
 }
 
 export interface LinksViewDto {
@@ -108,12 +109,33 @@ export interface LinksPreviewDto extends LinksViewDto {
   opErrors: OpError[];
 }
 
-// ── ورود Excel اتصال‌ها (cbs.md ۱۰) ──
+import type {
+  ImportHealthCheckDto,
+  InspectedSheetDto,
+  LinkColumnMapping,
+} from '@/modules/cbs/types/draft';
+
+// ── ورود Excel اتصال‌ها (cbs.md ۱۰؛ تصمیم 1405/09/12) ──
+
+export interface LinkImportOptions {
+  sheetName?: string | null;
+  headerRow?: number | null;
+  mapping?: LinkColumnMapping | null;
+}
+
+export interface LinkImportInspectDto {
+  fileName: string;
+  format: 'xlsx' | 'csv' | 'xml';
+  sheets: InspectedSheetDto[];
+  suggestedSheet: string | null;
+  draftRevision: number;
+}
 
 export interface LinkImportRequest {
   projectId: EntityId;
   draftRevision: number;
   file: File;
+  options?: LinkImportOptions;
 }
 
 export interface LinkImportRowDto {
@@ -126,13 +148,117 @@ export interface LinkImportRowDto {
   amount: RialAmount | null;
   subBudget: RialAmount | null;
   errors: string[];
+  warnings?: string[];
 }
 
 export interface LinkImportPreviewDto {
   fileName: string;
+  sheetName?: string;
+  headerRow?: number;
+  mapping?: LinkColumnMapping;
   rows: LinkImportRowDto[];
+  checks?: ImportHealthCheckDto[];
   errorCount: number;
   /** برگ‌هایی که اتصال‌هایشان با ردیف‌های فایل جایگزین می‌شود. */
   leafCount: number;
   budgetTotal: RialAmount | null;
+}
+
+// ── اتصال خودکار و تطبیق WBS ↔ CBS (cbs.md ۵ و ۱۴) ──
+
+export type AutoMatchScope = 'unlinked_only' | 'replace_all';
+export type AutoMatchReason = 'exact_code' | 'prefixed_code' | 'path_and_title' | 'unique_title';
+
+export interface AutoMatchOptions {
+  scope: AutoMatchScope;
+  matchExactCode: boolean;
+  matchPrefixedCode: boolean;
+  matchPathAndTitle: boolean;
+  matchUniqueTitle: boolean;
+}
+
+export interface AutoMatchProposalDto {
+  wbsItemId: EntityId;
+  wbsCode: string;
+  wbsTitle: string;
+  wbsPath: string;
+  cbsItemId: EntityId;
+  cbsCode: string;
+  cbsTitle: string;
+  cbsPath: string;
+  costType: CostType;
+  pricingMode: PricingMode | null;
+  unit: string | null;
+  reason: AutoMatchReason;
+  confidence: 'high' | 'medium';
+  quantity: number | null;
+  amount: RialAmount | null;
+  subBudget: RialAmount | null;
+}
+
+export interface AutoMatchCbsCandidateDto {
+  id: EntityId;
+  code: string;
+  title: string;
+  path: string;
+  costType: CostType;
+  pricingMode: PricingMode | null;
+  unit: string | null;
+  unitRate: RialAmount | null;
+  budget: RialAmount | null;
+  unallocated: RialAmount | null;
+  remainingQuantity: number | null;
+}
+
+export interface AutoMatchWbsCandidateDto {
+  id: EntityId;
+  code: string;
+  title: string;
+  path: string;
+  weightInProject: Percent;
+  linkCount: number;
+}
+
+export interface AutoMatchPreviewDto {
+  draftRevision: number;
+  scope: AutoMatchScope;
+  options: AutoMatchOptions;
+  summary: {
+    totalLinkableWbs: number;
+    totalCbsLeaves: number;
+    alreadyLinkedWbs: number;
+    matchedCount: number;
+    matchedByReason: Record<AutoMatchReason, number>;
+    unmatchedWbsCount: number;
+    unmatchedCbsCount: number;
+    projectedBac: RialAmount | null;
+    cbsBudgetTotal: RialAmount | null;
+    unallocatedTotal: RialAmount | null;
+  };
+  matches: AutoMatchProposalDto[];
+  unmatchedWbs: AutoMatchWbsCandidateDto[];
+  unmatchedCbs: AutoMatchCbsCandidateDto[];
+  availableCbs: AutoMatchCbsCandidateDto[];
+  checks: ImportHealthCheckDto[];
+}
+
+export interface AutoMatchPreviewRequest {
+  projectId: EntityId;
+  draftRevision: number;
+  options?: Partial<AutoMatchOptions>;
+}
+
+export interface AutoMatchApplyLinkInput {
+  wbsItemId: EntityId;
+  cbsItemId: EntityId;
+  quantity?: number | null;
+  amount?: RialAmount | null;
+  useRemaining?: boolean;
+}
+
+export interface AutoMatchApplyRequest {
+  projectId: EntityId;
+  draftRevision: number;
+  scope: AutoMatchScope;
+  links: AutoMatchApplyLinkInput[];
 }

@@ -1,7 +1,7 @@
 import type { CbsNode } from '../../planning/index.js';
 import { cbsLeafBudget } from '../domain/formulas/cbs.js';
 import type { CbsItemProgress } from '../domain/progress.entities.js';
-import { amountText, costNote, type ExplainMetric, million, pct, ratio } from './explain-format.js';
+import { amountText, costNote, type ExplainMetric, pct, ratio, rial } from './explain-format.js';
 import { DomainError } from '../../../platform/http/errors.js';
 
 // بخش‌های مشترک و قلم CBS «این عدد از کجا آمد؟» (جدا از explain.ts برای اندازهٔ فایل).
@@ -29,7 +29,7 @@ export function cbsItemBody(metric: ExplainMetric, row: CbsItemProgress, label: 
   if (metric === 'cpi') {
     return {
       valueText: cpi === null ? '—' : cpi.toFixed(2),
-      formula: amounts ? `CPI = EV ÷ AC = ${million(row.ev)} ÷ ${million(row.ac)} = ${ratio(cpi)}` : `CPI = EV ÷ AC = ${ratio(cpi)}`,
+      formula: amounts ? `CPI = EV ÷ AC = ${rial(row.ev)} ÷ ${rial(row.ac)} = ${ratio(cpi)}` : `CPI = EV ÷ AC = ${ratio(cpi)}`,
       sources: [],
       costIndicesNote: note,
     };
@@ -37,18 +37,18 @@ export function cbsItemBody(metric: ExplainMetric, row: CbsItemProgress, label: 
   if (metric === 'eac') {
     return {
       valueText: amountText(row.eac),
-      formula: `پیش‌بینی ${label} = بودجه × AC ÷ EV = ${million(row.eac)}${row.eacLowConfidence ? ' (کم‌اعتبار: EV زیر ۱۰٪ بودجه)' : ''}`,
+      formula: `پیش‌بینی ${label} = بودجه × AC ÷ EV = ${rial(row.eac)}${row.eacLowConfidence ? ' (کم‌اعتبار: EV زیر ۱۰٪ بودجه)' : ''}`,
       sources: [],
       costIndicesNote: note,
     };
   }
   if (metric === 'ac' || metric === 'ev')
-    return { valueText: amountText(row[metric]), formula: `${metric.toUpperCase()} ${label} = ${million(row[metric])}`, sources: [], costIndicesNote: note };
+    return { valueText: amountText(row[metric]), formula: `${metric.toUpperCase()} ${label} = ${rial(row[metric])}`, sources: [], costIndicesNote: note };
   if (metric !== 'cbs_consumption') throw unavailable('این عدد برای قلم CBS تعریف نشده است.');
   const consumed = Number(row.consumedPercent ?? 0);
   return {
     valueText: pct(consumed),
-    formula: amounts ? `AC ÷ بودجه = ${million(row.ac)} ÷ ${million(budget)} = ${pct(consumed)}` : `AC ÷ بودجه = ${pct(consumed)}`,
+    formula: amounts ? `AC ÷ بودجه = ${rial(row.ac)} ÷ ${rial(budget)} = ${pct(consumed)}` : `AC ÷ بودجه = ${pct(consumed)}`,
     sources: [],
     costIndicesNote: note,
   };

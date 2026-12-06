@@ -1,5 +1,6 @@
 import { defineEntity, p } from '@mikro-orm/postgresql';
-import { createdAtColumn, versionedColumns } from '../../../platform/database/base-properties.js';
+import { OFFICIAL_HOLIDAY_OVERRIDE_KINDS, type OfficialHolidayOverrideKind } from '@projeyar/shared';
+import { createdAtColumn, updatedAtColumn, versionedColumns } from '../../../platform/database/base-properties.js';
 
 // ProjectSettings و ProjectCalendar (`02` ۳؛ F02 ۶–۷). یک ردیف برای هر پروژه، کلید = projectId.
 // مالک: F02؛ ماژول‌های تأیید، کارگاه و محاسبات فقط از سرویس عمومی projects می‌خوانند.
@@ -83,19 +84,24 @@ const ProjectCalendarSchema = defineEntity({
 export class ProjectCalendar extends ProjectCalendarSchema.class {}
 ProjectCalendarSchema.setClass(ProjectCalendar);
 
-/** تعطیلی رسمی افزودهٔ سازمان (قمری یا ناگهانی؛ تصمیم کاربر 1405/08/22). */
+/** بازنویسی تعطیلات رسمی سازمان: افزودن، جابه‌جایی/ویرایش یا لغو تعطیلی پایه (تصمیم کاربر 1405/09/09). */
 const OrgOfficialHolidaySchema = defineEntity({
   name: 'OrgOfficialHoliday',
   tableName: 'org_official_holiday',
   properties: {
     id: p.uuid().primary(),
     orgId: p.uuid(),
+    kind: p.enum(OFFICIAL_HOLIDAY_OVERRIDE_KINDS).default('added'),
     date: p.date(),
+    replacesDate: p.date().nullable(),
     title: p.string(),
     createdByUserId: p.uuid(),
     createdAt: createdAtColumn(),
+    updatedAt: updatedAtColumn(),
   },
 });
+
+export type { OfficialHolidayOverrideKind };
 
 export class OrgOfficialHoliday extends OrgOfficialHolidaySchema.class {}
 OrgOfficialHolidaySchema.setClass(OrgOfficialHoliday);

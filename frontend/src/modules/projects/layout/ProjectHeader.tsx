@@ -70,8 +70,16 @@ export function ProjectHeader({ project, variant, can, actions }: ProjectHeaderP
         <div className="ph-in">
           <div className="row between ai-s wrap g16">
             <div className="row g14 ai-s" style={{ minWidth: 0, flex: '1 1 420px' }}>
-              <span className="thumb lg" style={{ background: visual.tint }}>
-                <Icon name={visual.icon} size={24} />
+              <span className="thumb lg" style={{ background: visual.tint, overflow: 'hidden', padding: 0 }}>
+                {project.imageUrl ? (
+                  <img
+                    src={project.imageUrl}
+                    alt={project.name}
+                    style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                  />
+                ) : (
+                  <Icon name={visual.icon} size={24} />
+                )}
               </span>
               <div className="col g6" style={{ minWidth: 0 }}>
                 <h1 className="h-t1">{project.name}</h1>
@@ -113,8 +121,16 @@ export function ProjectHeader({ project, variant, can, actions }: ProjectHeaderP
       ) : (
         <div className="ph-mini">
           <div className="row g12" style={{ minWidth: 0 }}>
-            <span className="thumb" style={{ background: visual.tint }}>
-              <Icon name={visual.icon} size={18} />
+            <span className="thumb" style={{ background: visual.tint, overflow: 'hidden', padding: 0 }}>
+              {project.imageUrl ? (
+                <img
+                  src={project.imageUrl}
+                  alt={project.name}
+                  style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                />
+              ) : (
+                <Icon name={visual.icon} size={18} />
+              )}
             </span>
             <div className="col g2" style={{ minWidth: 0 }}>
               <h1 className="h-hd trunc">{project.name}</h1>
@@ -204,6 +220,9 @@ function PlanStateChip({ project }: { project: ProjectDetailDto }) {
 function ProjectTabs({ project, padding }: { project: ProjectDetailDto; padding: number }) {
   const canWbs = useHasPermission('wbs.view');
   const canCbs = useHasPermission('cbs.view');
+  const canCostView = useHasPermission('cost.view');
+  const canViewAmounts = useHasPermission('cbs.view_amounts');
+  const canCosts = canCostView && canViewAmounts;
   const canReports = useHasPermission('report.view');
   const canRisks = useHasPermission('risk.view');
   const canTeam = useHasPermission('team.view');
@@ -216,6 +235,7 @@ function ProjectTabs({ project, padding }: { project: ProjectDetailDto; padding:
     { key: 'overview', label: 'نمای کلی', icon: 'layout-dashboard', to: ROUTES.project(project.id) },
     canWbs && { key: 'wbs', label: 'WBS', icon: 'git-branch', to: ROUTES.wbs(project.id) },
     canCbs && { key: 'cbs', label: 'CBS', icon: 'banknote', to: ROUTES.cbs(project.id) },
+    canCosts && { key: 'costs', label: 'دفتر هزینه', icon: 'wallet', to: ROUTES.costLedger(project.id) },
     canCbs && { key: 'links', label: 'اتصالات', icon: 'link', to: ROUTES.links(project.id) },
     canReports && {
       key: 'reports',

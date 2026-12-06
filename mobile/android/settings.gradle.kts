@@ -1,3 +1,4 @@
+
 pluginManagement {
     val flutterSdkPath =
         run {
@@ -11,9 +12,20 @@ pluginManagement {
     includeBuild("$flutterSdkPath/packages/flutter_tools/gradle")
 
     repositories {
+        maven("https://maven.myket.ir")
         google()
         mavenCentral()
         gradlePluginPortal()
+    }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.PREFER_SETTINGS)
+
+    repositories {
+        maven("https://maven.myket.ir")
+        google()
+        mavenCentral()
     }
 }
 

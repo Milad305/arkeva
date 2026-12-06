@@ -77,7 +77,7 @@ export class PermissionGuard implements CanActivate {
       return true;
     }
 
-    if (access.isOrgAdmin || projectsWith(access, code).length > 0) return true;
+    if (access.isOrgAdmin || access.orgPermissions.has(code) || projectsWith(access, code).length > 0) return true;
     throw new ForbiddenError('PERMISSION_DENIED', { requiredPermission: code });
   }
 }

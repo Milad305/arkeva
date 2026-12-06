@@ -61,7 +61,7 @@ export class TeamMembers {
       const profile = profiles.get(entry.userId);
       const isSupervisor = entry.roles.includes('supervisor');
       const assignedCount = isSupervisor ? items.filter((item) => item.isLeaf && item.supervisorUserId === entry.userId).length : 0;
-      const lastActive = profile?.lastActiveAt ?? null;
+      const lastActive = profile?.lastActiveAt ?? profile?.androidLastUsedAt ?? null;
       return {
         userId: entry.userId,
         fullName: profile?.fullName ?? '',
@@ -71,7 +71,11 @@ export class TeamMembers {
         isManager: entry.userId === project.managerUserId,
         responsibility: this.responsibility(entry.roles, entry.userId, routeRows.areas, items),
         assignedCount,
-        app: isSupervisor ? { kind: 'not_installed' as const } : { kind: 'web' as const },
+        app: !isSupervisor
+          ? ({ kind: 'web' as const })
+          : profile?.androidLastUsedAt
+            ? ({ kind: 'synced' as const, at: profile.androidLastUsedAt.toISOString() })
+            : ({ kind: 'not_installed' as const }),
         status: lastActive && now - lastActive.getTime() <= ACTIVE_WINDOW_MS ? ('active' as const) : ('inactive' as const),
         lastActiveAt: lastActive?.toISOString() ?? null,
         recent: !!lastActive && now - lastActive.getTime() <= WEEK_MS,
@@ -109,7 +113,11 @@ export class TeamMembers {
       return { userId: null, invitationId, inviteCode };
     }
     const userId = input.userId;
-    if (!(await this.identity.activeUserIds([userId])).has(userId)) throw new ConflictError('USER_STATE_CONFLICT', { reason: 'inactive' });
+    if (!(await this.identity.activeUserIds([userId])).has(userId)) {
+      const invited = await this.invitations.inviteExistingUser(userId, projectId, input.roles);
+      if (invited) return { userId: null, invitationId: invited.invitationId, inviteCode: invited.inviteCode };
+      throw new ConflictError('USER_STATE_CONFLICT', { reason: 'inactive' });
+    }
     if (input.area && input.roles.includes('reviewer') && input.area.rootIds.length === 0) {
       throw invalid('برای ناظر دست‌کم یک بخش WBS به‌عنوان حوزهٔ مسئولیت انتخاب کنید.');
     }

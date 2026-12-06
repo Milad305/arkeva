@@ -15,7 +15,7 @@ import { useSelection } from '@/shared/hooks/useSelection';
 import { cn } from '@/shared/utils/cn';
 import { formatDayDelta, formatJalaliDate } from '@/shared/utils/date';
 import { progressColor } from '@/shared/utils/deviation';
-import { formatPercent, formatRatio, toBillions, toFaDigits } from '@/shared/utils/num';
+import { formatPercent, formatRatio, formatRial, toFaDigits } from '@/shared/utils/num';
 import type { ProjectListItemDto } from '../types';
 import type { ProjectListView, ProjectSortKey } from '../hooks/useProjectListView';
 
@@ -133,7 +133,7 @@ export function ProjectsTable({ view, can, actions }: ProjectsTableProps) {
       render: (project) =>
         project.progress?.bac ? (
           <div className="col">
-            <span className="fw6 tx9 nowrap">{`${toBillions(project.progress.bac, 0)} میلیارد ریال`}</span>
+            <span className="fw6 tx9 nowrap num">{formatRial(project.progress.bac)}</span>
             <span className="t-xs tx5">{`${formatPercent(project.budgetConsumedPercent ?? 0)} مصرف‌شده`}</span>
           </div>
         ) : (
@@ -228,8 +228,16 @@ function ProjectNameCell({ project }: { project: ProjectListItemDto }) {
 
   return (
     <Link className="row g10" to={projectLink(project)} style={{ minWidth: 220 }}>
-      <span className="thumb" style={{ background: visual.tint }}>
-        <Icon name={visual.icon} size={16} />
+      <span className="thumb" style={{ background: visual.tint, overflow: 'hidden', padding: 0 }}>
+        {project.imageUrl ? (
+          <img
+            src={project.imageUrl}
+            alt={project.name}
+            style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+          />
+        ) : (
+          <Icon name={visual.icon} size={16} />
+        )}
       </span>
       <span className="col" style={{ minWidth: 0 }}>
         <span className="fw6 tx9 trunc">{project.name}</span>

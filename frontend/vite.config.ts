@@ -15,6 +15,18 @@ export default defineConfig({
     // `@projeyar/shared` را از منبع TypeScript بخوان، نه از dist ساخته‌شده؛ بی‌نیاز از build در توسعه
     conditions: ['projeyar-source', ...defaultClientConditions],
   },
+  optimizeDeps: {
+    include: [
+      'react-multi-date-picker',
+      'react-date-object',
+      'react-date-object/calendars/persian',
+      'react-date-object/calendars/gregorian',
+      'react-date-object/locales/persian_fa',
+      'react-date-object/locales/persian_en',
+      'react-date-object/locales/gregorian_fa',
+      'react-date-object/locales/gregorian_en',
+    ],
+  },
   ssr: {
     resolve: { conditions: ['projeyar-source', ...defaultServerConditions] },
   },

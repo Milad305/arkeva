@@ -3,9 +3,11 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>پروژه‌یار | کنترل پروژهٔ عمرانی، کنار MS Project</title>
-  <meta name="description" content="پروژه‌یار گزارش روزانهٔ آفلاین کارگاه، تأیید یک یا دومرحله‌ای، پیشرفت فیزیکی و ریالی، ارزش کسب‌شده و هشدار با راهنمای اقدام را برای پیمانکاران پروژه‌های عمرانی کنار MS Project فراهم می‌کند." />
+  <title>آرکبان | پلتفرم یکپارچهٔ کنترل پروژهٔ عمرانی</title>
+  <meta name="description" content="آرکبان پلتفرم کنترل پروژهٔ عمرانی کنار MS Project است: پرتفوی چندپروژه‌ای، ورود اکسل CBS و تطبیق خودکار با WBS، اپ اندروید آفلاین، حوزه‌های نظارت، دفتر هزینه با تاریخ کامل‌بودن، ۴ بسته نمودار تحلیلی و گزارش مدیریتی." />
   <meta name="theme-color" content="#060c17" />
+  <link rel="icon" type="image/png" href="./assets/favicon.png" />
+  <link rel="apple-touch-icon" href="./assets/favicon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
@@ -17,11 +19,11 @@
 <!-- ═════════ سربرگ ═════════ -->
 <header class="nav" id="nav">
   <div class="nav-in">
-    <a class="brand" href="#top" aria-label="پروژه‌یار، صفحهٔ اصلی">
+    <a class="brand" href="#top" aria-label="آرکبان، صفحهٔ اصلی">
       <span class="brand-mark" aria-hidden="true">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 19V9l7-5 7 5v10"/><path d="M9 19v-5h6v5"/></svg>
+        <img src="./assets/arcban-logo.png" alt="" width="45" height="26" />
       </span>
-      <span class="brand-t"><strong>پروژه‌یار</strong><small>کنترل پروژهٔ عمرانی</small></span>
+      <span class="brand-t"><strong>آرکبان</strong><small>کنترل پروژهٔ عمرانی</small></span>
     </a>
     <nav class="nav-links" id="navLinks" aria-label="پیمایش اصلی">
       <a href="#features">امکانات</a>
@@ -32,8 +34,8 @@
       <a href="#faq">پرسش‌ها</a>
     </nav>
     <div class="nav-cta">
-      <a class="btn btn-plain" href="https://panel.arkeva.ir/login">ورود</a>
-      <a class="btn btn-primary btn-sm" href="#demo">درخواست دمو <span class="arrow" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M17 17 7 7M7 15V7h8"/></svg></span></a>
+      <a class="btn btn-plain" href="https://panel.arcban.ir/login">ورود</a>
+      <a class="btn btn-primary btn-sm" href="https://panel.arcban.ir/register">ثبت‌نام سازمان <span class="arrow" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M17 17 7 7M7 15V7h8"/></svg></span></a>
       <button class="menu-btn" id="menuBtn" aria-label="باز کردن فهرست" aria-expanded="false" aria-controls="navLinks">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
       </button>
@@ -49,24 +51,24 @@
     <canvas class="ribbon" data-ribbon="hero" aria-hidden="true"></canvas>
     <div class="hero-veil" aria-hidden="true"></div>
     <div class="hero-content" id="heroContent">
-      <span class="tag fade-load" style="--d:.1s">مکمل MS Project برای پیمانکاران</span>
-      <h1 class="h-xl split" data-split>برنامه در <span class="keep" dir="ltr">MS Project</span>؛<br><span class="grad-text">واقعیت در پروژه‌یار.</span></h1>
-      <p class="lead fade-load" style="--d:.75s">گزارش روزانهٔ کارگاه، حتی بدون اینترنت، تأیید می‌شود و همان روز به پیشرفت فیزیکی و ریالی، ارزش کسب‌شده و هشدار با راهنمای اقدام تبدیل می‌شود. هر عدد تا منبعش قابل ردیابی است.</p>
+      <span class="tag fade-load" style="--d:.1s">پلتفرم یکپارچهٔ کنترل پروژهٔ عمرانی</span>
+      <h1 class="h-xl split" data-split>برنامه در <span class="keep" dir="ltr">MS Project</span>؛<br><span class="grad-text">واقعیت در آرکبان.</span></h1>
+      <p class="lead fade-load" style="--d:.75s">از پرتفوی پروژه‌های دفتر مرکزی تا گزارش آفلاین سرپرست در کارگاه؛ آرکبان ساختار WBS، بودجهٔ CBS، دفتر هزینه‌های واقعی، نمودارهای تحلیلی و ریسک را یکپارچه می‌کند تا هر تصمیم روی عدد مستند و قابل ردیابی باشد.</p>
       <div class="cta-row fade-load" style="--d:.9s">
-        <a class="btn btn-primary" href="#demo">درخواست دمو <span class="arrow" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M17 17 7 7M7 15V7h8"/></svg></span></a>
-        <a class="btn btn-ghost" href="#loop">ببینید چطور کار می‌کند</a>
+        <a class="btn btn-primary" href="https://panel.arcban.ir/register">ثبت‌نام سازمان <span class="arrow" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M17 17 7 7M7 15V7h8"/></svg></span></a>
+        <a class="btn btn-ghost" href="#modules">آشنایی با امکانات پنل</a>
       </div>
     </div>
     <div class="hero-chips fade-load" style="--d:1.2s" aria-hidden="true">
-      <span class="hero-chip"><i></i>گزارش ۱۲ فعالیت تأیید شد</span>
-      <span class="hero-chip w"><i></i>CPI پروژه ۰٫۹۴ · هشدار هزینه</span>
-      <span class="hero-chip"><i></i>پیشرفت تأییدشده به MSP رفت</span>
+      <span class="hero-chip"><i></i>۸۴ فعالیت خودکار به بودجه (CBS) وصل شد</span>
+      <span class="hero-chip w"><i></i>CPI پروژه ۰٫۹۴ · بررسی دفتر هزینه</span>
+      <span class="hero-chip"><i></i>گزارش هفتگی مدیرعامل آماده و ارسال شد</span>
     </div>
   </div>
 </section>
 
 <!-- ═════════ ویترین: لپ‌تاپ با داشبورد ═════════ -->
-<section class="showcase" id="showcase" aria-label="نمای داشبورد پروژه‌یار">
+<section class="showcase" id="showcase" aria-label="نمای داشبورد آرکبان">
   <div class="laptop" id="laptop">
     <div class="lid">
       <div class="screen" data-screen>
@@ -74,8 +76,8 @@
         <div class="app" data-app aria-hidden="true">
           <aside class="ui-side">
             <div class="ui-brand">
-              <span class="brand-mark">پ</span>
-              <div><strong>پروژه‌یار</strong><small>شرکت ساختمانی نمونه</small></div>
+              <span class="brand-mark" aria-hidden="true"><img src="./assets/arcban-logo.png" alt="" width="38" height="22" /></span>
+              <div><strong>آرکبان</strong><small>شرکت ساختمانی نمونه</small></div>
             </div>
             <a class="ui-nav on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>داشبورد</a>
             <a class="ui-nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h6v4H4zM14 5h6v4h-6zM14 15h6v4h-6zM7 9v8h7"/></svg>ساختار WBS</a>
@@ -181,7 +183,7 @@
             <div><small>نفرات</small>۲۳ نفر</div>
           </div>
           <div class="ph-item">
-            <code>1.2.3.4</code>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><span style="font-size:10px;color:var(--gray-500)">سازه › بلوک A</span><code>1.2.3.4</code></div>
             <strong>آرماتوربندی سقف طبقهٔ سوم</strong>
             <div class="ph-range"><span>۷۲٪</span><div class="ph-track"><span></span><i></i></div></div>
             <div class="ph-photos"><span></span><span></span><span></span></div>
@@ -199,66 +201,67 @@
   <div class="wrap sec intro">
     <div class="intro-grid">
       <div>
-        <span class="tag rv">پلتفرم کنترل پروژه</span>
-        <h2 class="h-lg scrub" data-scrub style="margin-top:22px">کنترل پروژه‌ای که از کارگاه شروع می‌شود، نه از اکسل آخر ماه.</h2>
+        <span class="tag rv">از دفتر مرکزی تا کارگاه</span>
+        <h2 class="h-lg scrub" data-scrub style="margin-top:22px">تصویر زنده از همهٔ پروژه‌ها، نه گزارش اکسل پایان ماه.</h2>
       </div>
       <div class="intro-side rv" style="--d:.15s">
-        <p class="lead">در بیشتر شرکت‌های پیمانکاری، برنامه در MS Project است، پیشرفت با پیام‌رسان و کاغذ می‌رسد و هزینه جای دیگری ثبت می‌شود. پروژه‌یار این سه را روی یک داده می‌نشاند تا مدیر پروژه و مدیرعامل هر روز بدانند کجای کارند، چقدر عقب‌اند و چرا.</p>
-        <a class="btn btn-primary" href="#demo">درخواست دمو <span class="arrow" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M17 17 7 7M7 15V7h8"/></svg></span></a>
+        <p class="lead">به‌جای پراکنده بودن برنامه در فایل‌های MS Project، فهرست‌بها در اکسل و پیشرفت در پیام‌رسان‌ها، آرکبان هر پروژه را با ساختار بودجه، حوزه‌های نظارت، دفتر هزینه و نمودارهای تحلیلی به هم پیوند می‌دهد تا مدیران هر صبح دقیقاً بدانند کجا باید مداخله کنند.</p>
+        <a class="btn btn-primary" href="#modules">مشاهدهٔ ماژول‌های پنل <span class="arrow" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M17 17 7 7M7 15V7h8"/></svg></span></a>
       </div>
     </div>
   </div>
 
-  <div class="marquee" aria-label="استانداردها و قابلیت‌های پایه">
+  <div class="marquee" aria-label="استانداردها و قابلیت‌های متمایز">
     <div class="marquee-track" data-marquee>
-      <span class="mq-item"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M20 3 35 11.5v17L20 37 5 28.5v-17z"/><path d="M13 24l5-6 4 3 6-7"/></svg><b>ارزش کسب‌شده</b> مطابق تعاریف PMI</span>
-      <span class="mq-item"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M20 3 35 11.5v17L20 37 5 28.5v-17z"/><path d="M14 16h12M14 20h12M14 24h8"/></svg><b>ورود و بازگشت</b> MS Project XML</span>
-      <span class="mq-item"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M20 3 35 11.5v17L20 37 5 28.5v-17z"/><rect x="15" y="12" width="10" height="16" rx="2"/></svg><b>اپ اندروید</b> آفلاین‌محور</span>
-      <span class="mq-item"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M20 3 35 11.5v17L20 37 5 28.5v-17z"/><rect x="13" y="14" width="14" height="13" rx="2"/><path d="M13 18h14M17 12v4M23 12v4"/></svg><b>تقویم شمسی</b> و ارقام فارسی</span>
-      <span class="mq-item"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M20 3 35 11.5v17L20 37 5 28.5v-17z"/><path d="M20 12l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8v-5z"/></svg><b>جداسازی داده</b> هر سازمان</span>
-      <span class="mq-item"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M20 3 35 11.5v17L20 37 5 28.5v-17z"/><circle cx="20" cy="20" r="6"/><path d="M20 17v3l2 1"/></svg><b>ردپای کامل</b> تغییرات</span>
-      <span class="mq-item"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M20 3 35 11.5v17L20 37 5 28.5v-17z"/><path d="M14 22l4 4 8-10"/></svg><b>تأیید</b> یک یا دومرحله‌ای</span>
+      <span class="mq-item"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M20 3 35 11.5v17L20 37 5 28.5v-17z"/><rect x="13" y="13" width="6" height="6" rx="1"/><rect x="21" y="13" width="6" height="6" rx="1"/><rect x="13" y="21" width="6" height="6" rx="1"/><rect x="21" y="21" width="6" height="6" rx="1"/></svg><b>داشبورد پرتفوی</b> مدیریت هم‌زمان چند پروژه</span>
+      <span class="mq-item"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M20 3 35 11.5v17L20 37 5 28.5v-17z"/><path d="M14 15h12M14 20h12M14 25h8"/></svg><b>ورود اکسل CBS</b> و تطبیق خودکار با WBS</span>
+      <span class="mq-item"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M20 3 35 11.5v17L20 37 5 28.5v-17z"/><path d="M13 24l5-6 4 3 6-7"/></svg><b>۴ دسته نمودار تحلیلی</b> با خروجی CSV</span>
+      <span class="mq-item"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M20 3 35 11.5v17L20 37 5 28.5v-17z"/><path d="M14 20l4 4 8-9"/></svg><b>حوزه‌های نظارت</b> مسیریابی روی درخت WBS</span>
+      <span class="mq-item"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M20 3 35 11.5v17L20 37 5 28.5v-17z"/><rect x="15" y="12" width="10" height="16" rx="2"/></svg><b>دعوت پیامکی و QR</b> فعال‌سازی سریع اپ کارگاه</span>
+      <span class="mq-item"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M20 3 35 11.5v17L20 37 5 28.5v-17z"/><rect x="13" y="14" width="14" height="13" rx="2"/><path d="M13 18h14M17 12v4M23 12v4"/></svg><b>تقویم کاری سازمان</b> و کتابخانهٔ قالب‌ها</span>
+      <span class="mq-item"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M20 3 35 11.5v17L20 37 5 28.5v-17z"/><path d="M20 12l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8v-5z"/></svg><b>نقش‌های سفارشی</b> با ماتریس دسترسی ریزدانه</span>
+      <span class="mq-item"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M20 3 35 11.5v17L20 37 5 28.5v-17z"/><circle cx="20" cy="20" r="6"/><path d="M20 17v3l2 1"/></svg><b>شفافیت عددی</b> راهنمای «از کجا آمد؟»</span>
     </div>
   </div>
 
   <div class="wrap sec">
     <div class="feat-head">
       <div>
-        <span class="tag rv">آنچه به دست می‌آورید</span>
-        <h2 class="h-lg rv" style="margin-top:18px;--d:.08s">شش قابلیت، یک تصویر کامل</h2>
+        <span class="tag rv">قابلیت‌های کلیدی پنل</span>
+        <h2 class="h-lg rv" style="margin-top:18px;--d:.08s">امکاناتی که کنترل پروژه را عملی می‌کنند</h2>
       </div>
-      <p class="lead muted-d rv" style="max-width:460px;--d:.16s">از ساختار برنامه تا تصمیم مدیر؛ بدون ورود دوبارهٔ داده و بدون عددی که منبعش معلوم نباشد.</p>
+      <p class="lead muted-d rv" style="max-width:460px;--d:.16s">فراتر از ثبت گزارش ساده؛ ابزارهای مهندسی و مدیریتی که از روز اول استقرار در هزینه‌ها و زمان تیم صرفه‌جویی می‌کنند.</p>
     </div>
     <div class="feat-grid">
       <article class="feat rv" style="--d:0s"><span class="line"></span>
-        <div class="feat-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 4h6v4H4zM14 4h6v4h-6zM14 16h6v4h-6zM14 10h6v4h-6zM7 8v10h7M7 12h7"/></svg></div>
-        <h3>ساختار از MS Project</h3>
-        <p>WBS وزن‌دار و CBS متصل به آن را از فایل MSP، قالب سازمانی یا دستی بسازید. هر فعالیت با UID پایدار تطبیق می‌شود.</p>
+        <div class="feat-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></div>
+        <h3>داشبورد پرتفوی و کارتابل سراسری</h3>
+        <p>همهٔ پروژه‌های فعال شرکت، مقایسهٔ پیشرفت، ریسک‌های بحرانی و صف تأیید سراسری در یک صفحه؛ مدیر در ۳۰ ثانیه می‌بیند امروز کدام پروژه نیازمند توجه است.</p>
       </article>
       <article class="feat rv" style="--d:.08s"><span class="line"></span>
-        <div class="feat-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10 18h4M3 3l18 18"/></svg></div>
-        <h3>گزارش روزانه بدون اینترنت</h3>
-        <p>سرپرست در کارگاه پیشرفت، عکس، نفرات و هوا را ثبت می‌کند؛ اپ به‌محض اتصال، خودش همگام می‌شود.</p>
+        <div class="feat-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 4h6v4H4zM14 4h6v4h-6zM14 16h6v4h-6zM14 10h6v4h-6zM7 8v10h7M7 12h7"/></svg></div>
+        <h3>ورود اکسل CBS و تطبیق خودکار</h3>
+        <p>ساختار بودجه را با ویزارد ۳ مرحله‌ای از Excel وارد کنید و با موتور تطبیق هوشمند، صدها فعالیت WBS را بدون ساعت‌ها کار دستی به اقلام بودجه وصل کنید.</p>
       </article>
       <article class="feat rv" style="--d:.16s"><span class="line"></span>
-        <div class="feat-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></div>
-        <h3>کنترل کیفیت خودکار</h3>
-        <p>عکس ناکافی، جهش بیش از ۲۰ واحد، فاصلهٔ بیش از ۳۰۰ متر از کارگاه و ثبت با تأخیر، پیش از رسیدن به ناظر علامت می‌خورند.</p>
+        <div class="feat-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 20h18"/><path d="M4 17c4 0 5-10 9-10s4 6 7 6"/><path d="M16 5h4v4"/></svg></div>
+        <h3>چهار بستهٔ نمودار تحلیلی با خروجی CSV</h3>
+        <p>منحنی S چهارخطی و گانت فشرده، نرخ مصرف بودجه (Burn Rate)، نقشهٔ حرارتی گزارش‌دهی سرپرستان و نقشهٔ درختی انحراف (Treemap) برای شکار سریع گلوگاه‌ها.</p>
       </article>
       <article class="feat rv" style="--d:0s"><span class="line"></span>
-        <div class="feat-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 12l4 4 8-9M10 15l1 1 11-12"/></svg></div>
-        <h3>تأیید یک یا دومرحله‌ای</h3>
-        <p>تغییرهای کوچک و مستند خودکار تأیید می‌شوند؛ جهش‌ها و موارد بحرانی به مدیر پروژه می‌رسند، با مهلت ۲۴ ساعته و یادآوری.</p>
+        <div class="feat-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="18" cy="18" r="3"/></svg></div>
+        <h3>دفتر هزینه با تاریخ کامل‌بودن (Cutoff)</h3>
+        <p>هزینه‌های واقعی را دستی یا گروهی از Excel وارد و قطعی کنید. تعیین تاریخ کامل‌بودن هزینه‌ها مانع از تحریف شاخص‌های CPI و EAC به‌خاطر فاکتورهای دیررسید می‌شود.</p>
       </article>
       <article class="feat rv" style="--d:.08s"><span class="line"></span>
-        <div class="feat-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 20h18"/><path d="M4 17c4 0 5-10 9-10s4 6 7 6"/></svg></div>
-        <h3>ارزش کسب‌شده، هر روز</h3>
-        <p>PV، EV، AC، CPI، SPI و EAC فقط از گزارش‌های تأییدشده و دفتر هزینه محاسبه می‌شوند و هر عدد «از کجا آمد؟» دارد.</p>
+        <div class="feat-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></div>
+        <h3>حوزه‌های نظارت و رصد گلوگاه تأیید</h3>
+        <p>روی هر شاخهٔ WBS ناظر اختصاصی بچینید، پوشش ۱۰۰٪ فعالیت‌ها را زنده ببینید، گلوگاه‌های تأیید (p90) را رصد کنید و هنگام غیبت، گزارش‌ها را به ناظر جایگزین بسپارید.</p>
       </article>
       <article class="feat rv" style="--d:.16s"><span class="line"></span>
-        <div class="feat-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg></div>
-        <h3>هشدار با راهنمای اقدام</h3>
-        <p>موتور هشدار فقط نمی‌گوید چه شده؛ می‌گوید چه کنید و شما را مستقیم به همان صفحه می‌برد.</p>
+        <div class="feat-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h4M8 18h8"/></svg></div>
+        <h3>قالب سازمانی، تقویم کاری و نقش سفارشی</h3>
+        <p>ساختار پروژه‌های موفق را به قالب آماده تبدیل کنید، تعطیلات رسمی سازمان را برای محاسبهٔ دقیق تأخیر روزکاری تنظیم کنید و نقش‌هایی با دسترسی دقیق بسازید.</p>
       </article>
     </div>
   </div>
@@ -270,21 +273,21 @@
     <div class="wrap loop-in">
       <div class="loop-head">
         <div>
-          <span class="tag tag-light">چگونه کار می‌کند</span>
-          <h2 class="h-lg" style="margin:18px 0 14px">از فایل برنامه تا تصمیم مدیر، در یک حلقهٔ بسته</h2>
-          <p class="lead">زنجیرهٔ ثابت پروژه‌یار: رویداد ← محاسبه ← هشدار ← اعلان. هر گزارش تأییدشده، همان لحظه اعداد پروژه را به‌روز می‌کند.</p>
+          <span class="tag tag-light">چرخهٔ کار در پروژه</span>
+          <h2 class="h-lg" style="margin:18px 0 14px">از روز اول راه‌اندازی تا تصمیم مدیر، در یک حلقهٔ بسته</h2>
+          <p class="lead">ستون فقرات آرکبان رویدادمحور است: هر گزارش تأییدشده یا ردیف هزینهٔ قطعی، همان لحظه محاسبات، نمودارها و هشدارهای پروژه را به‌روز می‌کند.</p>
         </div>
         <div class="loop-counter" aria-hidden="true"><b data-loop-n>۰۱</b><span>/۰۷</span></div>
       </div>
       <div class="loop-track">
         <div class="loop-rail" aria-hidden="true"><span></span></div>
-        <div class="step" data-step><div class="step-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 3h9l3 3v15H6z"/><path d="M9 12h6M9 16h4"/></svg></div><h4>ورود از MSP</h4><p>فایل XML یا MPP بدون تایپ دوباره وارد می‌شود.</p></div>
-        <div class="step" data-step><div class="step-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 4h6v4H4zM14 4h6v4h-6zM14 16h6v4h-6zM7 8v10h7"/></svg></div><h4>ساختار و بودجه</h4><p>وزن‌دهی WBS و اتصال به CBS؛ فعال‌سازی = ثبت برنامهٔ مبنا.</p></div>
-        <div class="step" data-step><div class="step-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 3-5.5 6-5.5s6 2 6 5.5M17 11l2 2 3-4"/></svg></div><h4>تخصیص به سرپرست</h4><p>هر فعالیت سرپرست خودش را دارد و فقط در اپ او دیده می‌شود.</p></div>
-        <div class="step" data-step><div class="step-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10 18h4"/></svg></div><h4>گزارش کارگاه</h4><p>آفلاین، با عکس و GPS؛ کنترل کیفیت خودکار پرچم می‌زند.</p></div>
-        <div class="step" data-step><div class="step-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 12l4 4 8-9M10 15l1 1 11-12"/></svg></div><h4>تأیید</h4><p>یک یا دو مرحله، در سطح هر آیتم؛ آیتم تأییدشده تغییرناپذیر است.</p></div>
-        <div class="step" data-step><div class="step-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 20h18M4 17c4 0 5-10 9-10s4 6 7 6"/></svg></div><h4>محاسبه و هشدار</h4><p>پیشرفت، EVM و انحراف بازمحاسبه و قواعد هشدار ارزیابی می‌شوند.</p></div>
-        <div class="step" data-step><div class="step-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2"/><path d="M20 4v5h-5M4 20v-5h5"/></svg></div><h4>بازگشت به MSP</h4><p>درصد تأییدشدهٔ هر فعالیت به فایل برنامه برمی‌گردد.</p></div>
+        <div class="step" data-step><div class="step-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 3h9l3 3v15H6z"/><path d="M9 12h6M9 16h4"/></svg></div><h4>ساختار و مبنا</h4><p>ورود WBS از MSP یا قالب سازمانی، با امکان بازگردانی تا ۳۰ دقیقه.</p></div>
+        <div class="step" data-step><div class="step-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 4h6v4H4zM14 4h6v4h-6zM14 16h6v4h-6zM7 8v10h7"/></svg></div><h4>بودجه و تطبیق</h4><p>ورود اکسل CBS، وزن‌دهی و اتصال خودکار به WBS؛ فعال‌سازی = ثبت مبنا.</p></div>
+        <div class="step" data-step><div class="step-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 3-5.5 6-5.5s6 2 6 5.5M17 11l2 2 3-4"/></svg></div><h4>تیم، حوزه‌ها و QR</h4><p>تخصیص سرپرست و ناظر هر شاخه؛ فعال‌سازی سریع اپ با پیامک یا اسکن QR.</p></div>
+        <div class="step" data-step><div class="step-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10 18h4"/></svg></div><h4>گزارش در کارگاه</h4><p>دسته‌بندی فعالیت‌ها بر اساس بلوک یا نوع کار؛ ثبت آفلاین پیشرفت، عکس و مشکل.</p></div>
+        <div class="step" data-step><div class="step-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 12l4 4 8-9M10 15l1 1 11-12"/></svg></div><h4>پالایش و تأیید</h4><p>پرچم کنترل کیفیت، تأیید خودکار موارد کوچک یا گردش دومرحله‌ای روی هر آیتم.</p></div>
+        <div class="step" data-step><div class="step-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 20h18M4 17c4 0 5-10 9-10s4 6 7 6"/></svg></div><h4>هزینه و تحلیل زنده</h4><p>ثبت هزینه تا تاریخ Cutoff، محاسبهٔ EVM، نمودارها و هشدارهای اقدام‌محور.</p></div>
+        <div class="step" data-step><div class="step-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2"/><path d="M20 4v5h-5M4 20v-5h5"/></svg></div><h4>گزارش و بازگشت</h4><p>ارسال زمان‌بندی‌شدهٔ PDF/Excel و خروجی درصد تأییدشده به MS Project.</p></div>
       </div>
     </div>
   </div>
@@ -294,8 +297,8 @@
 <section class="night" data-night id="command">
   <div class="wrap sec cmd">
     <span class="tag rv">داشبورد پروژه</span>
-    <h2 class="h-lg scrub" data-scrub>به مرکز فرمان پروژه خوش آمدید</h2>
-    <p class="lead rv" style="--d:.1s">پیشرفت، هزینه، ریسک و تأییدها را یک‌جا ببینید و با یک کلیک تا منبع هر عدد پایین بروید. وقتی همه یک تصویر را می‌بینند، به‌جای واکنش، کنترل می‌کنید.</p>
+    <h2 class="h-lg scrub" data-scrub>مرکز فرمان شفاف، با ردیابی منبع هر عدد</h2>
+    <p class="lead rv" style="--d:.1s">پیشرفت، شاخص‌های هزینه، هشدارها و صف تأیید را یک‌جا ببینید؛ با دکمهٔ «از کجا آمد؟» فرمول و منبع هر عدد را بررسی کنید و با جستجوی سراسری در چند ثانیه به هر فعالیت یا گزارش برسید.</p>
     <div class="cmd-stage" id="cmdStage">
       <div class="laptop rv-scale">
         <div class="lid">
@@ -303,7 +306,7 @@
             <!-- نسخهٔ دوم داشبورد با JS از روی نسخهٔ بالا ساخته می‌شود -->
             <div class="tour-card" id="tourCard" role="dialog" aria-live="polite" aria-label="تور داشبورد">
               <h4 id="tourTitle">این داشبورد پروژهٔ شماست</h4>
-              <p id="tourText">در چند قدم ببینید اعداد از کجا می‌آیند. اعداد، مثال مرجع پروژه‌یارند.</p>
+              <p id="tourText">در پنج قدم ببینید اعداد چطور ساخته می‌شوند و هر هشدار به چه اقدامی وصل است.</p>
               <div class="tour-foot" id="tourFoot">
                 <button class="tbtn pri" id="tourStart">شروع تور</button>
               </div>
@@ -317,35 +320,35 @@
 
   <div class="wrap sec tabs-sec" id="modules">
     <div style="text-align:center;margin-bottom:40px">
-      <span class="tag rv">امکانات در جزئیات</span>
-      <h2 class="h-lg rv" style="margin-top:18px;--d:.08s">ساخته‌شده برای روش کار پیمانکار</h2>
+      <span class="tag rv">ماژول‌های پنل در جزئیات</span>
+      <h2 class="h-lg rv" style="margin-top:18px;--d:.08s">هر ماژول برای یک نیاز واقعی پروژه</h2>
     </div>
-    <div class="tabs-nav" role="tablist" aria-label="امکانات" id="tabsNav">
+    <div class="tabs-nav" role="tablist" aria-label="ماژول‌های پنل" id="tabsNav">
       <button class="tab-btn" role="tab" aria-selected="true" aria-controls="p1" id="t1">ساختار و بودجه<span class="prog"></span></button>
-      <button class="tab-btn" role="tab" aria-selected="false" aria-controls="p2" id="t2" tabindex="-1">گزارش کارگاه<span class="prog"></span></button>
-      <button class="tab-btn" role="tab" aria-selected="false" aria-controls="p3" id="t3" tabindex="-1">گردش تأیید<span class="prog"></span></button>
-      <button class="tab-btn" role="tab" aria-selected="false" aria-controls="p4" id="t4" tabindex="-1">ارزش کسب‌شده<span class="prog"></span></button>
-      <button class="tab-btn" role="tab" aria-selected="false" aria-controls="p5" id="t5" tabindex="-1">هشدار و ریسک<span class="prog"></span></button>
-      <button class="tab-btn" role="tab" aria-selected="false" aria-controls="p6" id="t6" tabindex="-1">گزارش مدیریتی<span class="prog"></span></button>
+      <button class="tab-btn" role="tab" aria-selected="false" aria-controls="p2" id="t2" tabindex="-1">اپ کارگاه و QR<span class="prog"></span></button>
+      <button class="tab-btn" role="tab" aria-selected="false" aria-controls="p3" id="t3" tabindex="-1">نظارت و تأیید<span class="prog"></span></button>
+      <button class="tab-btn" role="tab" aria-selected="false" aria-controls="p4" id="t4" tabindex="-1">دفتر هزینه و EVM<span class="prog"></span></button>
+      <button class="tab-btn" role="tab" aria-selected="false" aria-controls="p5" id="t5" tabindex="-1">نمودارها و ریسک<span class="prog"></span></button>
+      <button class="tab-btn" role="tab" aria-selected="false" aria-controls="p6" id="t6" tabindex="-1">گزارش و پرتفوی<span class="prog"></span></button>
       <button class="tab-btn" role="tab" aria-selected="false" aria-controls="p7" id="t7" tabindex="-1">همگام‌سازی MSP<span class="prog"></span></button>
     </div>
 
     <div class="panels rv-scale" id="panels">
       <div class="panel enter" role="tabpanel" id="p1" aria-labelledby="t1">
         <div class="panel-copy">
-          <h3>WBS وزن‌دار، متصل به بودجه</h3>
-          <p>ساختار شکست کار را از MS Project، قالب سازمانی یا دستی بسازید و هر فعالیت را به اقلام هزینه وصل کنید تا پیشرفت فیزیکی و ریالی کنار هم دیده شوند.</p>
+          <h3>WBS، ورود اکسل CBS و تطبیق هوشمند</h3>
+          <p>ساختار کار را از MS Project، قالب سازمانی یا دستی بسازید و ساختار بودجه (CBS) را مستقیم از Excel وارد کنید؛ موتور تطبیق خودکار فعالیت‌ها را به اقلام بودجه پیوند می‌دهد.</p>
           <ul class="ticks">
-            <li>ورود از MSP با تطبیق UID</li>
-            <li>قالب سازمانی برای پروژه‌های تکراری</li>
-            <li>وزن دستی یا ساخته‌شده از بودجه و مدت</li>
-            <li>اتصال هر فعالیت به یک یا چند قلم CBS</li>
-            <li>برنامهٔ مبنا و بازنگری‌های شماره‌دار</li>
-            <li>چهار روش اندازه‌گیری پیشرفت</li>
+            <li>ویزارد ۳ مرحله‌ای ورود Excel برای CBS</li>
+            <li>تطبیق خودکار WBS به CBS با امتیاز شباهت</li>
+            <li>وزن‌دهی دستی یا خودکار از بودجه و مدت</li>
+            <li>چهار روش پیشرفت: مقداری، درصدی، گام وزنی، زمانی</li>
+            <li>ثبت برنامهٔ مبنا و بازنگری‌های شماره‌دار</li>
+            <li>چک‌لیست آمادگی فعال‌سازی پیش از شروع اجرا</li>
           </ul>
         </div>
         <div class="mock">
-          <div class="mock-h"><strong>ساختار شکست کار</strong></div>
+          <div class="mock-h"><strong>ساختار شکست کار</strong><small>تطبیق خودکار متصل به CBS</small></div>
           <table class="tree">
             <tr><td><code>1</code></td><td>مجتمع مسکونی نمونه</td><td class="n">۱۰۰</td></tr>
             <tr class="lv1"><td><code>1.1</code></td><td>عملیات خاکی</td><td class="n">۸</td></tr>
@@ -355,42 +358,43 @@
             <tr class="lv1"><td><code>1.3</code></td><td>تأسیسات</td><td class="n">۲۲</td></tr>
           </table>
           <div class="link-card">
-            <span>اتصال به CBS:</span><b>۱۴۵ تن</b><span class="eq">×</span><b>۹۵ میلیون ریال</b><span class="eq">=</span><b>۱۳٫۷۷۵ میلیارد ریال</b>
+            <span>اتصال خودکار CBS:</span><b>۱۴۵ تن</b><span class="eq">×</span><b>۹۵ میلیون ریال</b><span class="eq">=</span><b>۱۳٫۷۷۵ میلیارد ریال</b>
           </div>
         </div>
       </div>
 
       <div class="panel" role="tabpanel" id="p2" aria-labelledby="t2" hidden>
         <div class="panel-copy">
-          <h3>گزارش روزانه، حتی بدون اینترنت</h3>
-          <p>سرپرست کارگاه فقط فعالیت‌های خودش را می‌بیند و گزارش را در چند دقیقه ثبت می‌کند. گزارش روی گوشی رمزنگاری‌شده می‌ماند تا اینترنت برسد.</p>
+          <h3>اپ کارگاه با فعال‌سازی QR و دسته‌بندی هوشمند</h3>
+          <p>سرپرست با پیامک دعوت یا اسکن QR در چند ثانیه وارد اپ اندروید می‌شود، فعالیت‌هایش را منظم بر اساس بلوک یا نوع کار می‌بیند و بدون اینترنت گزارش و مشکل کارگاه ثبت می‌کند.</p>
           <ul class="ticks">
-            <li>مقداری، درصدی یا گام‌های وزنی</li>
-            <li>عکس، GPS، هوا و نفرات</li>
-            <li>صف ارسال و همگام‌سازی خودکار</li>
-            <li>دادهٔ رمزنگاری‌شده روی دستگاه</li>
-            <li>ثبت مشکل کارگاه و ارسال به دفتر ریسک</li>
-            <li>پیش‌نمایش لحظه‌ای؛ سرور داور نهایی</li>
+            <li>دعوت پیامکی و اتصال سریع با اسکن QR</li>
+            <li>گروه‌بندی بر اساس بخش (WBS) یا نوع کار</li>
+            <li>جستجوی فوری آفلاین و فیلتر عقب‌مانده‌ها</li>
+            <li>ثبت پیشرفت با دوربین زنده، GPS، هوا و نفرات</li>
+            <li>ثبت مشکل کارگاه با ارسال مستقیم به دفتر ریسک</li>
+            <li>ذخیرهٔ رمزنگاری‌شده و همگام‌سازی خودکار</li>
           </ul>
+          <div style="margin-top:22px"><a class="btn btn-primary btn-sm" href="/app">مشاهده و دانلود اپ کارگاه <span class="arrow" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg></span></a></div>
         </div>
         <div class="mock bare"><div data-phone-slot></div></div>
       </div>
 
       <div class="panel" role="tabpanel" id="p3" aria-labelledby="t3" hidden>
         <div class="panel-copy">
-          <h3>تأیید در سطح هر آیتم، با کنترل کیفیت خودکار</h3>
-          <p>ناظر فقط آنچه نیاز به نگاه دارد را می‌بیند. موارد کوچک و مستند خودکار تأیید می‌شوند و موارد بحرانی به مرحلهٔ دوم می‌روند.</p>
+          <h3>حوزه‌های نظارت روی WBS و رصد گلوگاه تأیید</h3>
+          <p>برای هر شاخه از پروژه (سازه، تأسیسات، نازک‌کاری یا هر بلوک) ناظر اختصاصی تعریف کنید تا هر گزارش دقیقاً به ناظر همان حوزه برسد و هیچ فعالیتی بدون ناظر نماند.</p>
           <ul class="ticks">
-            <li>تأیید خودکار: تغییر زیر ۲ واحد، ۲ عکس، GPS معتبر</li>
-            <li>مرحلهٔ دوم با مدیر پروژه</li>
-            <li>مهلت ۲۴ ساعته و یادآوری</li>
-            <li>تأییدکنندهٔ جایگزین</li>
-            <li>اصلاح = رکورد جدید، نه بازنویسی</li>
-            <li>دلیل برگشت برای سرپرست</li>
+            <li>چیدمان ناظر روی شاخه‌های درخت WBS</li>
+            <li>کنترل زندهٔ پوشش ۱۰۰٪ برگ‌های پروژه</li>
+            <li>پرچم‌گذاری عکس، GPS، جهش غیرعادی و تأخیر</li>
+            <li>تأیید خودکار موارد کوچک و مستند (زیر ۲ واحد)</li>
+            <li>رصد سرعت تأییدکنندگان و ناظر جایگزین</li>
+            <li>آیتم تأییدشده تغییرناپذیر؛ اصلاح = رکورد جدید</li>
           </ul>
         </div>
         <div class="mock">
-          <div class="mock-h"><strong>صف تأیید</strong></div>
+          <div class="mock-h"><strong>صف تأیید · حوزهٔ سازه</strong><small>پوشش نظارت ۱۰۰٪</small></div>
           <div class="q-row"><span class="q-av">رک</span><strong>آرماتوربندی سقف طبقهٔ سوم</strong><span class="act"><span>برگشت</span><span class="ok">تأیید</span></span><span class="q-meta">۶۰٪ ← ۷۲٪ · <span class="flag ok">۳ عکس</span><span class="flag ok">GPS</span></span></div>
           <div class="q-row"><span class="q-av">سم</span><strong>لوله‌کشی آب طبقهٔ دوم</strong><span class="act"><span>برگشت</span><span class="ok">تأیید</span></span><span class="q-meta">۲۰٪ ← ۴۵٪ · <span class="flag e">جهش غیرعادی</span><span class="flag w">مرحلهٔ دوم</span></span></div>
           <div class="q-row"><span class="q-av">عر</span><strong>نصب داربست نما</strong><span class="act"><span>برگشت</span><span class="ok">تأیید</span></span><span class="q-meta">۳۰٪ ← ۳۵٪ · <span class="flag w">عکس ناکافی</span><span class="flag e">خارج از محدوده</span></span></div>
@@ -399,19 +403,19 @@
 
       <div class="panel" role="tabpanel" id="p4" aria-labelledby="t4" hidden>
         <div class="panel-copy">
-          <h3>شاخص‌های استاندارد، هر روز و قابل ردیابی</h3>
-          <p>اعداد فقط از گزارش‌های تأییدشده و دفتر هزینه ساخته می‌شوند. شاخص‌های هزینه با تاریخ کامل‌بودن هزینه‌ها کنارشان نمایش داده می‌شوند.</p>
+          <h3>دفتر هزینهٔ واقعی و ارزش کسب‌شدهٔ قابل ردیابی</h3>
+          <p>هزینه‌های تحقق‌یافته را روی برگ‌های CBS ثبت یا از Excel وارد و قطعی کنید. با تعیین تاریخ کامل‌بودن هزینه‌ها، CPI و پیش‌بینی EAC همیشه روی بازهٔ مالی مطمئن محاسبه می‌شوند.</p>
           <ul class="ticks">
-            <li>PV، EV، AC، CV، SV</li>
-            <li>CPI، SPI، EAC، VAC و TCPI</li>
-            <li>منحنی S با مبنا، بازنگری و پیش‌بینی</li>
-            <li>پیشرفت فیزیکی و ریالی کنار هم</li>
-            <li>«از کجا آمد؟» برای هر عدد</li>
-            <li>گرد کردن فقط در نمایش</li>
+            <li>ثبت دستی و ورود گروهی ردیف‌های هزینه از Excel</li>
+            <li>قطعی‌سازی تغییرناپذیر و اصلاح با ردیف معکوس</li>
+            <li>تاریخ کامل‌بودن هزینه‌ها (Cutoff Date)</li>
+            <li>محاسبهٔ روزانهٔ PV، EV، AC، CPI، SPI، EAC و TCPI</li>
+            <li>پیشرفت فیزیکی و ریالی در کنار هم</li>
+            <li>دکمهٔ «این عدد از کجا آمد؟» روی هر شاخص</li>
           </ul>
         </div>
         <div class="mock">
-          <div class="mock-h"><strong>شاخص‌های ارزش کسب‌شده</strong></div>
+          <div class="mock-h"><strong>شاخص‌های ارزش کسب‌شده</strong><small>هزینه‌ها کامل تا ۲۹ آبان</small></div>
           <div class="tiles">
             <div class="tile p"><small>BAC</small><b>۱٬۰۰۰</b><span>بودجه در اتمام</span></div>
             <div class="tile"><small>PV</small><b>۵۵۰</b><span>ارزش برنامه‌ای</span></div>
@@ -428,20 +432,20 @@
 
       <div class="panel" role="tabpanel" id="p5" aria-labelledby="t5" hidden>
         <div class="panel-copy">
-          <h3>هشداری که می‌گوید چه باید کرد</h3>
-          <p>قواعد هشدار پیشرفت، هزینه، ساختار، کارگاه، تأیید و ریسک را می‌پایند و هر هشدار یک جملهٔ راهنما و یک لینک اقدام دارد.</p>
+          <h3>چهار بستهٔ نمودار تحلیلی، ریسک و موتور هشدار</h3>
+          <p>به‌جای جستجو در جدول‌های شلوغ، گلوگاه‌های زمان، هزینه، عملکرد تیم و ریسک را روی نمودارهای تخصصی ببینید و هر هشدار را با یک کلیک تا اقدام اصلاحی دنبال کنید.</p>
           <ul class="ticks">
-            <li>آستانه‌های قابل تنظیم در هر پروژه</li>
-            <li>اعلان فوری برای موارد بحرانی</li>
-            <li>امتیاز ریسک = احتمال × اثر</li>
-            <li>اقدام اصلاحی با مالک و موعد</li>
-            <li>مشکل کارگاه با برچسب «از کارگاه»</li>
-            <li>ذخیرهٔ احتیاطی بیرون از BAC</li>
+            <li>منحنی S چهارخطی، گانت فشرده و تأخیر روزکاری</li>
+            <li>نرخ مصرف بودجه (Burn Rate) و تفکیک نوع هزینه</li>
+            <li>نقشهٔ حرارتی گزارش‌دهی سرپرستان و سرعت تأیید</li>
+            <li>نقشهٔ درختی انحراف (Treemap) و ۱۰ آیتم پرتأخیر</li>
+            <li>ماتریس ۵×۵ ریسک، اقدام اصلاحی و ذخیرهٔ احتیاطی</li>
+            <li>خروجی CSV همهٔ نمودارها و آستانه‌های قابل تنظیم</li>
           </ul>
         </div>
         <div class="mock">
           <div class="alert-big">
-            <code>AL-X-01 · هشدار</code>
+            <code>AL-X-01 · هشدار اقدام‌محور</code>
             <p>«1.3.1.2 لوله‌کشی آب» ۱۶٪ عقب است ولی ریسک یا اقدام اصلاحی ثبت نشده. ریسک ثبت کنید.</p>
             <a>ثبت ریسک برای این فعالیت ←</a>
           </div>
@@ -463,15 +467,15 @@
 
       <div class="panel" role="tabpanel" id="p6" aria-labelledby="t6" hidden>
         <div class="panel-copy">
-          <h3>گزارش هفتگی و ماهانه، بدون اکسل</h3>
-          <p>گزارش مدیرعامل و گزارش کارفرما از اعداد ذخیره‌شدهٔ سیستم ساخته می‌شوند، طبق زمان‌بندی ارسال می‌شوند و گزارش دورهٔ بسته دیگر تغییر نمی‌کند.</p>
+          <h3>گزارش مدیریتی، پرتفوی سازمان و کتابخانهٔ قالب‌ها</h3>
+          <p>گزارش مدیرعامل و کارفرما خودکار از اعداد رسمی ساخته و زمان‌بندی می‌شود؛ در سطح سازمان هم همهٔ پروژه‌ها، قالب‌های آماده و تقویم کاری یکپارچه مدیریت می‌شوند.</p>
           <ul class="ticks">
-            <li>خروجی PDF راست‌به‌چپ و Excel</li>
-            <li>زمان‌بندی و فهرست گیرندگان</li>
-            <li>خلاصه، پیشرفت، هزینه، ریسک</li>
-            <li>عکس‌های تأییدشدهٔ دوره</li>
-            <li>بدون مبالغ برای ناظر کارفرما</li>
-            <li>تاریخ شمسی و ارقام فارسی</li>
+            <li>خروجی PDF راست‌به‌چپ و Excel با عکس‌های تأییدشده</li>
+            <li>ارسال زمان‌بندی‌شده و قفل شدن گزارش دوره‌های بسته</li>
+            <li>نسخهٔ ویژهٔ ناظر کارفرما بدون نمایش مبالغ داخلی</li>
+            <li>داشبورد پرتفوی و مقایسهٔ هم‌زمان همهٔ پروژه‌ها</li>
+            <li>ساخت پروژهٔ جدید از قالب‌های سازمانی WBS و CBS</li>
+            <li>تقویم تعطیلات رسمی سازمان و جستجوی سریع سراسری</li>
           </ul>
         </div>
         <div class="mock">
@@ -485,19 +489,19 @@
 
       <div class="panel" role="tabpanel" id="p7" aria-labelledby="t7" hidden>
         <div class="panel-copy">
-          <h3>رفت‌وبرگشت با MS Project</h3>
-          <p>برنامه‌ریز در ابزار خودش می‌ماند. تغییرهای فایل تازه با نسخهٔ جاری مقایسه می‌شوند و پیش از اعمال دیده می‌شوند؛ پیشرفت تأییدشده هم به MSP برمی‌گردد.</p>
+          <h3>همگام‌سازی امن رفت‌وبرگشتی با MS Project</h3>
+          <p>برنامه‌ریز در محیط همیشگی خودش کار می‌کند. ورود و به‌روزرسانی فایل برنامه با پیش‌نمایش دقیق تغییرات (Diff) و امکان بازگردانی انجام می‌شود و پیشرفت تأییدشده به MSP برمی‌گردد.</p>
           <ul class="ticks">
-            <li>ورود XML و MPP</li>
-            <li>تطبیق با UID پایدار</li>
-            <li>مقایسهٔ تغییرات پیش از اعمال</li>
-            <li>بازنگری خودکار برنامه</li>
-            <li>خروجی پیشرفت در XML</li>
-            <li>مسیر بحرانی در MSP می‌ماند</li>
+            <li>ویزارد ورود XML و MPP با اعتبارسنجی پیش از ساخت</li>
+            <li>بازگردانی (Rollback) ورود اولیه تا ۳۰ دقیقه</li>
+            <li>تطبیق پایدار فعالیت‌ها با UID بدون گم شدن سوابق</li>
+            <li>پیش‌نمایش تغییرات تاریخ، مدت و فعالیت جدید (Diff)</li>
+            <li>ثبت هر به‌روزرسانی به‌عنوان بازنگری شماره‌دار</li>
+            <li>خروجی XML پیشرفت تأییدشده برای به‌روزرسانی MSP</li>
           </ul>
         </div>
         <div class="mock">
-          <div class="sync-bar"><span class="sync-node">MS Project</span><span class="sync-line"></span><span class="sync-node">پروژه‌یار</span></div>
+          <div class="sync-bar"><span class="sync-node">MS Project</span><span class="sync-line"></span><span class="sync-node">آرکبان</span></div>
           <div class="diff">
             <div class="diff-row"><span class="k add">جدید</span><span>عایق‌کاری بام بلوک C</span><code>UID 418</code></div>
             <div class="diff-row"><span class="k mod">تاریخ</span><span>بتن‌ریزی سقف طبقهٔ چهارم: ۱۲ ← ۱۹ آذر</span><code>UID 233</code></div>
@@ -515,58 +519,58 @@
   <div class="wrap">
     <div class="roles-head">
       <div>
-        <span class="tag tag-light rv">برای چه کسی</span>
-        <h2 class="h-lg rv" style="margin-top:18px;--d:.08s">برای هر نقشی که پروژه را جلو می‌برد</h2>
+        <span class="tag tag-light rv">تجربهٔ هر نقش در پنل</span>
+        <h2 class="h-lg rv" style="margin-top:18px;--d:.08s">هر عضو تیم فقط ابزار کار خودش را می‌بیند</h2>
       </div>
-      <p class="lead rv" style="--d:.16s">نقش هر کاربر در هر پروژه جداگانه تعیین می‌شود و هر کس فقط داده و مبلغی را می‌بیند که باید ببیند.</p>
+      <p class="lead rv" style="--d:.16s">نقش‌ها در هر پروژه جداگانه تنظیم می‌شوند و علاوه بر ۶ نقش آماده، مدیر سازمان می‌تواند نقش‌های سفارشی با ماتریس دسترسی دقیق بسازد.</p>
     </div>
     <div class="stack" data-stack>
       <article class="role" style="--i:0">
-        <div><span class="role-n">01</span><h3>مدیر پروژه</h3><p class="who">مسئول نهایی زمان، هزینه و کیفیت</p><p>هر صبح می‌داند پروژه کجاست، کدام فعالیت‌ها بیشترین عقب‌ماندگی را دارند و کدام هشدار امروز اقدام لازم دارد.</p></div>
+        <div><span class="role-n">01</span><h3>مدیرعامل و مدیر پروژه</h3><p class="who">تصمیم‌گیری سریع روی دادهٔ رسمی</p><p>از داشبورد پرتفویِ همهٔ پروژه‌ها تا نقشهٔ درختی انحراف و ریسک‌های باز؛ هر صبح در ۳۰ ثانیه می‌بیند کدام پروژه یا گلوگاه نیاز به اقدام دارد.</p></div>
         <ul>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5 9-10"/></svg>تأیید مرحلهٔ دوم و تأییدکنندهٔ جایگزین</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5 9-10"/></svg>هشدارهای بحرانی و اعلان فوری</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5 9-10"/></svg>گزارش هفتگی آماده برای مدیرعامل</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5 9-10"/></svg>داشبورد چندپروژه‌ای و مقایسهٔ وضعیت پرتفوی</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5 9-10"/></svg>تأیید مرحلهٔ دوم، رصد تأخیر تأییدکنندگان و بازتخصیص</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5 9-10"/></svg>گزارش هفتگی PDF/Excel زمان‌بندی‌شده بدون اکسل‌سازی</li>
         </ul>
       </article>
       <article class="role" style="--i:1">
-        <div><span class="role-n">02</span><h3>برنامه‌ریز و کنترل پروژه</h3><p class="who">نگه‌دارندهٔ فایل MS Project</p><p>به‌جای جمع‌کردن پیشرفت از پیام‌رسان، پیشرفت تأییدشده را مستقیم به فایل برنامه برمی‌گرداند.</p></div>
+        <div><span class="role-n">02</span><h3>برنامه‌ریز و کنترل پروژه</h3><p class="who">معمار ساختار WBS، CBS و بازنگری‌ها</p><p>به‌جای کپی‌کردن پیشرفت از پیام‌رسان‌ها، ساختار و بودجه را از MSP و Excel می‌آورد، خودکار تطبیق می‌دهد و درصد تأییدشده را برمی‌گرداند.</p></div>
         <ul>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5 9-10"/></svg>ورود و همگام‌سازی MSP</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5 9-10"/></svg>ویرایش WBS، CBS، وزن‌ها و اتصال‌ها</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5 9-10"/></svg>بازنگری‌های شماره‌دار برنامه</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5 9-10"/></svg>ورود Excel بودجه (CBS) و تطبیق خودکار با WBS</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5 9-10"/></svg>ذخیرهٔ ساختار پروژه‌های موفق در کتابخانهٔ قالب‌های سازمانی</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5 9-10"/></svg>مقایسهٔ تغییرات (Diff) و بازنگری‌های شماره‌دار با خروجی MSP</li>
         </ul>
       </article>
       <article class="role" style="--i:2">
-        <div><span class="role-n">03</span><h3>سرپرست کارگاه</h3><p class="who">اپ اندروید، بدون پنل وب</p><p>فقط فعالیت‌های خودش را می‌بیند و گزارش روزانه را در کارگاه، با یا بدون اینترنت، ثبت می‌کند.</p></div>
+        <div><span class="role-n">03</span><h3>سرپرست کارگاه</h3><p class="who">اپ اندروید ساده، آفلاین و بدون شلوغی</p><p>با پیامک یا اسکن QR فعال می‌شود، فعالیت‌هایش را منظم بر اساس بلوک یا نوع کار می‌بیند و گزارش روزانه را در چند دقیقه ثبت می‌کند.</p></div>
         <ul>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5 9-10"/></svg>ثبت پیشرفت با عکس و موقعیت</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5 9-10"/></svg>گزارش مشکل کارگاه</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5 9-10"/></svg>دیدن دلیل برگشت و اصلاح</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5 9-10"/></svg>جستجوی فوری آفلاین و فیلتر فعالیت‌های عقب‌مانده</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5 9-10"/></svg>ثبت پیشرفت با دوربین، موقعیت GPS، هوا و تعداد نفرات</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5 9-10"/></svg>ارسال مشکل کارگاه به دفتر ریسک و پیگیری موارد برگشتی</li>
         </ul>
       </article>
       <article class="role" style="--i:3">
-        <div><span class="role-n">04</span><h3>ناظر داخلی</h3><p class="who">مهندس پیمانکار در هر حوزه</p><p>گزارش‌های حوزهٔ خودش را با پرچم‌های کنترل کیفیت می‌بیند و به‌جای همه، فقط موارد مشکوک را دقیق بررسی می‌کند.</p></div>
+        <div><span class="role-n">04</span><h3>ناظر داخلی</h3><p class="who">مسئول کنترل کیفیت هر حوزهٔ فنی</p><p>روی شاخهٔ WBS تخصصی خودش تعریف می‌شود تا فقط گزارش‌های همان حوزه را همراه با عکس، GPS و پرچم‌های کنترل کیفیت بررسی کند.</p></div>
         <ul>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5 9-10"/></svg>تأیید مرحلهٔ اول</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5 9-10"/></svg>عکس، GPS و سابقهٔ آیتم کنار هم</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5 9-10"/></svg>یادآوری پیش از پایان مهلت</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5 9-10"/></svg>کارتابل اختصاصی بر اساس حوزه‌های نظارت پروژه</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5 9-10"/></svg>مشاهدهٔ سابقهٔ فعالیت، عکس‌ها و جهش‌های مشکوک در یک نما</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5 9-10"/></svg>یادآوری خودکار پیش از پایان مهلت و تعیین ناظر جایگزین</li>
         </ul>
       </article>
       <article class="role" style="--i:4">
-        <div><span class="role-n">05</span><h3>واحد مالی</h3><p class="who">حسابداری پروژه</p><p>هزینهٔ واقعی را در دفتر هزینه ثبت می‌کند و تاریخ کامل‌بودن هزینه‌ها را اعلام می‌کند تا CPI همیشه روی تاریخ درست باشد.</p></div>
+        <div><span class="role-n">05</span><h3>واحد مالی</h3><p class="who">دفتر هزینه‌های واقعی و بودجهٔ CBS</p><p>هزینه‌های واقعی را دستی یا از اکسل روی اقلام CBS وارد و قطعی می‌کند و تاریخ کامل‌بودن هزینه‌ها را ثبت می‌کند تا شاخص‌های مالی دقیق بمانند.</p></div>
         <ul>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5 9-10"/></svg>ردیف هزینهٔ قطعی و اصلاح با رکورد جدید</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5 9-10"/></svg>هزینه به تفکیک نوع و قلم CBS</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5 9-10"/></svg>هشدار مصرف بودجهٔ هر قلم</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5 9-10"/></svg>ورود گروهی هزینه‌ها از Excel و قطعی‌سازی تغییرناپذیر</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5 9-10"/></svg>تحلیل نرخ مصرف (Burn Rate) و ترکیب مصالح، دستمزد و پیمانکار جزء</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5 9-10"/></svg>هشدار نزدیک شدن مصرف هر قلم CBS به سقف بودجه</li>
         </ul>
       </article>
       <article class="role" style="--i:5">
-        <div><span class="role-n">06</span><h3>ناظر کارفرما</h3><p class="who">نمایندهٔ کارفرما یا مشاور</p><p>پیشرفت و گزارش‌ها را مستقیم می‌بیند، بی‌آنکه مبالغ و هزینه‌های داخلی پیمانکار برایش نمایش داده شود.</p></div>
+        <div><span class="role-n">06</span><h3>ناظر کارفرما</h3><p class="who">شفافیت کنترل‌شده برای کارفرما یا مشاور</p><p>پیشرفت واقعی، منحنی S و گزارش‌های تأییدشده را مستقیم می‌بیند، بی‌آنکه هیچ مبلغ یا هزینهٔ داخلی پیمانکار برای او آشکار شود.</p></div>
         <ul>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5 9-10"/></svg>مشاهدهٔ پیشرفت و منحنی S</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5 9-10"/></svg>گزارش ماهانه بدون مبالغ</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5 9-10"/></svg>دسترسی فقط خواندنی</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5 9-10"/></svg>مشاهدهٔ پیشرفت، نمودار گانت و منحنی S بدون اطلاعات مالی</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5 9-10"/></svg>گزارش‌های ماهانه و عکس‌های مستند با حذف کامل مبالغ در سرور</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5 9-10"/></svg>دسترسی کاملاً خواندنی و قابل کنترل از ماتریس دسترسی</li>
         </ul>
       </article>
     </div>
@@ -577,19 +581,19 @@
 <section class="sec-tight">
   <div class="wrap">
     <div style="max-width:760px">
-      <span class="tag tag-light rv">جایگاه پروژه‌یار</span>
-      <h2 class="h-lg scrub scrub-light" data-scrub style="margin-top:18px">کنار MS Project، نه به‌جای آن.</h2>
-      <p class="lead rv" style="color:var(--gray-600);margin-top:16px">پروژه‌یار کاری را که ابزارهای فعلی شما خوب انجام می‌دهند دوباره نمی‌سازد؛ حلقهٔ گم‌شدهٔ بین کارگاه، برنامه و هزینه را می‌بندد.</p>
+      <span class="tag tag-light rv">مرز روشن محصول</span>
+      <h2 class="h-lg scrub scrub-light" data-scrub style="margin-top:18px">کنار ابزارهای فعلی شما، نه به‌جای آن‌ها.</h2>
+      <p class="lead rv" style="color:var(--gray-600);margin-top:16px">آرکبان کاری را که نرم‌افزار زمان‌بندی یا حسابداری شما خوب انجام می‌دهد دوباره نمی‌سازد؛ حلقهٔ گم‌شدهٔ بین کارگاه، برنامه، بودجه و تصمیم مدیریتی را می‌بندد.</p>
     </div>
     <div class="pos">
       <div class="pos-col yes rv">
-        <h3><i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg></i>پروژه‌یار انجام می‌دهد</h3>
+        <h3><i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg></i>آرکبان انجام می‌دهد</h3>
         <ul>
-          <li>گزارش روزانهٔ کارگاه و تأیید<span>اپ و پنل وب</span></li>
-          <li>پیشرفت فیزیکی و ریالی<span>از آیتم‌های تأییدشده</span></li>
-          <li>ارزش کسب‌شده و پیش‌بینی<span>هر روز</span></li>
-          <li>دفتر هزینهٔ واقعی<span>متصل به CBS</span></li>
-          <li>هشدار، ریسک و گزارش مدیریتی<span>با راهنمای اقدام</span></li>
+          <li>پرتفوی چندپروژه‌ای و ۴ بسته نمودار تحلیلی<span>با خروجی CSV</span></li>
+          <li>ورود Excel بودجه و تطبیق خودکار WBS↔CBS<span>بدون اتصال دستی</span></li>
+          <li>اپ کارگاه آفلاین با فعال‌سازی QR و حوزه‌های نظارت<span>اندروید و وب</span></li>
+          <li>دفتر هزینهٔ واقعی با تاریخ کامل‌بودن و EVM<span>قابل ردیابی</span></li>
+          <li>موتور هشدار، دفتر ریسک و گزارش مدیریتی<span>PDF و Excel</span></li>
         </ul>
       </div>
       <div class="pos-col no rv" style="--d:.12s">
@@ -598,7 +602,7 @@
           <li>زمان‌بندی، وابستگی‌ها و مسیر بحرانی<span>MS Project</span></li>
           <li>حسابداری و دفاتر قانونی<span>نرم‌افزار حسابداری</span></li>
           <li>صورت‌وضعیت به کارفرما و متره<span>خارج از نسخهٔ اول</span></li>
-          <li>مکاتبات و مدیریت اسناد<span>سامانهٔ فعلی شما</span></li>
+          <li>مکاتبات اداری و مدیریت اسناد<span>سامانهٔ فعلی شما</span></li>
         </ul>
       </div>
     </div>
@@ -610,16 +614,16 @@
   <div class="wrap sec">
     <div class="feat-head" style="margin-bottom:0">
       <div>
-        <span class="tag rv">امنیت و اعتماد</span>
-        <h2 class="h-lg rv" style="margin-top:18px;--d:.08s">دادهٔ پروژه، فقط برای کسی که باید ببیند</h2>
+        <span class="tag rv">امنیت و حکمرانی داده</span>
+        <h2 class="h-lg rv" style="margin-top:18px;--d:.08s">دادهٔ هر شرکت، کاملاً ایزوله و قابل ممیزی</h2>
       </div>
-      <p class="lead muted-d rv" style="max-width:460px;--d:.16s">هر درخواست کد دسترسی و دامنهٔ دادهٔ خودش را دارد و دادهٔ هر سازمان در لایهٔ پایگاه داده از بقیه جداست.</p>
+      <p class="lead muted-d rv" style="max-width:460px;--d:.16s">هر درخواست با کد دسترسی و دامنهٔ دادهٔ خودش بررسی می‌شود و جداسازی سازمان‌ها در خود لایهٔ پایگاه داده قفل شده است.</p>
     </div>
     <div class="sec-grid">
-      <div class="sec-card rv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/></svg><h4>جداسازی سازمان‌ها</h4><p>هر پرس‌وجو به سازمان کاربر محدود است و پایگاه داده هم همین را با سیاست سطری اعمال می‌کند.</p></div>
-      <div class="sec-card rv" style="--d:.08s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><h4>دسترسی نقش‌محور</h4><p>نقش در هر پروژه جداست؛ مبالغ برای نقش‌هایی که نباید ببینند حذف می‌شوند.</p></div>
-      <div class="sec-card rv" style="--d:.16s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><h4>رمزنگاری روی گوشی</h4><p>دادهٔ اپ کارگاه روی دستگاه رمزنگاری‌شده نگه داشته می‌شود و پشتیبان‌ها هم رمزنگاری‌شده‌اند.</p></div>
-      <div class="sec-card rv" style="--d:.24s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 8v4l3 2"/><circle cx="12" cy="12" r="9"/></svg><h4>ردپای تغییرات</h4><p>واقعیت‌ها تغییرناپذیرند؛ آیتم تأییدشده و هزینهٔ قطعی بازنویسی نمی‌شوند و هر تغییر ثبت می‌شود.</p></div>
+      <div class="sec-card rv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/></svg><h4>جداسازی سطری (RLS)</h4><p>دادهٔ هر سازمان در لایهٔ PostgreSQL با سیاست امنیتی سطری جداست؛ دسترسی بین‌سازمانی از ریشه ناممکن است.</p></div>
+      <div class="sec-card rv" style="--d:.08s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><h4>ماتریس دسترسی و مبالغ</h4><p>ساخت نقش سفارشی با پیش‌نمایش اثر تغییر پیش از ذخیره؛ مبالغ مالی برای نقش‌های بدون مجوز در سرور حذف می‌شوند.</p></div>
+      <div class="sec-card rv" style="--d:.16s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><h4>رمزنگاری دستگاه و پشتیبان</h4><p>پایگاه دادهٔ آفلاین اپ کارگاه روی گوشی با SQLCipher رمزنگاری می‌شود و پشتیبان‌های سرور نیز رمزنگاری‌شده‌اند.</p></div>
+      <div class="sec-card rv" style="--d:.24s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 8v4l3 2"/><circle cx="12" cy="12" r="9"/></svg><h4>ثبت ممیزی و تغییرناپذیری</h4><p>آیتم تأییدشده و هزینهٔ قطعی هرگز ویرایش یا پاک نمی‌شوند؛ اصلاح با رکورد جدید انجام می‌شود و همهٔ رخدادها ثبت می‌شوند.</p></div>
     </div>
   </div>
 </section>
@@ -629,40 +633,60 @@
   <div class="wrap faq-grid">
     <div>
       <span class="tag tag-light rv">پرسش‌های پرتکرار</span>
-      <h2 class="h-lg rv" style="margin-top:18px;--d:.08s">پیش از دمو بدانید</h2>
-      <p class="lead rv" style="--d:.16s">پرسش دیگری دارید؟ در جلسهٔ دمو با دادهٔ یکی از پروژه‌های خودتان پاسخ می‌دهیم.</p>
+      <h2 class="h-lg rv" style="margin-top:18px;--d:.08s">پیش از شروع بدانید</h2>
+      <p class="lead rv" style="--d:.16s">پاسخ کوتاه به پرسش‌هایی که مدیران پروژه، کارشناسان برنامه‌ریزی و واحد مالی پیش از راه‌اندازی آرکبان می‌پرسند.</p>
     </div>
     <div class="rv" style="--d:.1s">
-      <details class="qa"><summary>آیا پروژه‌یار جایگزین MS Project است؟<i aria-hidden="true">+</i></summary><div class="qa-body"><p>نه. زمان‌بندی، وابستگی‌ها و مسیر بحرانی در MS Project می‌مانند. پروژه‌یار ساختار و تاریخ‌ها را از فایل برنامه می‌خواند، پیشرفت واقعی و هزینه را کنارش می‌گذارد و پیشرفت تأییدشده را به فایل برمی‌گرداند.</p></div></details>
-      <details class="qa"><summary>اگر اینترنت کارگاه قطع باشد چه؟<i aria-hidden="true">+</i></summary><div class="qa-body"><p>اپ کارگاه آفلاین‌محور است. گزارش، عکس و موقعیت روی گوشی رمزنگاری‌شده ذخیره می‌شوند و به‌محض اتصال خودکار ارسال می‌شوند. اگر گزارشی بیش از ۲۴ ساعت در گوشی بماند، مدیر پروژه هشدار می‌گیرد.</p></div></details>
-      <details class="qa"><summary>کدام قالب فایل MS Project پشتیبانی می‌شود؟<i aria-hidden="true">+</i></summary><div class="qa-body"><p>ورود از XML و MPP. خروجی پیشرفت به MS Project در قالب XML است.</p></div></details>
-      <details class="qa"><summary>ناظر کارفرما مبالغ را می‌بیند؟<i aria-hidden="true">+</i></summary><div class="qa-body"><p>نه. ناظر کارفرما پیشرفت و گزارش‌ها را می‌بیند، ولی مبالغ و هزینه‌های داخلی پیمانکار در پاسخ سرور برای او حذف می‌شوند.</p></div></details>
-      <details class="qa"><summary>اپ کارگاه روی چه گوشی‌هایی کار می‌کند؟<i aria-hidden="true">+</i></summary><div class="qa-body"><p>گوشی‌های اندروید ۸ و بالاتر. سایر نقش‌ها از پنل وب استفاده می‌کنند.</p></div></details>
-      <details class="qa"><summary>جای نرم‌افزار حسابداری را می‌گیرد؟<i aria-hidden="true">+</i></summary><div class="qa-body"><p>نه. پروژه‌یار هزینهٔ واقعی را در یک دفتر هزینهٔ متصل به CBS نگه می‌دارد تا شاخص‌های هزینه ساخته شوند؛ دفاتر قانونی در نرم‌افزار حسابداری شما می‌مانند.</p></div></details>
+      <details class="qa"><summary>راه‌اندازی نخستین پروژه در آرکبان چقدر زمان می‌برد؟<i aria-hidden="true">+</i></summary><div class="qa-body"><p>ثبت‌نام سازمان با شمارهٔ موبایل کمتر از دو دقیقه طول می‌کشد. پس از ورود به پنل، فایل MS Project (یا یک قالب آماده) و اکسل بودجهٔ CBS را بارگذاری می‌کنید، تطبیق خودکار آن‌ها را به هم وصل می‌کند و با پیامک یا اسکن QR تیم کارگاه را به پروژه اضافه می‌کنید.</p></div></details>
+      <details class="qa"><summary>چطور مطمئن شویم شاخص هزینه (CPI) با فاکتورهای دیررسید تحریف نمی‌شود؟<i aria-hidden="true">+</i></summary><div class="qa-body"><p>در دفتر هزینه‌های واقعی، واحد مالی یک «تاریخ کامل‌بودن هزینه‌ها (Cutoff Date)» ثبت می‌کند. شاخص‌های CPI، CV و پیش‌بینی EAC دقیقاً تا همان تاریخ مطمئن محاسبه می‌شوند و کنار عدد نیز همان تاریخ نمایش داده می‌شود.</p></div></details>
+      <details class="qa"><summary>اگر اینترنت کارگاه قطع باشد گزارش سرپرست چه می‌شود؟<i aria-hidden="true">+</i></summary><div class="qa-body"><p>اپ اندروید کارگاه کاملاً آفلاین‌محور است. گزارش پیشرفت، عکس‌ها و موقعیت GPS روی گوشی رمزنگاری‌شده ذخیره می‌شوند و به‌محض اتصال اینترنت به‌صورت خودکار همگام می‌شوند. اگر گزارشی بیش از ۲۴ ساعت ارسال نشده بماند، مدیر پروژه هشدار می‌گیرد.</p></div></details>
+      <details class="qa"><summary>کدام فایل‌های MS Project و Excel پشتیبانی می‌شوند؟<i aria-hidden="true">+</i></summary><div class="qa-body"><p>ورود ساختار WBS از فایل‌های XML و MPP (با امکان بازگردانی تا ۳۰ دقیقه) و ورود ساختار بودجهٔ CBS و ردیف‌های هزینهٔ واقعی از فایل Excel انجام می‌شود. خروجی پیشرفت تأییدشده برای MS Project در قالب XML و گزارش‌های مدیریتی در قالب PDF و Excel هستند.</p></div></details>
+      <details class="qa"><summary>آیا ناظر کارفرما یا سایر نقش‌ها می‌توانند مبالغ مالی را ببینند؟<i aria-hidden="true">+</i></summary><div class="qa-body"><p>نه. مشاهدهٔ مبالغ ریالی و هزینه‌ها یک مجوز مستقل دارد و برای نقش‌های بدون این مجوز (مثل ناظر کارفرما یا سرپرست کارگاه)، مبالغ در خود پاسخ سرور حذف می‌شوند. علاوه بر این می‌توانید نقش‌های سفارشی با ماتریس دسترسی دلخواه تعریف کنید.</p></div></details>
+      <details class="qa"><summary>اپ کارگاه روی چه گوشی‌هایی کار می‌کند و نیاز به نصب پیچیده دارد؟<i aria-hidden="true">+</i></summary><div class="qa-body"><p>روی گوشی‌های اندروید ۸ و بالاتر کار می‌کند. پس از دعوت سرپرست از پنل، با پیامک فعال‌سازی یا اسکن یک کد QR در چند ثانیه به پروژه‌های خودش متصل می‌شود؛ سایر نقش‌ها از طریق مرورگر و پنل وب کار می‌کنند.</p></div></details>
     </div>
   </div>
 </section>
 
-<!-- ═════════ پایانی + فرم دمو ═════════ -->
-<section class="night final" data-night id="demo">
+<!-- ═════════ پایانی + شروع سریع ═════════ -->
+<section class="night final" data-night id="start">
   <canvas class="ribbon" data-ribbon="final" aria-hidden="true"></canvas>
   <div class="wrap sec final-in">
     <div>
-      <span class="tag rv">درخواست دمو</span>
-      <h2 class="h-xl scrub" data-scrub style="margin-top:22px">پروژهٔ خودتان را در پروژه‌یار ببینید.</h2>
-      <p class="lead rv" style="--d:.1s">فایل MS Project یکی از پروژه‌هایتان را بیاورید؛ در جلسهٔ دمو ساختار، وزن‌ها و نخستین منحنی S را با هم می‌سازیم.</p>
-    </div>
-    <form class="form rv-scale" id="demoForm" novalidate data-endpoint="">
-      <h3>هماهنگی جلسهٔ دمو</h3>
-      <div class="field"><label for="f-name">نام و نام خانوادگی</label><input id="f-name" name="name" autocomplete="name" required /><span class="err" aria-live="polite"></span></div>
-      <div class="field"><label for="f-co">نام شرکت</label><input id="f-co" name="company" autocomplete="organization" required /><span class="err" aria-live="polite"></span></div>
-      <div class="field"><label for="f-tel">شمارهٔ همراه</label><input id="f-tel" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="۰۹۱۲ ۰۰۰ ۰۰۰۰" required dir="ltr" style="text-align:right" /><span class="err" aria-live="polite"></span></div>
-      <div class="field"><label for="f-size">تعداد پروژه‌های در جریان</label>
-        <select id="f-size" name="projects"><option>۱ تا ۳ پروژه</option><option>۴ تا ۱۰ پروژه</option><option>بیش از ۱۰ پروژه</option></select>
+      <span class="tag rv">شروع کار با آرکبان</span>
+      <h2 class="h-xl scrub" data-scrub style="margin-top:22px">پروژه‌هایتان را امروز در آرکبان ببینید.</h2>
+      <p class="lead rv" style="--d:.1s">حساب سازمان خود را در چند دقیقه بسازید، نخستین فایل MS Project یا اکسل بودجه را وارد کنید و کنترل روزانهٔ پروژه را بدون کاغذ و اکسل‌های پراکنده شروع کنید.</p>
+      <div class="cta-row rv" style="margin-top:32px;--d:.18s">
+        <a class="btn btn-primary" href="https://panel.arcban.ir/register">ثبت‌نام سازمان جدید <span class="arrow" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M17 17 7 7M7 15V7h8"/></svg></span></a>
+        <a class="btn btn-ghost" href="https://panel.arcban.ir/login">ورود به پنل</a>
       </div>
-      <button class="btn btn-primary" type="submit">ثبت درخواست دمو <span class="arrow" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M17 17 7 7M7 15V7h8"/></svg></span></button>
-      <p class="form-note" id="formNote" aria-live="polite"></p>
-    </form>
+    </div>
+    <div class="start-card rv-scale" aria-label="مراحل راه‌اندازی سریع در پنل">
+      <h3>مسیر راه‌اندازی در ۳ گام</h3>
+      <ol class="start-steps">
+        <li class="start-step">
+          <span class="start-n">۰۱</span>
+          <div>
+            <strong>ساخت فضای کاری سازمان</strong>
+            <p>ورود شمارهٔ موبایل، تأیید پیامکی و ثبت نام شرکت؛ فضای ایزولهٔ سازمان شما همان لحظه آماده است.</p>
+          </div>
+        </li>
+        <li class="start-step">
+          <span class="start-n">۰۲</span>
+          <div>
+            <strong>ورود برنامه (WBS) و بودجه (CBS)</strong>
+            <p>بارگذاری فایل MS Project یا انتخاب قالب آماده، ورود اکسل CBS و تطبیق خودکار فعالیت‌ها با بودجه.</p>
+          </div>
+        </li>
+        <li class="start-step">
+          <span class="start-n">۰۳</span>
+          <div>
+            <strong>چیدمان تیم و فعال‌سازی اپ کارگاه</strong>
+            <p>تعریف حوزه‌های نظارت روی شاخه‌های WBS و دعوت سرپرستان با پیامک یا اسکن QR برای شروع گزارش‌دهی.</p>
+          </div>
+        </li>
+      </ol>
+      <p class="start-foot">تقویم شمسی و تعطیلات سازمان · اپ اندروید آفلاین · همگام‌سازی کامل با MS Project</p>
+    </div>
   </div>
 </section>
 
@@ -670,18 +694,38 @@
 
 <!-- ═════════ پانویس ═════════ -->
 <footer class="foot">
-  <div class="wrap">
+  <div class="foot-card">
     <div class="foot-grid">
-      <div>
-        <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 19V9l7-5 7 5v10"/><path d="M9 19v-5h6v5"/></svg></span><span class="brand-t"><strong>پروژه‌یار</strong><small>کنترل پروژهٔ عمرانی</small></span></a>
-        <p class="foot-blurb">پلتفرم کنترل پروژه برای پیمانکاران پروژه‌های ساختمانی، راه و پل و تأسیسات؛ کنار MS Project.</p>
+      <div class="foot-brand">
+        <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true"><img src="./assets/arcban-logo.png" alt="" width="45" height="26" /></span><span class="brand-t"><strong>آرکبان</strong><small>کنترل پروژهٔ عمرانی</small></span></a>
+        <p class="foot-blurb">پلتفرم یکپارچهٔ کنترل پروژه برای پیمانکاران پروژه‌های ساختمانی، راه و پل و تأسیسات؛ کنار MS Project.</p>
+        <div class="foot-tags" aria-label="بسترها">
+          <span>پنل وب</span>
+          <span>اپ اندروید کارگاه</span>
+          <span>تقویم شمسی</span>
+        </div>
       </div>
-      <div><h5>محصول</h5><ul><li><a href="#features">امکانات</a></li><li><a href="#command">داشبورد</a></li><li><a href="#modules">ماژول‌ها</a></li><li><a href="#security">امنیت</a></li></ul></div>
-      <div><h5>برای</h5><ul><li><a href="#roles">مدیر پروژه</a></li><li><a href="#roles">برنامه‌ریز</a></li><li><a href="#roles">سرپرست کارگاه</a></li><li><a href="#roles">واحد مالی</a></li></ul></div>
-      <div><h5>شروع</h5><ul><li><a href="#demo">درخواست دمو</a></li><li><a href="https://panel.arkeva.ir/login">ورود به پنل</a></li><li><a href="#faq">پرسش‌ها</a></li></ul></div>
+      <div class="foot-col"><h5>محصول</h5><ul><li><a href="#features">قابلیت‌های کلیدی</a></li><li><a href="#command">داشبورد</a></li><li><a href="#modules">ماژول‌های پنل</a></li><li><a href="#security">امنیت و RLS</a></li></ul></div>
+      <div class="foot-col"><h5>برای</h5><ul><li><a href="#roles">مدیر پروژه</a></li><li><a href="#roles">برنامه‌ریز</a></li><li><a href="#roles">سرپرست کارگاه</a></li><li><a href="#roles">واحد مالی</a></li></ul></div>
+      <div class="foot-col"><h5>شروع</h5><ul><li><a href="https://panel.arcban.ir/register">ثبت‌نام سازمان</a></li><li><a href="https://panel.arcban.ir/login">ورود به پنل</a></li><li><a href="#start">مسیر راه‌اندازی</a></li><li><a href="#faq">پرسش‌ها</a></li></ul></div>
     </div>
-    <div class="foot-word" aria-hidden="true">پروژه‌یار</div>
-    <div class="foot-bottom"><span>© ۱۴۰۵ پروژه‌یار</span><span>اعداد نمایش‌داده‌شده نمونه‌اند.</span></div>
+    <a class="foot-app" href="/app">
+      <span class="foot-app-ic" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10 18h4M12 7v6M9.5 10.5 12 13l2.5-2.5"/></svg>
+      </span>
+      <span class="foot-app-t">
+        <strong>دانلود اپلیکیشن سرپرستان کارگاه</strong>
+        <small>نسخه‌های اندروید ۱۰ به بالا و اندروید ۸ و ۹ · ثبت آفلاین گزارش روزانه</small>
+      </span>
+      <span class="foot-app-cta">صفحهٔ دانلود <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg></span>
+    </a>
+    <div class="foot-bottom">
+      <span>© ۱۴۰۵ آرکبان — تمامی حقوق محفوظ است.</span>
+      <div class="foot-meta">
+        <span>اعداد پیش‌نمایش داشبورد نمونه‌اند.</span>
+        <a class="foot-top" href="#top">بازگشت به بالا <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></a>
+      </div>
+    </div>
   </div>
 </footer>
 

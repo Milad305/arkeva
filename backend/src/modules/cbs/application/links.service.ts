@@ -6,6 +6,7 @@ import { type CbsNode, type DraftState, leafBacOf, type LinkNode, type PlanNode,
 import { bacByItem, treeOrder, WbsDraftService, weightsInProject } from '../../wbs/index.js';
 import { linkKeyOf } from '../domain/cbs-checks.js';
 import { applyLinkOps, type LinkOp, type LinkOpError } from '../domain/link-ops.js';
+import { formatScaledQuantity, remainingCapacityOf } from '../domain/links-auto-match.js';
 import { cbsItemViews } from './cbs-view.js';
 
 // W15 — اتصال WBS ↔ CBS (cbs.md ۵، ۱۲، ۱۴). اتصال جزء نسخهٔ برنامه است (D05) و W15 خودش ویرایشگر همان نسخهٔ
@@ -148,6 +149,7 @@ export class LinksService {
     });
 
     const linkable = leaves.filter((leaf) => leaf.linkable);
+    const capacity = remainingCapacityOf(content.cbs, content.links);
     return {
       source,
       draft: state.draft ? await this.planning.summaryOf(state.draft) : null,
@@ -157,17 +159,21 @@ export class LinksService {
       links,
       cbsItems: cbsItemViews(content.cbs, content.links)
         .filter((item) => item.isLeaf)
-        .map((item) => ({
-          id: item.id,
-          code: item.code,
-          title: item.title,
-          costType: item.costType,
-          pricingMode: item.pricingMode,
-          unit: item.unit,
-          unitRate: item.pricingMode === 'unit_rate' ? item.unitRate : null,
-          budget: item.budget,
-          unallocated: item.unallocated,
-        })),
+        .map((item) => {
+          const remQty = capacity.get(item.id)?.remainingQtyScaled ?? null;
+          return {
+            id: item.id,
+            code: item.code,
+            title: item.title,
+            costType: item.costType,
+            pricingMode: item.pricingMode,
+            unit: item.unit,
+            unitRate: item.pricingMode === 'unit_rate' ? item.unitRate : null,
+            budget: item.budget,
+            unallocated: item.unallocated,
+            remainingQuantity: remQty === null ? null : Number(formatScaledQuantity(remQty)),
+          };
+        }),
       summary: {
         leafCount: linkable.length,
         linkedCount: linkable.filter((leaf) => leaf.linkCount > 0).length,

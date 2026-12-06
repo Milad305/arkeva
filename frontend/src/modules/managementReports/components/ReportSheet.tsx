@@ -377,7 +377,7 @@ export function ReportSheet({ preview, compact = true }: ReportSheetProps) {
         <span className="row g6">
           <BrandMark size="sm" />
           <span className="col">
-            <span style={{ fontWeight: 700 }}>پروژه‌یار</span>
+            <span style={{ fontWeight: 700 }}>آرکبان</span>
             <span className="rpt-muted">{preview.header.orgName}</span>
           </span>
         </span>
@@ -403,7 +403,7 @@ export function ReportSheet({ preview, compact = true }: ReportSheetProps) {
         <span>
           {preview.openPeriodNote ?? `دورهٔ بسته · ${preview.sourceKind === 'period_snapshot' ? 'اعداد ثابت‌اند' : ''}`}
         </span>
-        <span>تولید خودکار در پروژه‌یار · {preview.header.generatedAtLabel}</span>
+        <span>تولید خودکار در آرکبان · {preview.header.generatedAtLabel}</span>
       </footer>
     </article>
   );

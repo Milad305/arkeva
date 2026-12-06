@@ -248,7 +248,13 @@ export default function MembersPage() {
   async function onInvitation(entry: InvitationDto, action: 'resend' | 'revoke') {
     try {
       const result = await invite({ projectId: project.id, invitationId: entry.id, action }).unwrap();
-      if (action === 'resend' && result.inviteCode) setQr({ code: result.inviteCode, name: entry.fullName ?? null });
+      if (action === 'resend') {
+        if (entry.roles.includes('supervisor') && result.inviteCode) {
+          setQr({ code: result.inviteCode, name: entry.fullName ?? null });
+        } else {
+          toast.success('پیامک دعوت دوباره ارسال شد.');
+        }
+      }
     } catch {
       // پیام را میان‌افزار نشان می‌دهد
     }
@@ -430,12 +436,26 @@ export default function MembersPage() {
                         <Icon name={entry.channel === 'sms' ? 'smartphone' : 'mail'} size={14} />
                       </span>
                       <span className="col grow" style={{ minWidth: 180 }}>
-                        <span className="mono t-13 tx9" dir="ltr" style={{ textAlign: 'right' }}>
-                          {entry.target}
-                        </span>
+                        {entry.fullName ? (
+                          <span className="row g8 wrap" style={{ alignItems: 'baseline' }}>
+                            <span className="t-13 fw5 tx9">{entry.fullName}</span>
+                            <span className="mono t-12 tx5" dir="ltr">
+                              {entry.target}
+                            </span>
+                          </span>
+                        ) : (
+                          <span className="mono t-13 tx9" dir="ltr" style={{ textAlign: 'right' }}>
+                            {entry.target}
+                          </span>
+                        )}
                         <span className="t-xs tx5">
                           {entry.roles.map(roleLabel).join('، ')} ·{' '}
-                          {entry.channel === 'sms' ? 'پیامک دعوت و لینک نصب اپ' : 'ایمیل'} ·{' '}
+                          {entry.channel === 'sms'
+                            ? entry.roles.includes('supervisor')
+                              ? 'پیامک دعوت و کد اپ کارگاه'
+                              : 'پیامک دعوت پنل وب'
+                            : 'ایمیل'}{' '}
+                          ·{' '}
                           {formatRelativeTime(entry.sentAt)} ·{' '}
                           {daysLeft > 0 ? `${toFaDigits(daysLeft)} روز تا انقضا` : 'منقضی'}
                         </span>

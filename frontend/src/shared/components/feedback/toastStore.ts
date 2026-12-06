@@ -5,7 +5,8 @@ import type { AlertTone } from '@/shared/types/tone';
 // دلیل: هر toast می‌تواند یک اقدام (callback) داشته باشد — «بازگردانی»، «تلاش دوباره» —
 // و تابع در state ردیفِ Redux سریالایز نمی‌شود.
 //
-// رفتار مطابق بوم (W46): پایین صفحه وسط · ۵ ثانیه · پیام خطا تا بستن دستی می‌ماند.
+// رفتار: پایین صفحه وسط · همهٔ پیام‌ها (از جمله خطاها) پس از ۵ ثانیه خودکار بسته می‌شوند
+// (مگر صریحاً `sticky: true` داده شود) و دکمهٔ بستن فوری دارند.
 
 export interface ToastAction {
   label: string;
@@ -17,7 +18,7 @@ export interface ToastItem {
   tone: AlertTone;
   message: string;
   action?: ToastAction;
-  /** اگر true، خودکار بسته نمی‌شود. پیش‌فرضِ خطاها. */
+  /** اگر true، خودکار بسته نمی‌شود و فقط با کلیک بسته می‌شود. */
   sticky: boolean;
 }
 
@@ -29,6 +30,8 @@ export interface ToastOptions {
 
 type Listener = () => void;
 
+const MAX_TOASTS = 4;
+
 let items: ToastItem[] = [];
 const listeners = new Set<Listener>();
 const timers = new Map<string, ReturnType<typeof setTimeout>>();
@@ -38,20 +41,53 @@ function emit(): void {
   listeners.forEach((listener) => listener());
 }
 
-function push(tone: AlertTone, message: string, options?: ToastOptions): string {
-  const id = `toast-${++counter}`;
-  const sticky = options?.sticky ?? tone === 'err';
-
-  items = [...items, { id, tone, message, action: options?.action, sticky }];
-  emit();
-
+function scheduleDismiss(id: string, sticky: boolean, durationMs?: number): void {
+  const existing = timers.get(id);
+  if (existing) {
+    clearTimeout(existing);
+    timers.delete(id);
+  }
   if (!sticky) {
-    const duration = options?.durationMs ?? TOAST_DURATION_MS;
+    const duration = durationMs ?? TOAST_DURATION_MS;
     timers.set(
       id,
       setTimeout(() => dismiss(id), duration),
     );
   }
+}
+
+function push(tone: AlertTone, message: string, options?: ToastOptions): string {
+  const sticky = options?.sticky ?? false;
+
+  // جلوگیری از نمایش دوبارهٔ یک پیام هم‌زمان (مثلاً خطای مشترک میان‌افزار و catch صفحه)
+  const duplicate = items.find((item) => item.tone === tone && item.message === message);
+  if (duplicate) {
+    items = items.map((item) =>
+      item.id === duplicate.id
+        ? { ...item, action: options?.action ?? item.action, sticky }
+        : item,
+    );
+    scheduleDismiss(duplicate.id, sticky, options?.durationMs);
+    emit();
+    return duplicate.id;
+  }
+
+  if (items.length >= MAX_TOASTS) {
+    const evicted = items.slice(0, items.length - (MAX_TOASTS - 1));
+    for (const old of evicted) {
+      const oldTimer = timers.get(old.id);
+      if (oldTimer) {
+        clearTimeout(oldTimer);
+        timers.delete(old.id);
+      }
+    }
+    items = items.slice(items.length - (MAX_TOASTS - 1));
+  }
+
+  const id = `toast-${++counter}`;
+  items = [...items, { id, tone, message, action: options?.action, sticky }];
+  scheduleDismiss(id, sticky, options?.durationMs);
+  emit();
 
   return id;
 }

@@ -126,9 +126,11 @@ export function ActivationPanel({ project }: { project: ProjectDetailDto }) {
 const FIX_ROUTE: Record<NonNullable<ActivationCheckItem['fixAt']>, (id: EntityId) => string> = {
   wbs: ROUTES.wbs,
   cbs: ROUTES.cbs,
+  costs: ROUTES.costLedger,
   links: ROUTES.links,
   members: ROUTES.members,
   assignment: ROUTES.assignment,
+  approval_routes: ROUTES.approvalRoutes,
   settings: ROUTES.projectSettings,
   calendar: ROUTES.projectSettings,
 };

@@ -144,6 +144,20 @@ Map<String, dynamic> _$SyncPlanPointDtoToJson(_SyncPlanPointDto instance) =>
       'plannedPercent': instance.plannedPercent,
     };
 
+_SyncAncestorDto _$SyncAncestorDtoFromJson(Map<String, dynamic> json) =>
+    _SyncAncestorDto(
+      id: json['id'] as String,
+      code: json['code'] as String,
+      title: json['title'] as String,
+    );
+
+Map<String, dynamic> _$SyncAncestorDtoToJson(_SyncAncestorDto instance) =>
+    <String, dynamic>{
+      'id': instance.id,
+      'code': instance.code,
+      'title': instance.title,
+    };
+
 _SyncActivityDto _$SyncActivityDtoFromJson(Map<String, dynamic> json) =>
     _SyncActivityDto(
       id: json['id'] as String,
@@ -152,6 +166,12 @@ _SyncActivityDto _$SyncActivityDtoFromJson(Map<String, dynamic> json) =>
       title: json['title'] as String,
       method: json['method'] as String,
       parentId: json['parentId'] as String?,
+      ancestors:
+          (json['ancestors'] as List<dynamic>?)
+              ?.map((e) => SyncAncestorDto.fromJson(e as Map<String, dynamic>))
+              .toList() ??
+          const [],
+      sortIndex: readInt(json['sortIndex']),
       unit: json['unit'] as String?,
       totalQuantity: readNum(json['totalQuantity']),
       steps: (json['steps'] as List<dynamic>?)
@@ -181,6 +201,8 @@ Map<String, dynamic> _$SyncActivityDtoToJson(_SyncActivityDto instance) =>
       'title': instance.title,
       'method': instance.method,
       'parentId': instance.parentId,
+      'ancestors': instance.ancestors,
+      'sortIndex': instance.sortIndex,
       'unit': instance.unit,
       'totalQuantity': instance.totalQuantity,
       'steps': instance.steps,

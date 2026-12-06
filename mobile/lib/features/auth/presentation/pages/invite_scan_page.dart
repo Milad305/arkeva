@@ -4,9 +4,9 @@ import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:projeyar_field/core/device/qr_decoder.dart';
-import 'package:projeyar_field/core/theme/app_tokens.dart';
-import 'package:projeyar_field/features/auth/domain/value_objects/invite_code.dart';
+import 'package:arcban/core/device/qr_decoder.dart';
+import 'package:arcban/core/theme/app_tokens.dart';
+import 'package:arcban/features/auth/domain/value_objects/invite_code.dart';
 
 /// اسکن QR دعوت (M01؛ OD-20) فقط با پلاگین `camera` و پیش‌نمایش زنده؛ بی گالری. هر بار یک قاب در isolate با `zxing2`
 /// رمزگشایی می‌شود؛ نخستین QR معتبر دعوت با `pop` به صفحهٔ کد دعوت برمی‌گردد. CameraController مال ویجت است (مثل M07).
@@ -17,7 +17,8 @@ class InviteScanPage extends StatefulWidget {
   State<InviteScanPage> createState() => _InviteScanPageState();
 }
 
-class _InviteScanPageState extends State<InviteScanPage> with WidgetsBindingObserver {
+class _InviteScanPageState extends State<InviteScanPage>
+    with WidgetsBindingObserver {
   CameraController? _controller;
   bool _busy = false;
   bool _done = false;
@@ -34,9 +35,18 @@ class _InviteScanPageState extends State<InviteScanPage> with WidgetsBindingObse
   Future<void> _open() async {
     try {
       final cameras = await availableCameras();
-      final back = cameras.where((c) => c.lensDirection == CameraLensDirection.back).firstOrNull ?? cameras.firstOrNull;
+      final back =
+          cameras
+              .where((c) => c.lensDirection == CameraLensDirection.back)
+              .firstOrNull ??
+          cameras.firstOrNull;
       if (back == null) throw CameraException('none', 'no camera');
-      final controller = CameraController(back, ResolutionPreset.medium, enableAudio: false, imageFormatGroup: ImageFormatGroup.yuv420);
+      final controller = CameraController(
+        back,
+        ResolutionPreset.medium,
+        enableAudio: false,
+        imageFormatGroup: ImageFormatGroup.yuv420,
+      );
       await controller.initialize();
       if (!mounted) {
         await controller.dispose();
@@ -58,7 +68,12 @@ class _InviteScanPageState extends State<InviteScanPage> with WidgetsBindingObse
     if (_busy || _done || image.planes.isEmpty) return;
     _busy = true;
     final plane = image.planes.first;
-    final frame = LumaFrame(bytes: Uint8List.fromList(plane.bytes), width: image.width, height: image.height, rowStride: plane.bytesPerRow);
+    final frame = LumaFrame(
+      bytes: Uint8List.fromList(plane.bytes),
+      width: image.width,
+      height: image.height,
+      rowStride: plane.bytesPerRow,
+    );
     unawaited(
       compute(decodeQr, frame).then((text) {
         _busy = false;
@@ -98,12 +113,20 @@ class _InviteScanPageState extends State<InviteScanPage> with WidgetsBindingObse
     final controller = _controller;
     return Scaffold(
       backgroundColor: AppColors.gray900,
-      appBar: AppBar(backgroundColor: AppColors.gray900, foregroundColor: AppColors.gray0, title: const Text('اسکن QR دعوت')),
+      appBar: AppBar(
+        backgroundColor: AppColors.gray900,
+        foregroundColor: AppColors.gray0,
+        title: const Text('اسکن QR دعوت'),
+      ),
       body: _error != null
           ? Center(
               child: Padding(
                 padding: const EdgeInsetsDirectional.all(AppSpace.s24),
-                child: Text(_error!, style: AppText.body.copyWith(color: AppColors.gray0), textAlign: TextAlign.center),
+                child: Text(
+                  _error!,
+                  style: AppText.body.copyWith(color: AppColors.gray0),
+                  textAlign: TextAlign.center,
+                ),
               ),
             )
           : Column(
@@ -116,7 +139,9 @@ class _InviteScanPageState extends State<InviteScanPage> with WidgetsBindingObse
                 Padding(
                   padding: const EdgeInsetsDirectional.all(AppSpace.s16),
                   child: Text(
-                    _foreignQr ? 'این QR دعوت پروژه‌یار نیست. QR صفحهٔ دعوت را جلوی دوربین بگیرید.' : 'QR دعوت را درون کادر نگه دارید.',
+                    _foreignQr
+                        ? 'این QR دعوت آرکبان نیست. QR صفحهٔ دعوت را جلوی دوربین بگیرید.'
+                        : 'QR دعوت را درون کادر نگه دارید.',
                     style: AppText.body.copyWith(color: AppColors.gray0),
                     textAlign: TextAlign.center,
                   ),

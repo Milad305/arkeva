@@ -148,7 +148,7 @@ export const COST_RULES: RuleDef[] = [
     params: [param('pct', 'از مصرف', 90, '٪', 50, 100)],
     title: (v) => `مصرف بالای ${String(v['code'])}`,
     guidance: (v) => `قلم ${String(v['code'])} ${fa(v['pct'])}٪ بودجه‌اش را مصرف کرده است. سفارش‌های باقی‌مانده را بررسی کنید یا بازنگری بودجه ثبت کنید.`,
-    link: (v) => `/cbs/${String(v['id'])}`,
+    link: (v) => `/cbs?item=${String(v['id'])}`,
     evaluate: (facts, params) =>
       facts.cbsLeaves.flatMap((item): Finding[] =>
         item.consumedPercent === null || item.consumedPercent < (params['pct'] ?? 90)
@@ -176,7 +176,7 @@ export const COST_RULES: RuleDef[] = [
       amounts
         ? `پیش‌بینی هزینهٔ ${String(v['code'])} ${amount(v['forecast'])} و بیش از بودجه (${amount(v['budget'])}) است.`
         : `پیش‌بینی هزینهٔ ${String(v['code'])} ${fa(v['overPct'])}٪ بیش از بودجه است.`,
-    link: (v) => `/cbs/${String(v['id'])}`,
+    link: (v) => `/cbs?item=${String(v['id'])}`,
     // EV قلم ≥ ۱۰٪ بودجه (پیش‌بینی معتبر)؛ تلورانس ۰ (فرض ۶)
     evaluate: (facts, params) =>
       facts.cbsLeaves.flatMap((item): Finding[] => {

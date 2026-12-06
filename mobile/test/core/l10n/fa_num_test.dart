@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:projeyar_field/core/l10n/fa_num.dart';
-import 'package:projeyar_field/core/time/clock.dart';
-import 'package:projeyar_field/features/auth/domain/value_objects/mobile_number.dart';
+import 'package:arcban/core/l10n/fa_num.dart';
+import 'package:arcban/core/time/clock.dart';
+import 'package:arcban/features/auth/domain/value_objects/mobile_number.dart';
 
 void main() {
   group('ارقام', () {

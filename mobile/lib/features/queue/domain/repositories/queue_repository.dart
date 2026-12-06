@@ -1,5 +1,5 @@
-import 'package:projeyar_field/core/result/result.dart';
-import 'package:projeyar_field/features/queue/domain/entities/queue_entities.dart';
+import 'package:arcban/core/result/result.dart';
+import 'package:arcban/features/queue/domain/entities/queue_entities.dart';
 
 /// صف ارسال (M09). ذخیرهٔ ردیف‌ها کار لایهٔ دادهٔ هر ویژگی است؛ این رابط خواندن، تنظیم و اجرا را می‌دهد.
 abstract interface class QueueRepository {

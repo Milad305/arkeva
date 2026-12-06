@@ -98,9 +98,85 @@ export interface CbsSaveResultDto extends CbsDraftTreeDto {
   idMap: Record<EntityId, EntityId>;
 }
 
-// ── ورود Excel (cbs.md ۱۰؛ تصمیم 1405/08/15) ──
+// ── ورود Excel (cbs.md ۱۰؛ تصمیم 1405/09/12) ──
 
 export type CbsImportMode = 'replace' | 'append';
+export type MissingParentPolicy = 'auto_create' | 'error';
+
+export type CbsFieldKey =
+  | 'code'
+  | 'title'
+  | 'parentCode'
+  | 'costType'
+  | 'pricing'
+  | 'unit'
+  | 'qty'
+  | 'rate'
+  | 'lump'
+  | 'fileBudget'
+  | 'supplier'
+  | 'wbsCode'
+  | 'linkQty'
+  | 'linkAmount';
+
+export type LinkFieldKey = 'wbsCode' | 'cbsCode' | 'qty' | 'amount';
+export type CbsColumnMapping = Partial<Record<CbsFieldKey, number | null>>;
+export type LinkColumnMapping = Partial<Record<LinkFieldKey, number | null>>;
+
+export interface CbsImportOptions {
+  cbsSheet?: string | null;
+  headerRow?: number | null;
+  mapping?: CbsColumnMapping | null;
+  defaultCostType?: CostType | null;
+  costTypeMapping?: Record<string, CostType> | null;
+  missingParentPolicy?: MissingParentPolicy | null;
+  includeLinks?: boolean | null;
+  linkSheet?: string | null;
+  linkHeaderRow?: number | null;
+  linkMapping?: LinkColumnMapping | null;
+}
+
+export interface InspectedColumnDto {
+  index: number;
+  letter: string;
+  header: string;
+  samples: string[];
+  distinctValues?: string[];
+}
+
+export interface InspectedSheetDto {
+  name: string;
+  rowCount: number;
+  headerRow: number;
+  headerCandidates: Array<{ rowNumber: number; preview: string }>;
+  columns: InspectedColumnDto[];
+  resolvedCostTypes?: Record<string, CostType>;
+  suggestedCbsMapping: CbsColumnMapping;
+  suggestedLinkMapping: LinkColumnMapping;
+  cbsScore: number;
+  linkScore: number;
+}
+
+export interface CbsImportInspectDto {
+  fileName: string;
+  format: 'xlsx' | 'csv' | 'xml';
+  sheets: InspectedSheetDto[];
+  suggestedCbsSheet: string | null;
+  suggestedLinkSheet: string | null;
+  existingWbsLeafCount: number;
+  existingWbsMilestoneCount?: number;
+  isDraftProject: boolean;
+  canReviseBudget: boolean;
+  draftRevision: number;
+}
+
+export interface ImportHealthCheckDto {
+  id: string;
+  rule: string;
+  severity: 'ok' | 'warning' | 'error';
+  title: string;
+  detail: string;
+}
 
 export interface CbsImportRequest {
   projectId: EntityId;
@@ -109,11 +185,14 @@ export interface CbsImportRequest {
   mode: CbsImportMode;
   /** فقط `append`: والدی که ردیف‌های سطح اول فایل زیرش می‌روند؛ `null` = سطح اول. */
   parentId: EntityId | null;
+  options?: CbsImportOptions;
 }
 
 export interface CbsImportRowDto {
   row: number;
   code: string;
+  parentCode: string | null;
+  depth: number;
   title: string;
   costType: CostType | null;
   pricing: PricingMode | null;
@@ -121,19 +200,56 @@ export interface CbsImportRowDto {
   qty: number | null;
   rate: RialAmount | null;
   lump: RialAmount | null;
+  fileBudget: RialAmount | null;
   supplier: string | null;
-  /** بودجهٔ ساخته‌شدهٔ سرور — ستون بودجهٔ فایل نادیده گرفته می‌شود. */
+  /** بودجهٔ ساخته‌شدهٔ سرور — ستون بودجهٔ فایل صرفاً برای مقایسهٔ هشدار است (D07). */
   budget: RialAmount | null;
   isGroup: boolean;
+  autoCreated: boolean;
   errors: string[];
+  warnings: string[];
+}
+
+export interface CbsImportLinkRowDto {
+  row: number;
+  source: 'cbs_sheet' | 'link_sheet';
+  wbsCode: string;
+  cbsCode: string;
+  wbsTitle: string | null;
+  cbsTitle: string | null;
+  quantity: number | null;
+  amount: RialAmount | null;
+  subBudget: RialAmount | null;
+  errors: string[];
+  warnings: string[];
 }
 
 export interface CbsImportPreviewDto {
   fileName: string;
+  sheetName: string;
+  headerRow: number;
+  mapping: CbsColumnMapping;
+  linkSheetName: string | null;
   mode: CbsImportMode;
   parentId: EntityId | null;
   rows: CbsImportRowDto[];
+  links: CbsImportLinkRowDto[];
+  checks: ImportHealthCheckDto[];
   errorCount: number;
+  rowErrorCount: number;
+  linkErrorCount: number;
+  warningCount: number;
   itemCount: number;
+  leafCount: number;
+  groupCount: number;
+  autoCreatedGroupCount: number;
+  linkCount: number;
+  skippedGroupLinkCount?: number;
   budgetTotal: RialAmount | null;
+  linkedBudgetTotal: RialAmount | null;
+}
+
+export interface CbsImportConfirmResultDto extends CbsSaveResultDto {
+  importedItems: number;
+  importedLinks: number;
 }

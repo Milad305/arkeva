@@ -10,7 +10,16 @@ import { Modal } from '@/shared/components/ui/Modal';
 import { Stepper } from '@/shared/components/ui/Stepper';
 import { getApiError, getApiErrorMessage } from '@/shared/utils/apiError';
 import type { EntityId } from '@/shared/types/api';
-import { useCreateProjectMutation, useDeleteWizardDraftMutation, useGetWizardDraftQuery, useGetWizardOptionsQuery, useSaveWizardDraftMutation, wizardApi } from '../../api/wizardApi';
+import {
+  useCreateProjectMutation,
+  useDeleteWizardDraftImageMutation,
+  useDeleteWizardDraftMutation,
+  useGetWizardDraftQuery,
+  useGetWizardOptionsQuery,
+  useSaveWizardDraftMutation,
+  useUploadWizardDraftImageMutation,
+  wizardApi,
+} from '../../api/wizardApi';
 import type { ProjectWizardDraft, WizardOptionsDto, WizardStep } from '../../types/wizard';
 import { StepBasic } from './StepBasic';
 import { StepSchedule } from './StepSchedule';
@@ -68,7 +77,21 @@ function WizardBody({ options, initial, missingDraft }: { options: WizardOptions
   const [save, saveState] = useSaveWizardDraftMutation();
   const [create, createState] = useCreateProjectMutation();
   const [remove] = useDeleteWizardDraftMutation();
+  const [uploadDraftImage, uploadImageState] = useUploadWizardDraftImageMutation();
+  const [deleteDraftImage] = useDeleteWizardDraftImageMutation();
   const [loadSummary, summaryState] = wizardApi.useLazyGetWizardSummaryQuery();
+  const [pendingImageFile, setPendingImageFile] = useState<File | null>(null);
+  const [localImageUrl, setLocalImageUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!pendingImageFile) {
+      setLocalImageUrl(null);
+      return undefined;
+    }
+    const url = URL.createObjectURL(pendingImageFile);
+    setLocalImageUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [pendingImageFile]);
 
   const update = (patch: Partial<ProjectWizardDraft>) => {
     dirty.current = true;
@@ -82,12 +105,36 @@ function WizardBody({ options, initial, missingDraft }: { options: WizardOptions
 
   async function persist(nextStep: WizardStep, silent = true): Promise<ProjectWizardDraft | null> {
     try {
-      const result = await save({ ...draft, step: nextStep }).unwrap();
-      setDraft((current) => ({ ...current, id: result.id }));
+      let result = await save({ ...draft, step: nextStep }).unwrap();
+      if (pendingImageFile) {
+        const uploaded = await uploadDraftImage({ draftId: result.id, file: pendingImageFile }).unwrap();
+        setPendingImageFile(null);
+        result = {
+          ...result,
+          basic: {
+            ...result.basic,
+            imageKey: uploaded.imageKey,
+            imageName: uploaded.imageName,
+            imageUrl: uploaded.imageUrl,
+          },
+        };
+      }
+      setDraft((current) => ({
+        ...current,
+        id: result.id,
+        updatedAt: result.updatedAt,
+        basic: {
+          ...current.basic,
+          imageKey: result.basic.imageKey ?? current.basic.imageKey ?? null,
+          imageName: result.basic.imageName ?? current.basic.imageName ?? null,
+          imageUrl: result.basic.imageUrl ?? current.basic.imageUrl ?? null,
+        },
+      }));
       dirty.current = false;
       if (!silent) toast.success('پیش‌نویس ذخیره شد؛ از فهرست پروژه‌ها ادامه دهید.');
       return result;
-    } catch {
+    } catch (cause) {
+      setError(getApiErrorMessage(cause));
       return null;
     }
   }
@@ -95,22 +142,32 @@ function WizardBody({ options, initial, missingDraft }: { options: WizardOptions
   /** «بعدی»: مانع‌های همین مرحله از سرور، سپس ذخیرهٔ خودکار (۵.۵). */
   async function next() {
     setError(null);
-    const summary = await loadSummary(draft).unwrap().catch(() => null);
-    const blockers = summary?.blockers.filter((blocker) => blocker.step === step) ?? [];
+    let summary;
+    try {
+      summary = await loadSummary(draft).unwrap();
+    } catch (cause) {
+      setShowErrors(true);
+      setError(getApiErrorMessage(cause));
+      return;
+    }
+    const blockers = summary.blockers.filter((blocker) => blocker.step === step);
     if (blockers.length > 0) {
       setShowErrors(true);
       setError(blockers.map((blocker) => blocker.message).join(' '));
       return;
     }
     const nextStep = (step + 1) as WizardStep;
-    await persist(nextStep);
+    const saved = await persist(nextStep);
+    if (!saved) return;
     setStep(nextStep);
   }
 
   async function submit() {
     setError(null);
+    const saved = draft.id && !dirty.current && !pendingImageFile ? draft : await persist(4, true);
+    if (!saved) return;
     try {
-      const result = await create(draft).unwrap();
+      const result = await create(saved).unwrap();
       toast.success(`پروژهٔ «${draft.basic.name}» ساخته شد. پس از تکمیل ساختار، آن را فعال کنید.`);
       navigate(result.next === 'msp_import' ? `/msp/import?project=${encodeURIComponent(result.projectId)}` : ROUTES.project(result.projectId), { replace: true });
     } catch (cause) {
@@ -170,11 +227,11 @@ function WizardBody({ options, initial, missingDraft }: { options: WizardOptions
               قبلی
             </AppButton>
             {step < 4 ? (
-              <AppButton variant="primary" loading={summaryState.isFetching || saveState.isLoading} onClick={() => void next()}>
+              <AppButton variant="primary" loading={summaryState.isFetching || saveState.isLoading || uploadImageState.isLoading} onClick={() => void next()}>
                 {NEXT_LABEL[step]}
               </AppButton>
             ) : (
-              <AppButton variant="primary" icon="folder-plus" loading={createState.isLoading} onClick={() => void submit()}>
+              <AppButton variant="primary" icon="folder-plus" loading={createState.isLoading || uploadImageState.isLoading} onClick={() => void submit()}>
                 ساخت پروژه
               </AppButton>
             )}
@@ -184,7 +241,26 @@ function WizardBody({ options, initial, missingDraft }: { options: WizardOptions
     >
       <div className="col g14">
         <Stepper steps={STEPS} current={step} />
-        {step === 1 && <StepBasic value={draft.basic} onChange={(basic) => update({ basic })} options={options} showErrors={showErrors} />}
+        {step === 1 && (
+          <StepBasic
+            value={draft.basic}
+            onChange={(basic) => update({ basic })}
+            options={options}
+            showErrors={showErrors}
+            imagePreviewUrl={localImageUrl ?? draft.basic.imageUrl ?? null}
+            onSelectImageFile={(file) => {
+              setPendingImageFile(file);
+              update({ basic: { ...draft.basic, imageName: file.name } });
+            }}
+            onRemoveImage={() => {
+              setPendingImageFile(null);
+              if (draft.id && draft.basic.imageKey) {
+                void deleteDraftImage(draft.id);
+              }
+              update({ basic: { ...draft.basic, imageName: null, imageKey: null, imageUrl: null } });
+            }}
+          />
+        )}
         {step === 2 && <StepSchedule value={draft.schedule} onChange={(schedule) => update({ schedule })} options={options} showErrors={showErrors} />}
         {step === 3 && <StepTeam draft={draft} onChange={(team) => update({ team })} options={options} showErrors={showErrors} />}
         {step === 4 && (

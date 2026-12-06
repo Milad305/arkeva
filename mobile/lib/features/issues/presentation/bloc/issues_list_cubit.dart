@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
-import 'package:projeyar_field/features/issues/domain/entities/issue_entities.dart';
-import 'package:projeyar_field/features/issues/domain/repositories/issues_repository.dart';
+import 'package:arcban/features/issues/domain/entities/issue_entities.dart';
+import 'package:arcban/features/issues/domain/repositories/issues_repository.dart';
 
 /// فهرست مشکل‌های کارگاه (گوشی و سرور). حالت سادهٔ بی‌رویداد ← Cubit (rules ۱).
 @injectable

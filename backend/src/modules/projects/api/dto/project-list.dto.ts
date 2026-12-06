@@ -45,4 +45,6 @@ export class ProjectListItemResponse implements ProjectListItemView {
   @ApiPropertyOptional({ description: 'AC ÷ BAC × ۱۰۰؛ فقط با cbs.view_amounts' }) readonly budgetConsumedPercent?: number;
   @ApiProperty({ description: 'ب24: انحراف ≤ −۱۵ یا CPI < ۰٫۹ در پروژهٔ فعال' }) readonly atRisk!: boolean;
   @ApiProperty() readonly wizardIncomplete!: boolean;
+  @ApiProperty({ type: String, nullable: true }) readonly imageKey!: string | null;
+  @ApiProperty({ type: String, nullable: true }) readonly imageUrl!: string | null;
 }

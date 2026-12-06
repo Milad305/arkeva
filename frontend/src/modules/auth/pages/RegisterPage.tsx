@@ -52,11 +52,19 @@ export default function RegisterPage() {
     <AuthShell formWidth={420} headerAside={<BackToLogin />} footer={<AuthFooter compact />}>
       <div className="col g16">
         <div className="col g8">
-          <span className="eyebrow">شروع کار با پروژه‌یار</span>
+          <span className="eyebrow">شروع کار با آرکبان</span>
           <h1 className="h-display">{step === 3 ? 'مشخصات سازمان خود را وارد کنید' : 'ثبت‌نام سازمان جدید'}</h1>
           <p className="t-14 tx6 lh">
             {step === 1 && 'شمارهٔ موبایل خود را وارد کنید تا کد تأیید پیامکی برایتان ارسال شود.'}
-            {step === 2 && `کد ${toFaDigits(OTP_LENGTH)} رقمی به ${maskedMobile} پیامک شد.`}
+            {step === 2 && (
+              <>
+                {`کد ${toFaDigits(OTP_LENGTH)} رقمی به `}
+                <bdi dir="ltr" className="mono">
+                  {maskedMobile}
+                </bdi>
+                {' پیامک شد.'}
+              </>
+            )}
             {step === 3 && 'شمارهٔ موبایل تأیید شد. نام شرکت و رمز عبور حساب مدیر سازمان را تعیین کنید.'}
           </p>
         </div>

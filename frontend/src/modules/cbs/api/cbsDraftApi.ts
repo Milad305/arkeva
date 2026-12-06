@@ -5,6 +5,8 @@ import { ENDPOINTS } from '@/config/endpoints';
 import type { EntityId } from '@/shared/types/api';
 import type {
   CbsDraftTreeDto,
+  CbsImportConfirmResultDto,
+  CbsImportInspectDto,
   CbsImportPreviewDto,
   CbsImportRequest,
   CbsOpsRequest,
@@ -32,12 +34,19 @@ const draftTag = (projectId: EntityId) => ({
   id: `draft:${projectId}`,
 });
 
-const importBody = ({ file, mode, parentId, draftRevision }: CbsImportRequest) => {
+const importBody = ({ file, mode, parentId, draftRevision, options }: CbsImportRequest) => {
   const body = new FormData();
   body.append('file', file);
   body.append('mode', mode);
   body.append('draftRevision', String(draftRevision));
   if (parentId) body.append('parentId', parentId);
+  if (options) body.append('options', JSON.stringify(options));
+  return body;
+};
+
+const inspectBody = (file: File) => {
+  const body = new FormData();
+  body.append('file', file);
   return body;
 };
 
@@ -76,6 +85,14 @@ export const cbsDraftApi = baseApi.injectEndpoints({
             ],
     }),
 
+    inspectCbsImport: build.mutation<CbsImportInspectDto, { projectId: EntityId; file: File }>({
+      queryFn: serverQuery(({ projectId, file }) => ({
+        url: ENDPOINTS.CBS_IMPORT_INSPECT(projectId),
+        method: 'POST',
+        body: inspectBody(file),
+      })),
+    }),
+
     previewCbsImport: build.mutation<CbsImportPreviewDto, CbsImportRequest>({
       queryFn: serverQuery((request) => ({
         url: ENDPOINTS.CBS_IMPORT_PREVIEW(request.projectId),
@@ -84,7 +101,7 @@ export const cbsDraftApi = baseApi.injectEndpoints({
       })),
     }),
 
-    confirmCbsImport: build.mutation<CbsSaveResultDto, CbsImportRequest>({
+    confirmCbsImport: build.mutation<CbsImportConfirmResultDto, CbsImportRequest>({
       queryFn: serverQuery((request) => ({
         url: ENDPOINTS.CBS_IMPORT_CONFIRM(request.projectId),
         method: 'POST',
@@ -99,6 +116,7 @@ export const cbsDraftApi = baseApi.injectEndpoints({
               draftTag(projectId),
               draftTreeTag(projectId),
               cbsTreeTag(projectId),
+              { type: 'Link', id: `current:${projectId}` },
               { type: 'WbsItem', id: `tree:${projectId}` },
             ],
     }),
@@ -109,6 +127,7 @@ export const {
   useGetCbsDraftQuery,
   usePreviewCbsOpsMutation,
   useSaveCbsOpsMutation,
+  useInspectCbsImportMutation,
   usePreviewCbsImportMutation,
   useConfirmCbsImportMutation,
 } = cbsDraftApi;
@@ -116,6 +135,7 @@ export const {
 registerApiBehavior({
   getCbsDraft: { showErrorToast: false },
   previewCbsOps: { showErrorToast: false },
+  inspectCbsImport: { showErrorToast: false },
   previewCbsImport: { showErrorToast: false },
   saveCbsOps: {
     showGlobalLoading: true,

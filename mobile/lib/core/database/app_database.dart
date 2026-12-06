@@ -4,7 +4,7 @@ import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
-import 'package:projeyar_field/core/database/tables.dart';
+import 'package:arcban/core/database/tables.dart';
 import 'package:sqlcipher_flutter_libs/sqlcipher_flutter_libs.dart';
 import 'package:sqlite3/open.dart';
 
@@ -36,7 +36,7 @@ class AppDatabase extends _$AppDatabase {
   /// باز کردن فایل رمزنگاری‌شده با کلید hex ۶۴ نویسه‌ای.
   static Future<AppDatabase> openEncrypted(String keyHex) async {
     final dir = await getApplicationSupportDirectory();
-    final file = File(p.join(dir.path, 'projeyar_field.db'));
+    final file = File(p.join(dir.path, 'arcban.db'));
     return AppDatabase(
       NativeDatabase.createInBackground(
         file,
@@ -57,7 +57,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -68,6 +68,11 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(notifications);
         await m.addColumn(projects, projects.reminderEnabled);
         await m.addColumn(projects, projects.reminderTime);
+      }
+      // ۳: مسیر والدین WBS و ترتیب درختی فعالیت‌ها در آینهٔ sync.
+      if (from < 3) {
+        await m.addColumn(activities, activities.ancestorsJson);
+        await m.addColumn(activities, activities.sortIndex);
       }
     },
     beforeOpen: (details) async {

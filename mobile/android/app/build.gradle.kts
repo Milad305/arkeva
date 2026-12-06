@@ -1,12 +1,22 @@
+import java.io.FileInputStream
+import java.util.Properties
 plugins {
     id("com.android.application")
     id("kotlin-android")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+val keystoreProperties = Properties()
+val keystorePropertiesFile = rootProject.file("key.properties")
+
+if (!keystorePropertiesFile.exists()) {
+    throw GradleException("key.properties file not found!")
+}
+
+keystoreProperties.load(FileInputStream(keystorePropertiesFile))
 
 android {
-    namespace = "ir.projeyar.projeyar_field"
+    namespace = "com.arcban.app"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -22,22 +32,34 @@ android {
     }
 
     defaultConfig {
-        applicationId = "ir.projeyar.projeyar_field"
+        applicationId = "com.arcban.app"
         // اندروید ۸ به بالا (F08 ۱۰)
         minSdk = 26
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
+    signingConfigs {
+    create("release") {
+        keyAlias = keystoreProperties.getProperty("keyAlias")
+        keyPassword = keystoreProperties.getProperty("keyPassword")
+        storePassword = keystoreProperties.getProperty("storePassword")
+        storeFile = file(keystoreProperties.getProperty("storeFile"))
+    }
+}
 
     buildTypes {
-        release {
-            // امضای انتشار با key.properties بیرون از مخزن تنظیم می‌شود؛ تا آن زمان کلید debug
-            signingConfig = signingConfigs.getByName("debug")
-            isMinifyEnabled = true
-            isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-        }
+          release {
+        signingConfig = signingConfigs.getByName("release")
+
+        isMinifyEnabled = true
+        isShrinkResources = true
+
+        proguardFiles(
+            getDefaultProguardFile("proguard-android-optimize.txt"),
+            "proguard-rules.pro"
+        )
+    }
     }
 }
 

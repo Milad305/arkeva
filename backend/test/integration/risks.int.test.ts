@@ -265,7 +265,7 @@ describe('دفتر ریسک (برش ۱۳الف)', () => {
     expect(first.contingency).toEqual({ allocated: '7000000000', consumed: '0', projectRemaining: '3000000000', coveragePercent: 233 });
     const rejected = await as('pm').put(`/v1/risks/${b.id}/contingency`, { amount: '3500000000' }).expect(422);
     expect(code(rejected.body)).toBe('CONTINGENCY_EXCEEDED');
-    expect((rejected.body as { message: string }).message).toContain('۳ میلیارد ریال');
+    expect((rejected.body as { message: string }).message).toContain('۳٬۰۰۰٬۰۰۰٬۰۰۰ ریال');
     await as('pm').put(`/v1/risks/${b.id}/contingency`, { amount: '3000000000' }).expect(200);
     await as('planner').put(`/v1/risks/${b.id}/contingency`, { amount: '1' }).expect(403);
     // کاهش تخصیص خود ریسک همیشه مجاز

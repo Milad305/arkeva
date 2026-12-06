@@ -1,18 +1,19 @@
 import 'package:bloc_concurrency/bloc_concurrency.dart';
-import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:injectable/injectable.dart';
-import 'package:projeyar_field/core/time/clock.dart';
-import 'package:projeyar_field/core/util/streams.dart';
-import 'package:projeyar_field/features/activities/domain/entities/activity_entities.dart';
-import 'package:projeyar_field/features/activities/domain/repositories/activities_repository.dart';
-import 'package:projeyar_field/features/activities/domain/services/activity_schedule.dart';
+import 'package:arcban/core/error/failure.dart';
+import 'package:arcban/core/time/clock.dart';
+import 'package:arcban/core/util/streams.dart';
+import 'package:arcban/features/activities/domain/entities/activity_entities.dart';
+import 'package:arcban/features/activities/domain/repositories/activities_repository.dart';
+import 'package:arcban/features/activities/domain/services/activity_grouping.dart';
+import 'package:arcban/features/queue/domain/usecases/run_sync_cycle.dart';
+
+export 'package:arcban/features/activities/domain/services/activity_grouping.dart'
+    show ActivityFilter, ActivityGroup, ActivityGroupMode;
 
 part 'activities_bloc.freezed.dart';
-
-/// فیلتر وضعیت M04.
-enum ActivityFilter { all, today, behind, pending, done }
 
 sealed class ActivitiesEvent {
   const ActivitiesEvent();
@@ -27,18 +28,32 @@ final class ActivitiesFilterChanged extends ActivitiesEvent {
   final ActivityFilter filter;
 }
 
-/// گروه «پروژه ← والد».
-final class ActivityGroup extends Equatable {
-  const ActivityGroup({required this.project, required this.parentCode, required this.activities});
+final class ActivitiesGroupModeChanged extends ActivitiesEvent {
+  const ActivitiesGroupModeChanged(this.mode);
+  final ActivityGroupMode mode;
+}
 
-  final Project project;
+final class ActivitiesProjectChanged extends ActivitiesEvent {
+  const ActivitiesProjectChanged(this.projectId);
+  final String? projectId;
+}
 
-  /// کد والد از کد فرزندان (sync عنوان والد را نمی‌دهد).
-  final String? parentCode;
-  final List<Activity> activities;
+final class ActivitiesSearchChanged extends ActivitiesEvent {
+  const ActivitiesSearchChanged(this.query);
+  final String query;
+}
 
-  @override
-  List<Object?> get props => [project, parentCode, activities];
+final class ActivitiesGroupToggled extends ActivitiesEvent {
+  const ActivitiesGroupToggled(this.groupKey);
+  final String groupKey;
+}
+
+final class ActivitiesToggleAllGroups extends ActivitiesEvent {
+  const ActivitiesToggleAllGroups();
+}
+
+final class ActivitiesRefreshed extends ActivitiesEvent {
+  const ActivitiesRefreshed();
 }
 
 @freezed
@@ -46,60 +61,123 @@ abstract class ActivitiesState with _$ActivitiesState {
   const factory ActivitiesState({
     required String today,
     @Default(false) bool loaded,
+    @Default(false) bool refreshing,
+    Failure? failure,
     @Default(ActivityFilter.all) ActivityFilter filter,
+    @Default(ActivityGroupMode.byLocation) ActivityGroupMode groupMode,
+    String? selectedProjectId,
+    @Default('') String query,
+    @Default(<String>{}) Set<String> collapsedKeys,
     @Default(<Project>[]) List<Project> projects,
     @Default(<Activity>[]) List<Activity> all,
   }) = _ActivitiesState;
 
   const ActivitiesState._();
 
-  List<ActivityGroup> get groups {
-    final visible = all.where((a) => ActivitiesBloc.matches(a, filter, today)).toList();
-    final result = <ActivityGroup>[];
-    for (final p in projects) {
-      final mine = visible.where((a) => a.projectId == p.id).toList();
-      final byParent = <String?, List<Activity>>{};
-      for (final a in mine) {
-        byParent.putIfAbsent(a.parentId, () => []).add(a);
-      }
-      for (final entry in byParent.entries) {
-        result.add(ActivityGroup(project: p, parentCode: ActivitiesBloc.parentCode(entry.value), activities: entry.value));
-      }
-    }
-    return result;
+  /// پروژهٔ فعال معتبر (اگر پس از همگام‌سازی پروژه حذف شده باشد ← همه).
+  String? get effectiveProjectId =>
+      selectedProjectId != null &&
+          projects.any((p) => p.id == selectedProjectId)
+      ? selectedProjectId
+      : null;
+
+  /// فعالیت‌های در محدودهٔ پروژه و جستجو (برای محاسبهٔ شمارندهٔ هر فیلتر وضعیت).
+  List<Activity> get scopedActivities {
+    final projectById = {for (final p in projects) p.id: p};
+    final pid = effectiveProjectId;
+    return [
+      for (final a in all)
+        if ((pid == null || a.projectId == pid) &&
+            ActivityGrouping.matchesQuery(a, projectById[a.projectId], query))
+          a,
+    ];
   }
+
+  Map<ActivityFilter, int> get filterCounts =>
+      ActivityGrouping.filterCounts(scopedActivities, today);
+
+  List<ActivityGroup> get groups => ActivityGrouping.buildGroups(
+    projects: projects,
+    activities: all,
+    mode: groupMode,
+    filter: filter,
+    today: today,
+    projectId: effectiveProjectId,
+    query: query,
+  );
+
+  int get visibleCount =>
+      groups.fold<int>(0, (sum, g) => sum + g.activities.length);
+
+  bool get hasRepeatedTitles =>
+      ActivityGrouping.hasRepeatedTitles(scopedActivities);
+
+  bool isCollapsed(String key) => collapsedKeys.contains(key);
+
+  bool get anyExpanded => groups.any((g) => !collapsedKeys.contains(g.key));
 }
 
-/// M04 فعالیت‌های من: گروه‌بندی پروژه و والد با فیلتر وضعیت.
+/// M04 فعالیت‌های من: گروه‌بندی WBS / نوع کار، جستجو، فیلتر پروژه و وضعیت، باز/بستن بخش‌ها و تازه‌سازی.
 @injectable
 class ActivitiesBloc extends Bloc<ActivitiesEvent, ActivitiesState> {
-  ActivitiesBloc(this._repository, Clock clock) : super(ActivitiesState(today: TehranTime.today(clock.now()))) {
+  ActivitiesBloc(this._repository, this._cycle, Clock clock)
+    : super(ActivitiesState(today: TehranTime.today(clock.now()))) {
     on<ActivitiesStarted>(
       (event, emit) => emit.forEach<(List<Project>, List<Activity>)>(
-        combineLatest2(_repository.watchProjects(), _repository.watchActivities(), (a, b) => (a, b)),
+        combineLatest2(
+          _repository.watchProjects(),
+          _repository.watchActivities(),
+          (a, b) => (a, b),
+        ),
         onData: (v) => state.copyWith(loaded: true, projects: v.$1, all: v.$2),
       ),
       transformer: restartable(),
     );
-    on<ActivitiesFilterChanged>((event, emit) => emit(state.copyWith(filter: event.filter)));
+    on<ActivitiesFilterChanged>(
+      (event, emit) => emit(state.copyWith(filter: event.filter)),
+    );
+    on<ActivitiesGroupModeChanged>(
+      (event, emit) =>
+          emit(state.copyWith(groupMode: event.mode, collapsedKeys: const {})),
+    );
+    on<ActivitiesProjectChanged>(
+      (event, emit) => emit(
+        state.copyWith(
+          selectedProjectId: event.projectId,
+          collapsedKeys: const {},
+        ),
+      ),
+    );
+    on<ActivitiesSearchChanged>(
+      (event, emit) => emit(state.copyWith(query: event.query)),
+    );
+    on<ActivitiesGroupToggled>((event, emit) {
+      final next = {...state.collapsedKeys};
+      if (!next.add(event.groupKey)) next.remove(event.groupKey);
+      emit(state.copyWith(collapsedKeys: next));
+    });
+    on<ActivitiesToggleAllGroups>((event, emit) {
+      final keys = {for (final g in state.groups) g.key};
+      emit(state.copyWith(collapsedKeys: state.anyExpanded ? keys : const {}));
+    });
+    on<ActivitiesRefreshed>(_onRefreshed, transformer: droppable());
   }
 
   final ActivitiesRepository _repository;
+  final RunSyncCycle _cycle;
 
-  static bool matches(Activity a, ActivityFilter filter, String today) => switch (filter) {
-    ActivityFilter.all => true,
-    ActivityFilter.today => ActivitySchedule.isDueToday(a, today),
-    ActivityFilter.behind => (ActivitySchedule.deviation(a, today) ?? 0) < -0.05,
-    ActivityFilter.pending => a.lastPendingPercent != null,
-    ActivityFilter.done => a.approvedPercent >= 100,
-  };
-
-  /// بخش مشترک کدهای فرزندان بدون آخرین جزء؛ «1.2.3» و «1.2.4» ← «1.2».
-  static String? parentCode(List<Activity> children) {
-    if (children.isEmpty) return null;
-    final parts = children.first.code.split(RegExp(r'[.\-/]'));
-    if (parts.length < 2) return null;
-    final prefix = children.first.code.substring(0, children.first.code.length - parts.last.length - 1);
-    return children.every((c) => c.code.startsWith(prefix)) ? prefix : null;
+  Future<void> _onRefreshed(
+    ActivitiesRefreshed event,
+    Emitter<ActivitiesState> emit,
+  ) async {
+    emit(state.copyWith(refreshing: true, failure: null));
+    final result = await _cycle();
+    emit(state.copyWith(refreshing: false, failure: result.failure));
   }
+
+  static bool matches(Activity a, ActivityFilter filter, String today) =>
+      ActivityGrouping.matchesFilter(a, filter, today);
+
+  static String? parentCode(List<Activity> children) =>
+      ActivityGrouping.inferredParentCode(children);
 }

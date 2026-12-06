@@ -6,15 +6,16 @@ import { Alert } from '@/shared/components/ui/Alert';
 import { AppButton } from '@/shared/components/ui/AppButton';
 import { FormField } from '@/shared/components/ui/FormField';
 import { Modal } from '@/shared/components/ui/Modal';
-import { OptionCard } from '@/shared/components/ui/SelectionControls';
+import { Checkbox, OptionCard } from '@/shared/components/ui/SelectionControls';
 import { Select } from '@/shared/components/ui/Select';
 import { TextInput } from '@/shared/components/ui/TextInput';
-import { getApiErrorMessage } from '@/shared/utils/apiError';
-import { toFaDigits } from '@/shared/utils/num';
+import { getApiErrorMessage, getApiFieldErrors } from '@/shared/utils/apiError';
+import { toEnDigits, toFaDigits } from '@/shared/utils/num';
 import type { EntityId } from '@/shared/types/api';
 import { ASSIGNABLE_ROLES, roleLabel } from '@/modules/team/services/teamView';
 import type { AssignableRole } from '@/modules/team/types';
 import { InviteQrDialog } from '@/modules/team/components/InviteQrDialog';
+import { OrgRolePicker } from './OrgRolesDialog';
 import {
   useBulkUsersMutation,
   useDisableUserMutation,
@@ -24,6 +25,7 @@ import {
 import type { BulkResultDto, OrgUsersDto } from '../types';
 
 type ProjectOption = OrgUsersDto['projects'][number];
+const NO_PROJECT = '__none__';
 /** پروژهٔ بسته یا بایگانی عضو تازه نمی‌گیرد. */
 const openProjects = (projects: ProjectOption[]) => projects.filter((project) => project.status !== 'archived' && project.status !== 'completed');
 
@@ -39,52 +41,92 @@ function RolePicker({ roles, onToggle }: { roles: AssignableRole[]; onToggle: (r
 
 const toggleIn = (list: AssignableRole[], role: AssignableRole) => (list.includes(role) ? list.filter((entry) => entry !== role) : [...list, role]);
 
-function ProjectSelect({ projects, value, onChange }: { projects: ProjectOption[]; value: EntityId | null; onChange: (id: EntityId) => void }) {
+function ProjectSelect({
+  projects,
+  value,
+  onChange,
+  allowNone = false,
+}: {
+  projects: ProjectOption[];
+  value: EntityId | null;
+  onChange: (id: EntityId | null) => void;
+  allowNone?: boolean;
+}) {
+  const options = [
+    ...(allowNone ? [{ value: NO_PROJECT, label: 'بدون پروژه (فقط ذخیره در سازمان)', text: 'بدون پروژه (ذخیره در سازمان)' }] : []),
+    ...openProjects(projects).map((project) => ({ value: project.id, label: `${project.name} · ${project.code}`, text: project.name })),
+  ];
   return (
     <Select
       label="پروژه"
-      placeholder="یک پروژه انتخاب کنید"
-      options={openProjects(projects).map((project) => ({ value: project.id, label: `${project.name} · ${project.code}`, text: project.name }))}
-      value={value}
-      onChange={onChange}
+      placeholder={allowNone ? 'بدون پروژه (فقط ذخیره در سازمان)' : 'یک پروژه انتخاب کنید'}
+      options={options}
+      value={value ?? (allowNone ? NO_PROJECT : null)}
+      onChange={(next) => onChange(next === NO_PROJECT ? null : next)}
       width="100%"
     />
   );
 }
 
 /**
- * دعوت کاربر (۵.۶): موبایل همیشه لازم و ایمیل اختیاری (تصمیم 1405/08/22)؛ دعوت‌شده با «فراموشی رمز» همین
- * شماره وارد می‌شود. ۷ روز، سهم مجوز می‌گیرد؛ نقش در یک پروژه.
+ * دعوت / افزودن کاربر (۵.۶؛ تصمیم‌های 1405/08/22 و 1405/09/12): موبایل همیشه لازم و ایمیل اختیاری.
+ * با `users.manage` انتخاب پروژه اختیاری است و نقش‌های سطح سازمان (سیستمی یا سفارشی W27) هم قابل تعیین‌اند.
  */
-export function InviteUserDialog({ data, onClose }: { data: OrgUsersDto; onClose: () => void }) {
+export function InviteUserDialog({ data, canManage, onClose }: { data: OrgUsersDto; canManage: boolean; onClose: () => void }) {
   const [fullName, setFullName] = useState('');
   const [mobile, setMobile] = useState('');
   const [email, setEmail] = useState('');
   const [projectId, setProjectId] = useState<EntityId | null>(null);
   const [roles, setRoles] = useState<AssignableRole[]>([]);
+  const [orgRoleIds, setOrgRoleIds] = useState<EntityId[]>([]);
+  const [sendOrgInviteSms, setSendOrgInviteSms] = useState(false);
   const [touched, setTouched] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [invite, state] = useInviteUserMutation();
   const [inviteCode, setInviteCode] = useState<string | null>(null);
   const full = data.seats.used >= data.seats.limit;
+  const projectRequired = !canManage;
+  const needsProjectRoles = Boolean(projectId);
+  const unassignedContact = !projectId && orgRoleIds.length === 0;
+  const willSendSms = !unassignedContact || sendOrgInviteSms;
   const errors = {
-    fullName: fullName.trim() ? undefined : 'نام را بنویسید',
-    mobile: mobile.trim() ? undefined : 'شمارهٔ همراه را بنویسید',
-    project: projectId ? undefined : 'پروژه را انتخاب کنید',
-    roles: roles.length > 0 ? undefined : 'دست‌کم یک نقش انتخاب کنید',
+    fullName: fullName.trim() ? fieldErrors.fullName : 'نام را بنویسید',
+    mobile: mobile.trim() ? fieldErrors.mobile : 'شمارهٔ همراه را بنویسید',
+    email: fieldErrors.email,
+    project: projectRequired && !projectId ? 'پروژه را انتخاب کنید' : fieldErrors.projectId,
+    roles: needsProjectRoles && roles.length === 0 ? 'برای پروژهٔ انتخاب‌شده دست‌کم یک نقش انتخاب کنید' : fieldErrors.roles,
+    orgRoles: fieldErrors.orgRoleIds,
   };
-  const valid = !Object.values(errors).some(Boolean);
+  const valid = Boolean(fullName.trim() && mobile.trim() && (!projectRequired || projectId) && (!needsProjectRoles || roles.length > 0));
 
   async function submit() {
     setTouched(true);
     setError(null);
-    if (!valid || !projectId) return;
+    setFieldErrors({});
+    if (!valid) return;
     try {
-      const result = await invite({ fullName, mobile, email: email.trim() || null, projectId, roles }).unwrap();
-      // QR دعوت اپ کارگاه (OD-20)؛ کد فقط همین بار
-      if (result.inviteCode) setInviteCode(result.inviteCode);
-      else onClose();
+      const result = await invite({
+        fullName: fullName.trim(),
+        mobile: toEnDigits(mobile.trim()),
+        email: email.trim() || null,
+        projectId: projectId ?? null,
+        roles: projectId ? roles : [],
+        orgRoleIds: canManage ? orgRoleIds : [],
+        sendSms: willSendSms,
+      }).unwrap();
+      // QR دعوت اپ کارگاه (OD-20) فقط وقتی نقش سرپرست کارگاه انتخاب شده باشد نشان داده می‌شود
+      if (projectId && roles.includes('supervisor') && result.inviteCode) {
+        setInviteCode(result.inviteCode);
+      } else if (result.smsSent === false) {
+        toast.success(`«${fullName.trim()}» در سازمان ذخیره شد؛ با افزودن به پروژه پیامک دعوت ارسال می‌شود.`);
+        onClose();
+      } else {
+        toast.success(`پیامک دعوت برای «${fullName.trim()}» ارسال شد.`);
+        onClose();
+      }
     } catch (cause) {
+      setFieldErrors(getApiFieldErrors(cause));
       setError(getApiErrorMessage(cause));
     }
   }
@@ -95,15 +137,19 @@ export function InviteUserDialog({ data, onClose }: { data: OrgUsersDto; onClose
     <Modal
       isOpen
       onClose={onClose}
-      title="دعوت کاربر"
-      description="نقش هر کاربر در هر پروژه جداگانه است؛ دعوت با نقش در یک پروژه فرستاده می‌شود و ۷ روز اعتبار دارد."
+      title="افزودن / دعوت کاربر"
+      description={
+        canManage
+          ? 'کاربر را می‌توانید با نقش سطح سازمان یا بدون پروژه در سازمان ذخیره کنید و هر زمان خواستید به پروژه‌ها بیفزایید.'
+          : 'نقش هر کاربر در هر پروژه جداگانه است؛ دعوت با نقش در یک پروژه فرستاده می‌شود و ۷ روز اعتبار دارد.'
+      }
       footer={
         <>
           <AppButton variant="ghost" onClick={onClose}>
             انصراف
           </AppButton>
-          <AppButton variant="primary" icon="send" loading={state.isLoading} disabled={full} onClick={() => void submit()}>
-            فرستادن دعوت
+          <AppButton variant="primary" icon={willSendSms ? 'send' : 'user-plus'} loading={state.isLoading} disabled={full} onClick={() => void submit()}>
+            {projectId ? 'فرستادن دعوت' : willSendSms ? 'ذخیره و ارسال دعوت' : 'ذخیره در سازمان'}
           </AppButton>
         </>
       }
@@ -115,27 +161,95 @@ export function InviteUserDialog({ data, onClose }: { data: OrgUsersDto; onClose
             : `${toFaDigits(data.seats.limit - data.seats.used)} مجوز آزاد مانده؛ دعوت‌شده تا پذیرفتن یا لغو یک مجوز می‌گیرد.`}
         </Alert>
         <FormField label="نام و نام خانوادگی" required error={touched ? errors.fullName : undefined}>
-          <TextInput value={fullName} onChange={(event) => setFullName(event.target.value)} />
+          <TextInput
+            value={fullName}
+            onChange={(event) => {
+              setFullName(event.target.value);
+              setFieldErrors((prev) => ({ ...prev, fullName: '' }));
+            }}
+          />
         </FormField>
         <FormField
           label="شمارهٔ همراه"
           required
           error={touched ? errors.mobile : undefined}
-          hint="مثل 09121234567. دعوت پیامک می‌شود و ورود با «فراموشی رمز» همین شماره است."
+          hint="مثل 09121234567. پیامک دعوت برای این شماره فرستاده می‌شود و کاربر از مسیر فعال‌سازی حساب (یا اپ کارگاه برای سرپرست) وارد می‌شود."
         >
-          <TextInput ltr value={mobile} onChange={(event) => setMobile(event.target.value)} inputMode="tel" />
+          <TextInput
+            ltr
+            value={mobile}
+            onChange={(event) => {
+              setMobile(event.target.value);
+              setFieldErrors((prev) => ({ ...prev, mobile: '' }));
+            }}
+            inputMode="tel"
+          />
         </FormField>
-        <FormField label="ایمیل" hint="اختیاری؛ برای اعلان‌های ایمیلی.">
-          <TextInput ltr value={email} onChange={(event) => setEmail(event.target.value)} inputMode="email" />
+        <FormField label="ایمیل" error={touched ? errors.email : undefined} hint="اختیاری؛ برای اعلان‌های ایمیلی.">
+          <TextInput
+            ltr
+            value={email}
+            onChange={(event) => {
+              setEmail(event.target.value);
+              setFieldErrors((prev) => ({ ...prev, email: '' }));
+            }}
+            inputMode="email"
+          />
         </FormField>
-        <FormField label="پروژه" required error={touched ? errors.project : undefined}>
-          <ProjectSelect projects={data.projects} value={projectId} onChange={setProjectId} />
+        {canManage && (
+          <div className="fg">
+            <span className="lbl">نقش سطح سازمان (اختیاری)</span>
+            <OrgRolePicker
+              roles={data.availableOrgRoles ?? []}
+              selectedIds={orgRoleIds}
+              onToggle={(roleId) =>
+                setOrgRoleIds((prev) => (prev.includes(roleId) ? prev.filter((id) => id !== roleId) : [...prev, roleId]))
+              }
+            />
+            <span className="hint">دسترسی‌های انتخاب‌شده بدون نیاز به عضویت در پروژه در کل پنل اعمال می‌شوند.</span>
+            {touched && errors.orgRoles && <span className="hint err">{errors.orgRoles}</span>}
+          </div>
+        )}
+        <FormField
+          label={canManage ? 'افزودن به پروژه (اختیاری)' : 'پروژه'}
+          required={projectRequired}
+          error={touched ? errors.project : undefined}
+          hint={canManage ? 'می‌توانید فعلاً خالی بگذارید و بعداً از فهرست کاربران به پروژه اضافه کنید.' : undefined}
+        >
+          <ProjectSelect
+            projects={data.projects}
+            value={projectId}
+            allowNone={canManage}
+            onChange={(next) => {
+              setProjectId(next);
+              if (!next) setRoles([]);
+            }}
+          />
         </FormField>
-        <div className="fg">
-          <span className="lbl">نقش در این پروژه</span>
-          <RolePicker roles={roles} onToggle={(role) => setRoles((previous) => toggleIn(previous, role))} />
-          {touched && errors.roles && <span className="hint err">{errors.roles}</span>}
-        </div>
+        {projectId && (
+          <div className="fg">
+            <span className="lbl">
+              نقش در این پروژه <span className="req">*</span>
+            </span>
+            <RolePicker roles={roles} onToggle={(role) => setRoles((previous) => toggleIn(previous, role))} />
+            {touched && errors.roles && <span className="hint err">{errors.roles}</span>}
+          </div>
+        )}
+        {canManage && unassignedContact && (
+          <Checkbox
+            className="ai-s"
+            checked={sendOrgInviteSms}
+            onChange={(event) => setSendOrgInviteSms(event.target.checked)}
+            label={
+              <span className="col" style={{ gap: 2 }}>
+                <span>ارسال پیامک دعوت سازمانی همین الان</span>
+                <span className="t-xs tx5">
+                  اگر قرار است بعداً به پروژه‌ای (مثلاً به‌عنوان سرپرست کارگاه) اضافه شود، این گزینه را خاموش بگذارید تا پیامک متناسب با نقش پروژه‌ای‌اش ارسال شود.
+                </span>
+              </span>
+            }
+          />
+        )}
         {error && (
           <Alert tone="err" icon="alert-octagon">
             {error}

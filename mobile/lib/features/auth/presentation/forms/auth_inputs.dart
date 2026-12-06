@@ -1,6 +1,6 @@
 import 'package:formz/formz.dart';
-import 'package:projeyar_field/core/l10n/fa_num.dart';
-import 'package:projeyar_field/features/auth/domain/value_objects/mobile_number.dart';
+import 'package:arcban/core/l10n/fa_num.dart';
+import 'package:arcban/features/auth/domain/value_objects/mobile_number.dart';
 
 enum MobileError {
   empty,
@@ -8,7 +8,8 @@ enum MobileError {
 
   String get message => switch (this) {
     MobileError.empty => 'شمارهٔ همراه را وارد کنید.',
-    MobileError.invalid => 'شمارهٔ همراه ۱۱ رقم است و با ۰۹ شروع می‌شود؛ مثل ۰۹۱۲۳۴۵۶۷۸۹.',
+    MobileError.invalid =>
+      'شمارهٔ همراه ۱۱ رقم است و با ۰۹ شروع می‌شود؛ مثل ۰۹۱۲۳۴۵۶۷۸۹.',
   };
 }
 

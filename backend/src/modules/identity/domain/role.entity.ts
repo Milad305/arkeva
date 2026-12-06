@@ -69,3 +69,21 @@ const OrgRoleGrantSchema = defineEntity({
 
 export class OrgRoleGrant extends OrgRoleGrantSchema.class {}
 OrgRoleGrantSchema.setClass(OrgRoleGrant);
+
+/**
+ * نقش سطح سازمان کاربر (F01 ۵.۶؛ تصمیم کاربر 1405/09/12): هر نقش سیستمی یا سفارشی (W27)
+ * که در سطح سازمان به کاربر اختصاص یافته و دسترسی‌هایش بدون عضویت در پروژه اعمال می‌شود.
+ */
+const UserOrgRoleSchema = defineEntity({
+  name: 'UserOrgRole',
+  tableName: 'user_org_role',
+  properties: {
+    orgId: p.uuid().primary(),
+    userId: p.uuid().primary(),
+    roleId: p.uuid().primary(),
+    createdAt: createdAtColumn(),
+  },
+});
+
+export class UserOrgRole extends UserOrgRoleSchema.class {}
+UserOrgRoleSchema.setClass(UserOrgRole);

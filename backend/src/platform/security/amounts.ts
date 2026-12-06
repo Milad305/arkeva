@@ -37,7 +37,11 @@ export class AmountInterceptor implements NestInterceptor {
     const request = execution.switchToHttp().getRequest<Request>();
     const projectId = typeof request.params['projectId'] === 'string' ? request.params['projectId'] : null;
     const access = this.context.access;
-    const canView = !!access && (access.isOrgAdmin || (projectId !== null && (access.projects.get(projectId)?.has('cbs.view_amounts') ?? false)));
+    const canView =
+      !!access &&
+      (access.isOrgAdmin ||
+        access.orgPermissions.has('cbs.view_amounts') ||
+        (projectId !== null && (access.projects.get(projectId)?.has('cbs.view_amounts') ?? false)));
     if (canView) return next.handle();
     const set = new Set(keys);
     return next.handle().pipe(map((body: unknown) => redactAmounts(body, set)));

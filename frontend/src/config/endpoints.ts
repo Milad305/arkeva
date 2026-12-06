@@ -64,6 +64,7 @@ export const ENDPOINTS = {
   // ویزارد ساخت — features/project-setup.md ۱۲ (project.create)
   PROJECT_DRAFTS: '/projects/drafts',
   PROJECT_DRAFT: (id: EntityId) => `/projects/drafts/${id}`,
+  PROJECT_DRAFT_IMAGE: (id: EntityId) => `/projects/drafts/${id}/image`,
   PROJECT_DRAFT_CREATE: (id: EntityId) => `/projects/drafts/${id}/create`,
   PROJECT_DRAFT_OPTIONS: '/projects/drafts/options', // [پیش‌فرض فنی]
   PROJECT_DRAFT_SCHEDULE_PREVIEW: '/projects/drafts/schedule-preview', // [پیش‌فرض فنی]
@@ -172,9 +173,21 @@ export const ENDPOINTS = {
   PLAN_DRAFT_IMPACT: (projectId: EntityId) => `/projects/${projectId}/plan-draft/impact`,
   PLAN_DRAFT_APPLY: (projectId: EntityId) => `/projects/${projectId}/plan-draft/apply`, // plan.apply
 
-  // CBS
+  // CBS & دفتر هزینه‌های واقعی (F05 / F06)
   CBS_TREE: (projectId: EntityId) => `/projects/${projectId}/cbs`,
   CBS_ITEM: (projectId: EntityId, itemId: EntityId) => `/projects/${projectId}/cbs/${itemId}`,
+  COSTS_COMPLETE_THROUGH: (projectId: EntityId) => `/projects/${projectId}/costs-complete-through`, // cost.set_cutoff (OD-19)
+  COST_ENTRIES: (projectId: EntityId) => `/projects/${projectId}/cost-entries`, // GET cost.view · POST cost.create
+  COST_ENTRIES_POST: (projectId: EntityId) => `/projects/${projectId}/cost-entries/post`, // POST cost.post
+  COST_ENTRY_CORRECT: (projectId: EntityId, entryId: EntityId) =>
+    `/projects/${projectId}/cost-entries/${entryId}/correct`, // POST cost.reverse
+  COST_ENTRY_DELETE: (projectId: EntityId, entryId: EntityId) =>
+    `/projects/${projectId}/cost-entries/${entryId}`, // DELETE cost.create
+  COST_IMPORTS: (projectId: EntityId) => `/projects/${projectId}/cost-imports`, // POST cost.import
+  COST_IMPORT_IMPORT: (projectId: EntityId, batchId: EntityId) =>
+    `/projects/${projectId}/cost-imports/${batchId}/import`, // POST cost.import
+  COST_IMPORT_POST: (projectId: EntityId, batchId: EntityId) =>
+    `/projects/${projectId}/cost-imports/${batchId}/post`, // POST cost.post
   BUDGET_REVISIONS: (projectId: EntityId) => `/projects/${projectId}/budget-revisions`, // cbs.view | cbs.request_revision
   BUDGET_REVISION_DECIDE: (
     projectId: EntityId,
@@ -185,6 +198,10 @@ export const ENDPOINTS = {
   CBS_DRAFT_OPS: (projectId: EntityId) => `/projects/${projectId}/plan-draft/cbs/ops`, // plan.edit_draft
   CBS_DRAFT_OPS_PREVIEW: (projectId: EntityId) =>
     `/projects/${projectId}/plan-draft/cbs/ops/preview`, // plan.edit_draft
+  CBS_IMPORT_TEMPLATE: (projectId: EntityId) =>
+    `/projects/${projectId}/plan-draft/cbs/import/template`, // plan.edit_draft (فایل .xlsx)
+  CBS_IMPORT_INSPECT: (projectId: EntityId) =>
+    `/projects/${projectId}/plan-draft/cbs/import/inspect`, // plan.edit_draft
   CBS_IMPORT_PREVIEW: (projectId: EntityId) =>
     `/projects/${projectId}/plan-draft/cbs/import/preview`, // plan.edit_draft
   CBS_IMPORT_CONFIRM: (projectId: EntityId) =>
@@ -196,10 +213,18 @@ export const ENDPOINTS = {
   LINKS_DRAFT_OPS: (projectId: EntityId) => `/projects/${projectId}/plan-draft/links/ops`, // plan.edit_draft
   LINKS_DRAFT_OPS_PREVIEW: (projectId: EntityId) =>
     `/projects/${projectId}/plan-draft/links/ops/preview`, // plan.edit_draft
+  LINKS_IMPORT_TEMPLATE: (projectId: EntityId) =>
+    `/projects/${projectId}/plan-draft/links/import/template`, // plan.edit_draft (فایل .xlsx)
+  LINKS_IMPORT_INSPECT: (projectId: EntityId) =>
+    `/projects/${projectId}/plan-draft/links/import/inspect`, // plan.edit_draft
   LINKS_IMPORT_PREVIEW: (projectId: EntityId) =>
     `/projects/${projectId}/plan-draft/links/import/preview`, // plan.edit_draft
   LINKS_IMPORT_CONFIRM: (projectId: EntityId) =>
     `/projects/${projectId}/plan-draft/links/import/confirm`, // plan.edit_draft
+  LINKS_AUTO_MATCH_PREVIEW: (projectId: EntityId) =>
+    `/projects/${projectId}/plan-draft/links/auto-match/preview`, // plan.edit_draft
+  LINKS_AUTO_MATCH_APPLY: (projectId: EntityId) =>
+    `/projects/${projectId}/plan-draft/links/auto-match/apply`, // plan.edit_draft
 
   // Risks — features/risk.md ۱۰
   PROJECT_RISKS: (projectId: EntityId) => `/projects/${projectId}/risks`, // risk.view | risk.create
@@ -246,10 +271,16 @@ export const ENDPOINTS = {
 
   // Settings
   PROJECT_SETTINGS: (projectId: EntityId) => `/projects/${projectId}/settings`,
+  PROJECT_IMAGE: (projectId: EntityId) => `/projects/${projectId}/image`, // project.settings.edit
   // تنظیمات W28–W30 — project-setup.md ۱۲، notifications.md ۹، 04 ۸
   PROJECT_CALENDAR: (projectId: EntityId) => `/projects/${projectId}/calendar`, // project.settings.edit
   PROJECT_CALENDAR_OFFICIAL: (projectId: EntityId, year: number) =>
     `/projects/${projectId}/calendar/official-holidays/${year}`, // project.settings.edit
+  CALENDAR_OFFICIAL_HOLIDAYS: (year: number) => `/calendar/official-holidays?year=${year}`, // @Authenticated
+  ORG_OFFICIAL_HOLIDAYS: (year?: number) =>
+    year !== undefined ? `/org/official-holidays?year=${year}` : '/org/official-holidays', // org.settings
+  ORG_OFFICIAL_HOLIDAYS_OVERRIDE: '/org/official-holidays/override', // org.settings
+  ORG_OFFICIAL_HOLIDAY: (holidayId: EntityId) => `/org/official-holidays/${holidayId}`, // org.settings
   APPROVAL_ROUTES_PUT: (projectId: EntityId) => `/projects/${projectId}/approval-routes`, // approval_routes.manage
   PROJECT_PERIOD_CLOSE: (projectId: EntityId, periodId: EntityId) =>
     `/projects/${projectId}/periods/${periodId}/close`, // period.close

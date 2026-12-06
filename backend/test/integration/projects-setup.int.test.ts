@@ -23,6 +23,7 @@ function api(user: UserKey) {
     put: (path: string, body: object) => agent.put(path).set(auth).send(body),
     patch: (path: string, body: object) => agent.patch(path).set(auth).send(body),
     del: (path: string) => agent.delete(path).set(auth),
+    upload: (path: string, file: Buffer, fileName: string) => agent.post(path).set(auth).attach('file', file, fileName),
   };
 }
 
@@ -319,15 +320,79 @@ describe('F02 ۷ — تنظیمات پروژه', () => {
   });
 });
 
-describe('F02 ۶ — تعطیلات رسمی سازمان (تصمیم کاربر 1405/08/22)', () => {
-  it('F02 ۶ — مدیر سازمان تعطیلی قمری می‌افزاید؛ فهرست سال آن را با منبع سازمان دارد؛ تکرار و بی‌دسترسی رد', async () => {
-    const date = iso(1405, 4, 14);
-    await api('admin').post('/v1/org/official-holidays', { date, title: 'عاشورا' }).expect(201);
-    const list = data<{ date: string; title: string; source: string }[]>((await api('pm').get('/v1/calendar/official-holidays?year=1405').expect(200)).body);
-    expect(list).toContainEqual({ date, title: 'عاشورا', source: 'org' });
-    expect(list).toContainEqual({ date: iso(1405, 1, 1), title: 'عید نوروز', source: 'system' });
+describe('F02 ۶ — تعطیلات رسمی سازمان، جابه‌جایی، لغو و همگام‌سازی خودکار (تصمیم کاربر 1405/09/09)', () => {
+  it('AC-PS-10، F02 ۶ — تقویم خورشیدی+قمری، افزودن/جابه‌جایی/لغو/بازگردانی، همگام‌سازی خودکار پروژه‌های باز و ۴۰۴ سازمان دیگر', async () => {
+    // ابتدا تعطیلات رسمی ۱۴۰۵ را به تقویم پروژهٔ existing اضافه می‌کنیم تا پوشش سال ۱۴۰۵ داشته باشد
+    await api('pm').post(`/v1/projects/${org.projects.existing}/calendar/official-holidays/1405`).expect(200);
+    const eventsBefore = (await eventsOf(org.projects.existing)).length;
+
+    // ۱) افزودن تعطیلی اضطراری جدید توسط مدیر سازمان + همگام‌سازی خودکار پروژهٔ فعال
+    const suddenDate = iso(1405, 9, 14);
+    const added = data<{ id: string; syncedProjectsCount: number }>(
+      (await api('admin').post('/v1/org/official-holidays', { date: suddenDate, title: 'تعطیلی اضطراری آلودگی هوا' }).expect(201)).body,
+    );
+    expect(added.syncedProjectsCount).toBeGreaterThanOrEqual(1);
+    expect((await eventsOf(org.projects.existing)).length).toBe(eventsBefore + 1);
+    expect((await eventsOf(org.projects.existing)).at(-1)).toEqual({
+      type: 'ProjectSettingsChanged',
+      payload: { v: 1, section: 'calendar', fields: ['holidays'] },
+    });
+
+    const list = data<{ id?: string; date: string; title: string; source: string; category: string }[]>(
+      (await api('pm').get('/v1/calendar/official-holidays?year=1405').expect(200)).body,
+    );
+    expect(list.some((item) => item.date === iso(1405, 1, 1) && item.source === 'system')).toBe(true);
+    expect(list.some((item) => item.category === 'lunar' && item.title.includes('عاشورا'))).toBe(true);
+    expect(list).toContainEqual(expect.objectContaining({ id: added.id, date: suddenDate, title: 'تعطیلی اضطراری آلودگی هوا', source: 'org' }));
+
+    // ۲) جابه‌جایی تاریخ یک تعطیلی قمری پایه (مثلاً عید فطر ۱۹ اسفند ← ۲۱ اسفند)
+    const eidOrigin = iso(1405, 12, 19);
+    const eidMoved = iso(1405, 12, 21);
+    const movedRes = data<{ holiday: { id: string; date: string; source: string; replacesDate: string }; syncedProjectsCount: number }>(
+      (
+        await api('admin')
+          .put('/v1/org/official-holidays/override', { replacesDate: eidOrigin, kind: 'moved', date: eidMoved, title: 'عید سعید فطر (استهلال)' })
+          .expect(200)
+      ).body,
+    );
+    expect(movedRes.holiday).toMatchObject({ date: eidMoved, source: 'moved', replacesDate: eidOrigin });
+
+    // بررسی همگام شدن تقویم پروژهٔ existing با تاریخ جابه‌جاشده و تعطیلی اضطراری
+    const projSettings = data<{ calendar: { holidays: { date: string; title: string; type: string }[] } }>(
+      (await api('pm').get(`/v1/projects/${org.projects.existing}/settings`).expect(200)).body,
+    );
+    expect(projSettings.calendar.holidays).toContainEqual(expect.objectContaining({ date: suddenDate, type: 'official' }));
+    expect(projSettings.calendar.holidays).toContainEqual(expect.objectContaining({ date: eidMoved, title: 'عید سعید فطر (استهلال)', type: 'official' }));
+    expect(projSettings.calendar.holidays.some((h) => h.date === eidOrigin)).toBe(false);
+
+    // ۳) لغو یک تعطیلی پایه و سپس بازگردانی آن در نمای مدیریتی
+    const cancelOrigin = iso(1405, 1, 2);
+    await api('admin').put('/v1/org/official-holidays/override', { replacesDate: cancelOrigin, kind: 'removed' }).expect(200);
+    const adminView = data<{ active: { date: string }[]; removed: { id: string; date: string }[] }>(
+      (await api('admin').get('/v1/org/official-holidays?year=1405').expect(200)).body,
+    );
+    expect(adminView.active.some((h) => h.date === cancelOrigin)).toBe(false);
+    const removedEntry = adminView.removed.find((h) => h.date === cancelOrigin);
+    expect(removedEntry).toBeDefined();
+
+    // ۴) جداسازی دو سازمان (RLS ← ۴۰۴ برای شناسهٔ سازمان دیگر)
+    const otherOrg = await seedOrg(test.owner, {
+      name: 'سازمان دوم',
+      users: { rivalAdmin: { mobile: '09141999901', orgAdmin: true } },
+      projects: {},
+    });
+    const rivalToken = (await signIn(test, nextIp(), otherOrg.users.rivalAdmin.mobile)).accessToken;
+    await test.http(nextIp()).patch(`/v1/org/official-holidays/${added.id}`).set('Authorization', `Bearer ${rivalToken}`).send({ title: 'نفوذ' }).expect(404);
+    await test.http(nextIp()).delete(`/v1/org/official-holidays/${added.id}`).set('Authorization', `Bearer ${rivalToken}`).expect(404);
+
+    // ۵) بازگردانی تعطیلی لغوشده و بررسی خطاهای اعتبارسنجی و دسترسی
+    await api('admin').del(`/v1/org/official-holidays/${removedEntry!.id}`).expect(200);
+    const afterRestore = data<{ date: string }[]>((await api('pm').get('/v1/calendar/official-holidays?year=1405').expect(200)).body);
+    expect(afterRestore.some((h) => h.date === cancelOrigin)).toBe(true);
+
     await api('admin').post('/v1/org/official-holidays', { date: iso(1405, 1, 1), title: 'تکراری' }).expect(400);
     await api('pm').post('/v1/org/official-holidays', { date: iso(1405, 5, 1), title: 'x' }).expect(403);
+    await api('pm').get('/v1/org/official-holidays?year=1405').expect(403);
   });
 });
 
@@ -382,5 +447,57 @@ describe('برش ۱ — دعوت در ویزارد', () => {
     );
     expect(rows).toEqual([{ status: 'pending', role_codes: ['supervisor'], user_status: 'invited' }]);
     expect(test.sms.sent.at(-1)).toMatchObject({ to: '09129990000' });
+  });
+});
+
+describe('F02 ۵.۱ و ۷ — تصویر پروژه در ویزارد و تنظیمات عمومی', () => {
+  // یک PNG 1x1 معتبر برای آزمون بارگذاری و دریافت با لینک امضاشده
+  const PNG_1X1 = Buffer.from(
+    '89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360000000020001e221bc330000000049454e44ae426082',
+    'hex',
+  );
+
+  it('بارگذاری تصویر روی پیش‌نویس ویزارد به پروژه منتقل می‌شود و در تنظیمات قابل تغییر و حذف است', async () => {
+    const draft = data<{ id: string }>(
+      (await api('admin').post('/v1/projects/drafts', draftBody({ basic: { code: `PRJ-${year()}-075`, name: 'پروژهٔ با تصویر' }, team: { members: [] } })).expect(201)).body,
+    );
+
+    // فایل غیرتصویری با ۴۲۲ رد می‌شود
+    await api('admin').upload(`/v1/projects/drafts/${draft.id}/image`, Buffer.from('not-an-image'), 'bad.txt').expect(422);
+
+    const draftUploaded = data<{ imageKey: string; imageUrl: string; imageName: string }>(
+      (await api('admin').upload(`/v1/projects/drafts/${draft.id}/image`, PNG_1X1, 'tower.png').expect(200)).body,
+    );
+    expect(draftUploaded.imageKey).toContain(`/wizard-drafts/${draft.id}/`);
+    expect(draftUploaded.imageUrl).toMatch(/^\/v1\/files\/content\?token=/);
+
+    // ساخت پروژه باید تصویر پیش‌نویس را به کلید نهایی پروژه منتقل کند
+    const created = data<{ projectId: string }>((await api('admin').post(`/v1/projects/drafts/${draft.id}/create`).expect(201)).body);
+    const detail = data<{ imageKey: string | null; imageUrl: string | null }>((await api('admin').get(`/v1/projects/${created.projectId}`).expect(200)).body);
+    expect(detail.imageKey).toContain(`/project/${created.projectId}/cover/`);
+    expect(detail.imageUrl).toMatch(/^\/v1\/files\/content\?token=/);
+
+    // دریافت محتوای لینک امضاشده دقیقاً همان بایت‌های PNG را برمی‌گرداند
+    const fetched = await api('admin').get(detail.imageUrl as string).buffer(true).expect(200);
+    expect(Buffer.compare(fetched.body as Buffer, PNG_1X1)).toBe(0);
+
+    // خواندن از فهرست پروژه‌ها و تنظیمات عمومی هم imageUrl برمی‌گرداند
+    const list = data<{ id: string; imageUrl: string | null }[]>((await api('admin').get('/v1/projects').expect(200)).body);
+    expect(list.find((row) => row.id === created.projectId)?.imageUrl).toMatch(/^\/v1\/files\/content\?token=/);
+    const settings = data<{ general: { imageUrl: string | null } }>((await api('admin').get(`/v1/projects/${created.projectId}/settings`).expect(200)).body);
+    expect(settings.general.imageUrl).toMatch(/^\/v1\/files\/content\?token=/);
+
+    // تغییر تصویر و سپس حذف در تنظیمات پروژه
+    const replaced = data<{ imageKey: string; imageUrl: string }>(
+      (await api('admin').upload(`/v1/projects/${created.projectId}/image`, PNG_1X1, 'new-cover.png').expect(200)).body,
+    );
+    expect(replaced.imageKey).not.toBe(detail.imageKey);
+
+    const removed = data<{ imageKey: string | null; imageUrl: string | null }>(
+      (await api('admin').del(`/v1/projects/${created.projectId}/image`).expect(200)).body,
+    );
+    expect(removed).toEqual({ imageKey: null, imageName: null, imageUrl: null });
+    const afterDelete = data<{ imageUrl: string | null }>((await api('admin').get(`/v1/projects/${created.projectId}`).expect(200)).body);
+    expect(afterDelete.imageUrl).toBeNull();
   });
 });

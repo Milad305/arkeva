@@ -64,7 +64,9 @@ export interface OrgUserDto {
   mobile: string;
   /** «ناظر · ۲ پروژهٔ دیگر» */
   note: string | null;
+  status?: 'active' | 'invited';
   alreadyMember: boolean;
+  alreadyInvited?: boolean;
 }
 
 export interface AddMemberRequest {

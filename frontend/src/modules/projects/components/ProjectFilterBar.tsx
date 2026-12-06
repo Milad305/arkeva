@@ -1,13 +1,11 @@
-import { useEffect, useState } from 'react';
-
 import { PROJECT_STATUS } from '@/config/constants';
 import { AppButton } from '@/shared/components/ui/AppButton';
 import { Card } from '@/shared/components/ui/Card';
 import { Chip } from '@/shared/components/ui/Chip';
+import { DatePickerInput } from '@/shared/components/ui/DatePickerInput';
 import { Select, type SelectOption } from '@/shared/components/ui/Select';
 import { SegmentedControl } from '@/shared/components/ui/Tabs';
 import { TextInput } from '@/shared/components/ui/TextInput';
-import { jalaliToIso } from '@/shared/utils/date';
 import { toFaDigits } from '@/shared/utils/num';
 import type { ProjectListView, ProjectSortKey, StatusFilter } from '../hooks/useProjectListView';
 
@@ -175,47 +173,28 @@ export function ProjectFilterBar({ view, mode, onModeChange }: ProjectFilterBarP
  */
 function FinishRange({ view }: { view: ProjectListView }) {
   const { filters, setFilter } = view;
-  const [raw, setRaw] = useState({ finishFrom: '', finishTo: '' });
-
-  // «پاک کردن فیلترها» باید متن ورودی‌ها را هم پاک کند
-  useEffect(() => {
-    if (filters.finishFrom === null && filters.finishTo === null) {
-      setRaw((current) => (current.finishFrom === '' && current.finishTo === '' ? current : { finishFrom: '', finishTo: '' }));
-    }
-  }, [filters.finishFrom, filters.finishTo]);
-
-  const field = (key: 'finishFrom' | 'finishTo', label: string, placeholder: string) => {
-    const value = raw[key];
-    const parsed = value.trim() === '' ? null : jalaliToIso(value);
-    return (
-      <TextInput
-        size="sm"
-        ltr
-        icon={key === 'finishFrom' ? 'calendar' : undefined}
-        style={{ width: 118 }}
-        value={value}
-        placeholder={placeholder}
-        aria-label={label}
-        invalid={value.trim() !== '' && !parsed}
-        onChange={(event) => {
-          const next = event.target.value;
-          setRaw((current) => ({ ...current, [key]: next }));
-          if (next.trim() === '') setFilter(key, null);
-          else {
-            const iso = jalaliToIso(next);
-            if (iso) setFilter(key, iso);
-          }
-        }}
-      />
-    );
-  };
 
   return (
     <span className="row g6" title="فیلتر روی پایان برنامه‌ای">
       <span className="t-xs tx5 nowrap">پایان از</span>
-      {field('finishFrom', 'پایان برنامه‌ای از', '۱۴۰۴/۰۱/۰۱')}
+      <DatePickerInput
+        size="sm"
+        value={filters.finishFrom}
+        onChange={(iso) => setFilter('finishFrom', iso)}
+        placeholder="۱۴۰۴/۰۱/۰۱"
+        aria-label="پایان برنامه‌ای از"
+        style={{ width: 132 }}
+      />
       <span className="t-xs tx5">تا</span>
-      {field('finishTo', 'پایان برنامه‌ای تا', '۱۴۰۵/۱۲/۲۹')}
+      <DatePickerInput
+        size="sm"
+        icon={false}
+        value={filters.finishTo}
+        onChange={(iso) => setFilter('finishTo', iso)}
+        placeholder="۱۴۰۵/۱۲/۲۹"
+        aria-label="پایان برنامه‌ای تا"
+        style={{ width: 124 }}
+      />
     </span>
   );
 }

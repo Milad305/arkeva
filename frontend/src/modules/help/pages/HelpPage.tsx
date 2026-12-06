@@ -42,7 +42,7 @@ export default function HelpPage() {
         <section className="card help-hero">
           <div className="col g12" style={{ padding: '28px 32px', maxWidth: 720 }}>
             <span className="eyebrow" style={{ color: '#F4B17C' }}>
-              مرکز راهنمای پروژه‌یار
+              مرکز راهنمای آرکبان
             </span>
             <h1 className="h-t1" style={{ color: '#FFFFFF', margin: 0 }}>
               چه کمکی لازم دارید؟
@@ -212,7 +212,7 @@ export default function HelpPage() {
 
             <div className="row g10 t-xs tx5" style={{ padding: '0 4px' }}>
               <Icon name="info" size={14} />
-              <span className="grow">{`پروژه‌یار وب ${toFaDigits(APP_VERSION.web)} · اندروید ${toFaDigits(APP_VERSION.android)}`}</span>
+              <span className="grow">{`آرکبان وب ${toFaDigits(APP_VERSION.web)} · اندروید ${toFaDigits(APP_VERSION.android)}`}</span>
             </div>
           </div>
         </div>

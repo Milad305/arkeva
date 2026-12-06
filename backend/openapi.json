@@ -551,6 +551,100 @@
         ],
         "type": "object"
       },
+      "AutoMatchApplyDto": {
+        "properties": {
+          "draftRevision": {
+            "description": "قفل خوش‌بینانهٔ نسخهٔ کاری (F04 ۳)",
+            "type": "number"
+          },
+          "links": {
+            "description": "حداکثر ۲۰٬۰۰۰ اتصال در یک ذخیرهٔ اتمیک",
+            "items": {
+              "$ref": "#/components/schemas/AutoMatchApplyLinkDto"
+            },
+            "type": "array"
+          },
+          "scope": {
+            "enum": [
+              "unlinked_only",
+              "replace_all"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "draftRevision",
+          "scope",
+          "links"
+        ],
+        "type": "object"
+      },
+      "AutoMatchApplyLinkDto": {
+        "properties": {
+          "amount": {
+            "type": "object"
+          },
+          "cbsItemId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "quantity": {
+            "type": "object"
+          },
+          "useRemaining": {
+            "description": "در صورت نبود دسترسی مشاهدهٔ مبلغ یا تخصیص کامل مانده، سرور کل مانده را می‌گذارد",
+            "type": "boolean"
+          },
+          "wbsItemId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "wbsItemId",
+          "cbsItemId"
+        ],
+        "type": "object"
+      },
+      "AutoMatchOptionsDto": {
+        "properties": {
+          "matchExactCode": {
+            "type": "boolean"
+          },
+          "matchPathAndTitle": {
+            "type": "boolean"
+          },
+          "matchPrefixedCode": {
+            "type": "boolean"
+          },
+          "matchUniqueTitle": {
+            "type": "boolean"
+          },
+          "scope": {
+            "enum": [
+              "unlinked_only",
+              "replace_all"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AutoMatchPreviewDto": {
+        "properties": {
+          "draftRevision": {
+            "description": "قفل خوش‌بینانهٔ نسخهٔ کاری (F04 ۳)",
+            "type": "number"
+          },
+          "options": {
+            "$ref": "#/components/schemas/AutoMatchOptionsDto"
+          }
+        },
+        "required": [
+          "draftRevision"
+        ],
+        "type": "object"
+      },
       "BuildImportDto": {
         "properties": {
           "openingProgress": {
@@ -1898,11 +1992,22 @@
             "example": "09121234567",
             "type": "string"
           },
+          "orgRoleIds": {
+            "description": "نقش‌های سطح سازمان (سیستمی یا سفارشی W27؛ نیازمند users.manage)",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          },
           "projectId": {
+            "description": "اختیاری با users.manage (تصمیم کاربر 1405/09/12)",
             "format": "uuid",
+            "nullable": true,
             "type": "string"
           },
           "roles": {
+            "description": "در صورت انتخاب پروژه دست‌کم یک نقش لازم است",
             "items": {
               "enum": [
                 "planner",
@@ -1918,9 +2023,7 @@
         },
         "required": [
           "fullName",
-          "mobile",
-          "projectId",
-          "roles"
+          "mobile"
         ],
         "type": "object"
       },
@@ -2165,6 +2268,36 @@
             "type": "boolean"
           }
         },
+        "type": "object"
+      },
+      "OrgHolidayOverrideRequest": {
+        "properties": {
+          "date": {
+            "description": "تاریخ جدید در حالت جابه‌جایی",
+            "format": "date",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "moved",
+              "removed"
+            ],
+            "type": "string"
+          },
+          "replacesDate": {
+            "description": "تاریخ اصلی تعطیلی در تقویم پایهٔ کشور",
+            "format": "date",
+            "type": "string"
+          },
+          "title": {
+            "description": "عنوان جدید در حالت جابه‌جایی یا ویرایش",
+            "type": "string"
+          }
+        },
+        "required": [
+          "replacesDate",
+          "kind"
+        ],
         "type": "object"
       },
       "OrgHolidayRequest": {
@@ -2503,6 +2636,14 @@
             "format": "uuid",
             "type": "string"
           },
+          "imageKey": {
+            "nullable": true,
+            "type": "string"
+          },
+          "imageUrl": {
+            "nullable": true,
+            "type": "string"
+          },
           "manager": {
             "$ref": "#/components/schemas/PersonRefResponse"
           },
@@ -2592,6 +2733,8 @@
           "progress",
           "atRisk",
           "wizardIncomplete",
+          "imageKey",
+          "imageUrl",
           "description",
           "managerUserId",
           "plannedStart",
@@ -2648,6 +2791,14 @@
           },
           "id": {
             "format": "uuid",
+            "type": "string"
+          },
+          "imageKey": {
+            "nullable": true,
+            "type": "string"
+          },
+          "imageUrl": {
+            "nullable": true,
             "type": "string"
           },
           "manager": {
@@ -2716,7 +2867,9 @@
           "mspLinked",
           "progress",
           "atRisk",
-          "wizardIncomplete"
+          "wizardIncomplete",
+          "imageKey",
+          "imageUrl"
         ],
         "type": "object"
       },
@@ -3816,6 +3969,18 @@
         },
         "type": "object"
       },
+      "UpdateOrgHolidayRequest": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "UpdateRolesDto": {
         "properties": {
           "roles": {
@@ -3898,11 +4063,16 @@
         "properties": {
           "isOrgAdmin": {
             "type": "boolean"
+          },
+          "orgRoleIds": {
+            "description": "نقش‌های سطح سازمان (سیستمی یا سفارشی W27)",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
           }
         },
-        "required": [
-          "isOrgAdmin"
-        ],
         "type": "object"
       },
       "UserPreferencesResponse": {
@@ -4088,8 +4258,13 @@
             "example": "PRJ-1405-001",
             "type": "string"
           },
+          "imageKey": {
+            "description": "کلید ذخیره‌سازی تصویر پیش‌نویس",
+            "nullable": true,
+            "type": "string"
+          },
           "imageName": {
-            "description": "با ذخیره‌سازی فایل می‌آید؛ فعلاً نادیده",
+            "description": "نام فایل تصویر انتخاب‌شده",
             "nullable": true,
             "type": "string"
           },
@@ -6343,7 +6518,7 @@
     },
     "/v1/calendar/official-holidays": {
       "get": {
-        "description": "ثابت‌های خورشیدی + افزوده‌های سازمان",
+        "description": "تعطیلات رسمی خورشیدی و قمری تقویم کشور به‌همراه بازنویسی‌های سازمان",
         "operationId": "getOfficialHolidays",
         "parameters": [
           {
@@ -6431,7 +6606,7 @@
             "access-token": []
           }
         ],
-        "summary": "تعطیلات رسمی یک سال شمسی",
+        "summary": "تعطیلات رسمی فعال یک سال شمسی",
         "tags": [
           "تنظیمات پروژه"
         ],
@@ -10331,8 +10506,100 @@
       }
     },
     "/v1/org/official-holidays": {
+      "get": {
+        "description": "شامل تعطیلات فعال (سیستمی، جابه‌جاشده، افزوده) و تعطیلات پایهٔ لغوشده",
+        "operationId": "getOrgOfficialHolidaysAdmin",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "year",
+            "required": true,
+            "schema": {
+              "example": 1405,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/FreeformResponse"
+                    },
+                    "success": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "ورودی نادرست (details.fields)"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "نیاز به ورود"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "بی‌دسترسی؛ details.requiredPermission"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "خطای سرور با کد پیگیری"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "نمای مدیریتی تعطیلات رسمی سازمان در یک سال شمسی",
+        "tags": [
+          "تنظیمات پروژه"
+        ],
+        "x-permission": "org.settings"
+      },
       "post": {
-        "description": "قمری یا ناگهانی (تصمیم کاربر 1405/08/22)",
+        "description": "افزودن تعطیلی رسمی + همگام‌سازی خودکار تقویم پروژه‌های فعال و پیش‌نویس (تصمیم کاربر 1405/09/09)",
         "operationId": "addOrgOfficialHoliday",
         "parameters": [],
         "requestBody": {
@@ -10417,7 +10684,315 @@
             "access-token": []
           }
         ],
-        "summary": "افزودن تعطیلی رسمی سازمان",
+        "summary": "افزودن تعطیلی رسمی جدید یا اضطراری سازمان",
+        "tags": [
+          "تنظیمات پروژه"
+        ],
+        "x-permission": "org.settings"
+      }
+    },
+    "/v1/org/official-holidays/override": {
+      "put": {
+        "description": "جابه‌جایی یا لغو تعطیلی پایه + همگام‌سازی خودکار پروژه‌های فعال و پیش‌نویس",
+        "operationId": "overrideOrgOfficialHoliday",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrgHolidayOverrideRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/FreeformResponse"
+                    },
+                    "success": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "ورودی نادرست (details.fields)"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "نیاز به ورود"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "بی‌دسترسی؛ details.requiredPermission"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "خطای سرور با کد پیگیری"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "جابه‌جایی تاریخ، ویرایش عنوان یا لغو یک تعطیلی پایهٔ کشور",
+        "tags": [
+          "تنظیمات پروژه"
+        ],
+        "x-permission": "org.settings"
+      }
+    },
+    "/v1/org/official-holidays/{holidayId}": {
+      "delete": {
+        "description": "حذف بازنویسی سازمان + همگام‌سازی خودکار پروژه‌های فعال و پیش‌نویس",
+        "operationId": "deleteOrgOfficialHoliday",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "holidayId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/FreeformResponse"
+                    },
+                    "success": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "ورودی نادرست (details.fields)"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "نیاز به ورود"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "بی‌دسترسی؛ details.requiredPermission"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "نیست یا مال سازمان دیگر است"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "خطای سرور با کد پیگیری"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "حذف تعطیلی افزوده یا بازگردانی تعطیلی پایه به حالت پیش‌فرض",
+        "tags": [
+          "تنظیمات پروژه"
+        ],
+        "x-permission": "org.settings"
+      },
+      "patch": {
+        "description": "ویرایش رکورد بازنویسی سازمان + همگام‌سازی خودکار پروژه‌های فعال و پیش‌نویس",
+        "operationId": "updateOrgOfficialHoliday",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "holidayId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOrgHolidayRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/FreeformResponse"
+                    },
+                    "success": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "ورودی نادرست (details.fields)"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "نیاز به ورود"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "بی‌دسترسی؛ details.requiredPermission"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "نیست یا مال سازمان دیگر است"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "خطای سرور با کد پیگیری"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "ویرایش تاریخ یا عنوان یک تعطیلی سفارشی/جابه‌جاشدهٔ سازمان",
         "tags": [
           "تنظیمات پروژه"
         ],
@@ -11850,6 +12425,235 @@
           }
         ],
         "summary": "ساخت پروژه از پیش‌نویس",
+        "tags": [
+          "ساخت پروژه"
+        ],
+        "x-permission": "project.create"
+      }
+    },
+    "/v1/projects/drafts/{draftId}/image": {
+      "delete": {
+        "operationId": "deleteWizardDraftImage",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "draftId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/FreeformResponse"
+                    },
+                    "success": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "ورودی نادرست (details.fields)"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "نیاز به ورود"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "بی‌دسترسی؛ details.requiredPermission"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "نیست یا مال سازمان دیگر است"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "خطای سرور با کد پیگیری"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "حذف تصویر پیش‌نویس ویزارد",
+        "tags": [
+          "ساخت پروژه"
+        ],
+        "x-permission": "project.create"
+      },
+      "post": {
+        "operationId": "uploadWizardDraftImage",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "draftId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "file": {
+                    "description": "تصویر PNG، JPG یا WebP (حداکثر ۲ مگابایت)",
+                    "format": "binary",
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/FreeformResponse"
+                    },
+                    "success": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "ورودی نادرست (details.fields)"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "نیاز به ورود"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "بی‌دسترسی؛ details.requiredPermission"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "نیست یا مال سازمان دیگر است"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "قاعدهٔ دامنه"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "خطای سرور با کد پیگیری"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "بارگذاری تصویر روی پیش‌نویس ویزارد",
         "tags": [
           "ساخت پروژه"
         ],
@@ -14161,7 +14965,13 @@
           "rate",
           "lump",
           "previousRate",
-          "projectBac"
+          "projectBac",
+          "linkedBudgetTotal",
+          "fileBudget",
+          "linkAmount",
+          "projectedBac",
+          "cbsBudgetTotal",
+          "unallocatedTotal"
         ],
         "x-permission": "cbs.view"
       },
@@ -14319,7 +15129,13 @@
           "rate",
           "lump",
           "previousRate",
-          "projectBac"
+          "projectBac",
+          "linkedBudgetTotal",
+          "fileBudget",
+          "linkAmount",
+          "projectedBac",
+          "cbsBudgetTotal",
+          "unallocatedTotal"
         ],
         "x-permission": "cbs.request_revision"
       }
@@ -14487,7 +15303,13 @@
           "rate",
           "lump",
           "previousRate",
-          "projectBac"
+          "projectBac",
+          "linkedBudgetTotal",
+          "fileBudget",
+          "linkAmount",
+          "projectedBac",
+          "cbsBudgetTotal",
+          "unallocatedTotal"
         ],
         "x-permission": "cbs.approve_revision"
       }
@@ -14655,7 +15477,13 @@
           "rate",
           "lump",
           "previousRate",
-          "projectBac"
+          "projectBac",
+          "linkedBudgetTotal",
+          "fileBudget",
+          "linkAmount",
+          "projectedBac",
+          "cbsBudgetTotal",
+          "unallocatedTotal"
         ],
         "x-permission": "cbs.approve_revision"
       }
@@ -15029,7 +15857,13 @@
           "rate",
           "lump",
           "previousRate",
-          "projectBac"
+          "projectBac",
+          "linkedBudgetTotal",
+          "fileBudget",
+          "linkAmount",
+          "projectedBac",
+          "cbsBudgetTotal",
+          "unallocatedTotal"
         ],
         "x-permission": "cbs.view"
       }
@@ -15167,7 +16001,13 @@
           "rate",
           "lump",
           "previousRate",
-          "projectBac"
+          "projectBac",
+          "linkedBudgetTotal",
+          "fileBudget",
+          "linkAmount",
+          "projectedBac",
+          "cbsBudgetTotal",
+          "unallocatedTotal"
         ],
         "x-permission": "cbs.view"
       }
@@ -18440,6 +19280,256 @@
         "x-permission": "report.approve.stage1"
       }
     },
+    "/v1/projects/{projectId}/image": {
+      "delete": {
+        "operationId": "deleteProjectImage",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/FreeformResponse"
+                    },
+                    "success": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "ورودی نادرست (details.fields)"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "نیاز به ورود"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "بی‌دسترسی؛ details.requiredPermission"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "نیست یا مال سازمان دیگر است"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "تعارض نسخه یا حالت"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "خطای سرور با کد پیگیری"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "حذف تصویر پروژه",
+        "tags": [
+          "تنظیمات پروژه"
+        ],
+        "x-permission": "project.settings.edit"
+      },
+      "post": {
+        "description": "PNG، JPG یا WebP، حداکثر ۲ مگابایت",
+        "operationId": "uploadProjectImage",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "file": {
+                    "description": "تصویر PNG، JPG یا WebP (حداکثر ۲ مگابایت)",
+                    "format": "binary",
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/FreeformResponse"
+                    },
+                    "success": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "ورودی نادرست (details.fields)"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "نیاز به ورود"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "بی‌دسترسی؛ details.requiredPermission"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "نیست یا مال سازمان دیگر است"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "تعارض نسخه یا حالت"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "قاعدهٔ دامنه"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "خطای سرور با کد پیگیری"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "بارگذاری تصویر پروژه",
+        "tags": [
+          "تنظیمات پروژه"
+        ],
+        "x-permission": "project.settings.edit"
+      }
+    },
     "/v1/projects/{projectId}/integrations/p6/xer": {
       "post": {
         "description": "از نسخهٔ جاری؛ درصد تأییدشده و سرپرست‌ها؛ ممیزی",
@@ -18667,7 +19757,13 @@
           "rate",
           "lump",
           "previousRate",
-          "projectBac"
+          "projectBac",
+          "linkedBudgetTotal",
+          "fileBudget",
+          "linkAmount",
+          "projectedBac",
+          "cbsBudgetTotal",
+          "unallocatedTotal"
         ],
         "x-permission": "cbs.view"
       }
@@ -20918,7 +22014,13 @@
           "rate",
           "lump",
           "previousRate",
-          "projectBac"
+          "projectBac",
+          "linkedBudgetTotal",
+          "fileBudget",
+          "linkAmount",
+          "projectedBac",
+          "cbsBudgetTotal",
+          "unallocatedTotal"
         ],
         "x-permission": "plan.edit_draft"
       }
@@ -20946,7 +22048,7 @@
                     "type": "integer"
                   },
                   "file": {
-                    "description": "CSV UTF-8 با ستون‌های قالب (cbs.md ۱۰)",
+                    "description": "فایل Excel (.xlsx) یا CSV UTF-8 (cbs.md ۱۰)",
                     "format": "binary",
                     "type": "string"
                   },
@@ -20955,6 +22057,10 @@
                       "replace",
                       "append"
                     ],
+                    "type": "string"
+                  },
+                  "options": {
+                    "description": "JSON اختیاری برای انتخاب برگه، تطبیق ستون‌ها و برگهٔ اتصالات",
                     "type": "string"
                   },
                   "parentId": {
@@ -21070,7 +22176,7 @@
             "access-token": []
           }
         ],
-        "summary": "ورود CBS از CSV به نسخهٔ کاری",
+        "summary": "ورود اتمیک CBS و اتصالات از Excel/CSV به نسخهٔ کاری",
         "tags": [
           "CBS و بودجه"
         ],
@@ -21099,14 +22205,159 @@
           "rate",
           "lump",
           "previousRate",
-          "projectBac"
+          "projectBac",
+          "linkedBudgetTotal",
+          "fileBudget",
+          "linkAmount",
+          "projectedBac",
+          "cbsBudgetTotal",
+          "unallocatedTotal"
+        ],
+        "x-permission": "plan.edit_draft"
+      }
+    },
+    "/v1/projects/{projectId}/plan-draft/cbs/import/inspect": {
+      "post": {
+        "operationId": "inspectCbsImport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "file": {
+                    "description": "فایل Excel (.xlsx) یا CSV UTF-8",
+                    "format": "binary",
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/FreeformResponse"
+                    },
+                    "success": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "ورودی نادرست (details.fields)"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "نیاز به ورود"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "بی‌دسترسی؛ details.requiredPermission"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "نیست یا مال سازمان دیگر است"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "تعارض نسخه یا حالت"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "قاعدهٔ دامنه"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "خطای سرور با کد پیگیری"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "بازرسی فایل Excel/CSV و پیشنهاد تطبیق ستون‌های CBS",
+        "tags": [
+          "CBS و بودجه"
         ],
         "x-permission": "plan.edit_draft"
       }
     },
     "/v1/projects/{projectId}/plan-draft/cbs/import/preview": {
       "post": {
-        "description": "cbs.md ۱۰؛ فقط CSV UTF-8",
+        "description": "cbs.md ۱۰؛ .xlsx و CSV UTF-8",
         "operationId": "previewCbsImport",
         "parameters": [
           {
@@ -21127,7 +22378,7 @@
                     "type": "integer"
                   },
                   "file": {
-                    "description": "CSV UTF-8 با ستون‌های قالب (cbs.md ۱۰)",
+                    "description": "فایل Excel (.xlsx) یا CSV UTF-8 (cbs.md ۱۰)",
                     "format": "binary",
                     "type": "string"
                   },
@@ -21136,6 +22387,10 @@
                       "replace",
                       "append"
                     ],
+                    "type": "string"
+                  },
+                  "options": {
+                    "description": "JSON اختیاری برای انتخاب برگه، تطبیق ستون‌ها و برگهٔ اتصالات",
                     "type": "string"
                   },
                   "parentId": {
@@ -21251,7 +22506,7 @@
             "access-token": []
           }
         ],
-        "summary": "پیش‌نمایش ورود CBS از CSV",
+        "summary": "پیش‌نمایش ورود CBS و اتصالات از Excel/CSV",
         "tags": [
           "CBS و بودجه"
         ],
@@ -21280,7 +22535,43 @@
           "rate",
           "lump",
           "previousRate",
-          "projectBac"
+          "projectBac",
+          "linkedBudgetTotal",
+          "fileBudget",
+          "linkAmount",
+          "projectedBac",
+          "cbsBudgetTotal",
+          "unallocatedTotal"
+        ],
+        "x-permission": "plan.edit_draft"
+      }
+    },
+    "/v1/projects/{projectId}/plan-draft/cbs/import/template": {
+      "get": {
+        "operationId": "downloadCbsImportTemplate",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "دانلود قالب Excel (.xlsx) دوبرگه‌ای CBS و اتصالات",
+        "tags": [
+          "CBS و بودجه"
         ],
         "x-permission": "plan.edit_draft"
       }
@@ -21440,7 +22731,13 @@
           "rate",
           "lump",
           "previousRate",
-          "projectBac"
+          "projectBac",
+          "linkedBudgetTotal",
+          "fileBudget",
+          "linkAmount",
+          "projectedBac",
+          "cbsBudgetTotal",
+          "unallocatedTotal"
         ],
         "x-permission": "plan.edit_draft"
       }
@@ -21589,7 +22886,13 @@
           "rate",
           "lump",
           "previousRate",
-          "projectBac"
+          "projectBac",
+          "linkedBudgetTotal",
+          "fileBudget",
+          "linkAmount",
+          "projectedBac",
+          "cbsBudgetTotal",
+          "unallocatedTotal"
         ],
         "x-permission": "plan.edit_draft"
       }
@@ -21836,7 +23139,333 @@
           "rate",
           "lump",
           "previousRate",
-          "projectBac"
+          "projectBac",
+          "linkedBudgetTotal",
+          "fileBudget",
+          "linkAmount",
+          "projectedBac",
+          "cbsBudgetTotal",
+          "unallocatedTotal"
+        ],
+        "x-permission": "plan.edit_draft"
+      }
+    },
+    "/v1/projects/{projectId}/plan-draft/links/auto-match/apply": {
+      "post": {
+        "operationId": "applyAutoMatchLinks",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AutoMatchApplyDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/FreeformResponse"
+                    },
+                    "success": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "ورودی نادرست (details.fields)"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "نیاز به ورود"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "بی‌دسترسی؛ details.requiredPermission"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "نیست یا مال سازمان دیگر است"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "تعارض نسخه یا حالت"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "قاعدهٔ دامنه"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "خطای سرور با کد پیگیری"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "ثبت اتمیک اتصالات خودکار و تطبیق‌یافته در نسخهٔ کاری",
+        "tags": [
+          "CBS و بودجه"
+        ],
+        "x-amount-fields": [
+          "unitRate",
+          "lumpSumAmount",
+          "budget",
+          "allocated",
+          "unallocated",
+          "totalBudget",
+          "cbsBudget",
+          "currentCbsBudget",
+          "bac",
+          "contingencyReserve",
+          "ac",
+          "ev",
+          "eac",
+          "projectEac",
+          "postedAc",
+          "subBudget",
+          "allocatedAmount",
+          "amount",
+          "budgetChange",
+          "bacChange",
+          "budgetTotal",
+          "rate",
+          "lump",
+          "previousRate",
+          "projectBac",
+          "linkedBudgetTotal",
+          "fileBudget",
+          "linkAmount",
+          "projectedBac",
+          "cbsBudgetTotal",
+          "unallocatedTotal"
+        ],
+        "x-permission": "plan.edit_draft"
+      }
+    },
+    "/v1/projects/{projectId}/plan-draft/links/auto-match/preview": {
+      "post": {
+        "operationId": "previewAutoMatchLinks",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AutoMatchPreviewDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/FreeformResponse"
+                    },
+                    "success": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "ورودی نادرست (details.fields)"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "نیاز به ورود"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "بی‌دسترسی؛ details.requiredPermission"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "نیست یا مال سازمان دیگر است"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "تعارض نسخه یا حالت"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "خطای سرور با کد پیگیری"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "پیشنهاد اتصال خودکار WBS ↔ CBS روی نسخهٔ کاری",
+        "tags": [
+          "CBS و بودجه"
+        ],
+        "x-amount-fields": [
+          "unitRate",
+          "lumpSumAmount",
+          "budget",
+          "allocated",
+          "unallocated",
+          "totalBudget",
+          "cbsBudget",
+          "currentCbsBudget",
+          "bac",
+          "contingencyReserve",
+          "ac",
+          "ev",
+          "eac",
+          "projectEac",
+          "postedAc",
+          "subBudget",
+          "allocatedAmount",
+          "amount",
+          "budgetChange",
+          "bacChange",
+          "budgetTotal",
+          "rate",
+          "lump",
+          "previousRate",
+          "projectBac",
+          "linkedBudgetTotal",
+          "fileBudget",
+          "linkAmount",
+          "projectedBac",
+          "cbsBudgetTotal",
+          "unallocatedTotal"
         ],
         "x-permission": "plan.edit_draft"
       }
@@ -21864,7 +23493,173 @@
                     "type": "integer"
                   },
                   "file": {
-                    "description": "CSV UTF-8: کد WBS، کد CBS، مقدار، مبلغ",
+                    "description": "Excel (.xlsx) یا CSV UTF-8: کد WBS، کد CBS، مقدار، مبلغ",
+                    "format": "binary",
+                    "type": "string"
+                  },
+                  "options": {
+                    "description": "JSON اختیاری برای انتخاب برگه، ردیف سرستون و تطبیق ستون‌ها",
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/FreeformResponse"
+                    },
+                    "success": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "ورودی نادرست (details.fields)"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "نیاز به ورود"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "بی‌دسترسی؛ details.requiredPermission"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "تعارض نسخه یا حالت"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "قاعدهٔ دامنه"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "خطای سرور با کد پیگیری"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "ورود اتصال‌ها از Excel/CSV به نسخهٔ کاری",
+        "tags": [
+          "CBS و بودجه"
+        ],
+        "x-amount-fields": [
+          "unitRate",
+          "lumpSumAmount",
+          "budget",
+          "allocated",
+          "unallocated",
+          "totalBudget",
+          "cbsBudget",
+          "currentCbsBudget",
+          "bac",
+          "contingencyReserve",
+          "ac",
+          "ev",
+          "eac",
+          "projectEac",
+          "postedAc",
+          "subBudget",
+          "allocatedAmount",
+          "amount",
+          "budgetChange",
+          "bacChange",
+          "budgetTotal",
+          "rate",
+          "lump",
+          "previousRate",
+          "projectBac",
+          "linkedBudgetTotal",
+          "fileBudget",
+          "linkAmount",
+          "projectedBac",
+          "cbsBudgetTotal",
+          "unallocatedTotal"
+        ],
+        "x-permission": "plan.edit_draft"
+      }
+    },
+    "/v1/projects/{projectId}/plan-draft/links/import/inspect": {
+      "post": {
+        "operationId": "inspectLinkImport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "file": {
+                    "description": "فایل Excel (.xlsx) یا CSV UTF-8",
                     "format": "binary",
                     "type": "string"
                   }
@@ -21967,36 +23762,9 @@
             "access-token": []
           }
         ],
-        "summary": "ورود اتصال‌ها از CSV به نسخهٔ کاری",
+        "summary": "بازرسی فایل Excel/CSV و پیشنهاد تطبیق ستون‌های اتصالات",
         "tags": [
           "CBS و بودجه"
-        ],
-        "x-amount-fields": [
-          "unitRate",
-          "lumpSumAmount",
-          "budget",
-          "allocated",
-          "unallocated",
-          "totalBudget",
-          "cbsBudget",
-          "currentCbsBudget",
-          "bac",
-          "contingencyReserve",
-          "ac",
-          "ev",
-          "eac",
-          "projectEac",
-          "postedAc",
-          "subBudget",
-          "allocatedAmount",
-          "amount",
-          "budgetChange",
-          "bacChange",
-          "budgetTotal",
-          "rate",
-          "lump",
-          "previousRate",
-          "projectBac"
         ],
         "x-permission": "plan.edit_draft"
       }
@@ -22023,8 +23791,12 @@
                     "type": "integer"
                   },
                   "file": {
-                    "description": "CSV UTF-8: کد WBS، کد CBS، مقدار، مبلغ",
+                    "description": "Excel (.xlsx) یا CSV UTF-8: کد WBS، کد CBS، مقدار، مبلغ",
                     "format": "binary",
+                    "type": "string"
+                  },
+                  "options": {
+                    "description": "JSON اختیاری برای انتخاب برگه، ردیف سرستون و تطبیق ستون‌ها",
                     "type": "string"
                   }
                 },
@@ -22126,7 +23898,7 @@
             "access-token": []
           }
         ],
-        "summary": "پیش‌نمایش ورود اتصال‌ها از CSV",
+        "summary": "پیش‌نمایش ورود اتصال‌ها از Excel/CSV",
         "tags": [
           "CBS و بودجه"
         ],
@@ -22155,7 +23927,43 @@
           "rate",
           "lump",
           "previousRate",
-          "projectBac"
+          "projectBac",
+          "linkedBudgetTotal",
+          "fileBudget",
+          "linkAmount",
+          "projectedBac",
+          "cbsBudgetTotal",
+          "unallocatedTotal"
+        ],
+        "x-permission": "plan.edit_draft"
+      }
+    },
+    "/v1/projects/{projectId}/plan-draft/links/import/template": {
+      "get": {
+        "operationId": "downloadLinkImportTemplate",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "دانلود قالب Excel (.xlsx) اتصالات WBS–CBS",
+        "tags": [
+          "CBS و بودجه"
         ],
         "x-permission": "plan.edit_draft"
       }
@@ -22314,7 +24122,13 @@
           "rate",
           "lump",
           "previousRate",
-          "projectBac"
+          "projectBac",
+          "linkedBudgetTotal",
+          "fileBudget",
+          "linkAmount",
+          "projectedBac",
+          "cbsBudgetTotal",
+          "unallocatedTotal"
         ],
         "x-permission": "plan.edit_draft"
       }
@@ -22463,7 +24277,13 @@
           "rate",
           "lump",
           "previousRate",
-          "projectBac"
+          "projectBac",
+          "linkedBudgetTotal",
+          "fileBudget",
+          "linkAmount",
+          "projectedBac",
+          "cbsBudgetTotal",
+          "unallocatedTotal"
         ],
         "x-permission": "plan.edit_draft"
       }
@@ -30651,8 +32471,8 @@
     },
     "/v1/users/{userId}": {
       "patch": {
-        "description": "AC-AC-12",
-        "operationId": "setOrgAdmin",
+        "description": "AC-AC-12، AC-AC-14",
+        "operationId": "updateOrgUser",
         "parameters": [
           {
             "in": "path",
@@ -30765,7 +32585,7 @@
             "access-token": []
           }
         ],
-        "summary": "مدیر سازمان",
+        "summary": "مدیر سازمان و نقش‌های سطح سازمان",
         "tags": [
           "کاربران سازمان"
         ],

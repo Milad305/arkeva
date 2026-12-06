@@ -4,12 +4,12 @@ import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:injectable/injectable.dart';
-import 'package:projeyar_field/core/device/location.dart';
-import 'package:projeyar_field/core/error/failure.dart';
-import 'package:projeyar_field/core/result/result.dart';
-import 'package:projeyar_field/core/time/clock.dart';
-import 'package:projeyar_field/features/camera/domain/entities/photo_entities.dart';
-import 'package:projeyar_field/features/camera/domain/repositories/photo_repository.dart';
+import 'package:arcban/core/device/location.dart';
+import 'package:arcban/core/error/failure.dart';
+import 'package:arcban/core/result/result.dart';
+import 'package:arcban/core/time/clock.dart';
+import 'package:arcban/features/camera/domain/entities/photo_entities.dart';
+import 'package:arcban/features/camera/domain/repositories/photo_repository.dart';
 
 part 'camera_bloc.freezed.dart';
 
@@ -46,10 +46,28 @@ abstract class CameraState with _$CameraState {
 /// M07 دوربین: GPS هر عکس (`isMocked`)، مهر روی پیکسل، کوچک‌سازی، هش و رمز.
 @injectable
 class CameraBloc extends Bloc<CameraEvent, CameraState> {
-  CameraBloc(this._photos, this._location, this._clock, @factoryParam CaptureRequest? request)
-    : super(CameraState(request: request ?? const CaptureRequest(target: QuickTarget(), workDate: '', supervisorName: ''))) {
+  CameraBloc(
+    this._photos,
+    this._location,
+    this._clock,
+    @factoryParam CaptureRequest? request,
+  ) : super(
+        CameraState(
+          request:
+              request ??
+              const CaptureRequest(
+                target: QuickTarget(),
+                workDate: '',
+                supervisorName: '',
+              ),
+        ),
+      ) {
     on<CameraShotTaken>(_onShot, transformer: droppable());
-    on<CameraDeviceFailed>((e, emit) => emit(state.copyWith(status: CameraStatus.failure, failure: e.failure)));
+    on<CameraDeviceFailed>(
+      (e, emit) => emit(
+        state.copyWith(status: CameraStatus.failure, failure: e.failure),
+      ),
+    );
   }
 
   final PhotoRepository _photos;
@@ -57,14 +75,25 @@ class CameraBloc extends Bloc<CameraEvent, CameraState> {
   final Clock _clock;
 
   Future<void> _onShot(CameraShotTaken event, Emitter<CameraState> emit) async {
-    emit(state.copyWith(status: CameraStatus.processing, failure: null, locationWarning: null));
+    emit(
+      state.copyWith(
+        status: CameraStatus.processing,
+        failure: null,
+        locationWarning: null,
+      ),
+    );
     final takenAt = _clock.now();
     final fixResult = await _location.current();
     final fix = fixResult.valueOrNull;
     final r = state.request;
     bool? inside;
-    if (fix != null && r.siteLat != null && r.siteLng != null && r.siteRadiusM != null) {
-      inside = distanceMeters(fix.lat, fix.lng, r.siteLat!, r.siteLng!) <= r.siteRadiusM!;
+    if (fix != null &&
+        r.siteLat != null &&
+        r.siteLng != null &&
+        r.siteRadiusM != null) {
+      inside =
+          distanceMeters(fix.lat, fix.lng, r.siteLat!, r.siteLng!) <=
+          r.siteRadiusM!;
     }
     final stamp = StampInfo(
       takenAt: takenAt,
@@ -76,10 +105,22 @@ class CameraBloc extends Bloc<CameraEvent, CameraState> {
       accuracyM: fix?.accuracyM,
       insideSite: inside,
     );
-    final saved = await _photos.save(rawJpeg: event.bytes, target: r.target, stamp: stamp, workDate: r.workDate, fix: fix);
+    final saved = await _photos.save(
+      rawJpeg: event.bytes,
+      target: r.target,
+      stamp: stamp,
+      workDate: r.workDate,
+      fix: fix,
+    );
     switch (saved) {
       case Ok(:final value):
-        emit(state.copyWith(status: CameraStatus.ready, taken: [...state.taken, value], locationWarning: fixResult.failureOrNull));
+        emit(
+          state.copyWith(
+            status: CameraStatus.ready,
+            taken: [...state.taken, value],
+            locationWarning: fixResult.failureOrNull,
+          ),
+        );
       case Err(:final failure):
         emit(state.copyWith(status: CameraStatus.ready, failure: failure));
     }

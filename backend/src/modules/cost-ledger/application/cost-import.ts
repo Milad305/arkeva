@@ -3,6 +3,7 @@ import { EntityManager } from '@mikro-orm/postgresql';
 import { Clock } from '../../../platform/clock/clock.js';
 import { newId } from '../../../platform/database/ids.js';
 import { ConflictError, DomainError, NotFoundError } from '../../../platform/http/errors.js';
+import { SpreadsheetError, spreadsheetToCsvText } from '../../../platform/spreadsheet/index.js';
 import { tehranClock } from '../../../platform/scheduler/ticks.js';
 import { ProjectCostCutoff } from '../../projects/index.js';
 import { parseCsv, parseDate, toEn, type UploadedCsv } from '../../wbs/index.js';
@@ -39,14 +40,19 @@ export class CostImport {
   /** `POST /projects/:pid/cost-imports` — پیش‌نمایش؛ دستهٔ previewed. */
   async preview(projectId: string, file: UploadedCsv | undefined) {
     const actor = this.entries.require(projectId, 'cost.import');
-    if (!file) throw invalid('فایلی نرسید. فایل CSV را دوباره انتخاب کنید.');
+    if (!file) throw invalid('فایلی نرسید. فایل Excel (.xlsx) یا CSV را دوباره انتخاب کنید.');
     if (file.size > COST_IMPORT_MAX_BYTES) throw invalid('حجم فایل بیش از ۱۰ مگابایت است.');
-    if (/\.xlsx?$/i.test(file.originalname))
-      throw invalid('فایل Excel مستقیم خوانده نمی‌شود. «دانلود قالب» را بزنید، در Excel پر کنید و با قالب «CSV UTF-8» ذخیره کنید.');
     const project = await this.cutoff.of(this.em, projectId);
     const blocked = projectAcceptsCosts(project.status);
     if (blocked) throw new ConflictError('COST_NOT_ALLOWED', { reason: blocked });
-    const rows = await this.parse(projectId, file.buffer.toString('utf8'));
+    let csvText: string;
+    try {
+      csvText = spreadsheetToCsvText(file);
+    } catch (error) {
+      if (error instanceof SpreadsheetError) throw invalid(error.message);
+      throw error;
+    }
+    const rows = await this.parse(projectId, csvText);
     const batch = await this.em.transactional((tx) =>
       Promise.resolve(
         tx.create(CostImportBatch, {

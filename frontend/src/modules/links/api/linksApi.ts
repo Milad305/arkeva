@@ -4,6 +4,10 @@ import { serverQuery } from '@/app/api/serverQuery';
 import { ENDPOINTS } from '@/config/endpoints';
 import type { EntityId } from '@/shared/types/api';
 import type {
+  AutoMatchApplyRequest,
+  AutoMatchPreviewDto,
+  AutoMatchPreviewRequest,
+  LinkImportInspectDto,
   LinkImportPreviewDto,
   LinkImportRequest,
   LinkOpsRequest,
@@ -36,10 +40,17 @@ const afterWrite = (projectId: EntityId) => [
   { type: 'CbsItem' as const, id: `tree:${projectId}` },
 ];
 
-const importBody = ({ file, draftRevision }: LinkImportRequest) => {
+const importBody = ({ file, draftRevision, options }: LinkImportRequest) => {
   const body = new FormData();
   body.append('file', file);
   body.append('draftRevision', String(draftRevision));
+  if (options) body.append('options', JSON.stringify(options));
+  return body;
+};
+
+const inspectBody = (file: File) => {
+  const body = new FormData();
+  body.append('file', file);
   return body;
 };
 
@@ -69,6 +80,13 @@ export const linksApi = baseApi.injectEndpoints({
       })),
       invalidatesTags: (_result, error, { projectId }) => (error ? [] : afterWrite(projectId)),
     }),
+    inspectLinkImport: build.mutation<LinkImportInspectDto, { projectId: EntityId; file: File }>({
+      queryFn: serverQuery(({ projectId, file }) => ({
+        url: ENDPOINTS.LINKS_IMPORT_INSPECT(projectId),
+        method: 'POST',
+        body: inspectBody(file),
+      })),
+    }),
     previewLinkImport: build.mutation<LinkImportPreviewDto, LinkImportRequest>({
       queryFn: serverQuery((request) => ({
         url: ENDPOINTS.LINKS_IMPORT_PREVIEW(request.projectId),
@@ -85,6 +103,22 @@ export const linksApi = baseApi.injectEndpoints({
       })),
       invalidatesTags: (_result, error, { projectId }) => (error ? [] : afterWrite(projectId)),
     }),
+    previewAutoMatchLinks: build.mutation<AutoMatchPreviewDto, AutoMatchPreviewRequest>({
+      queryFn: serverQuery(({ projectId, draftRevision, options }) => ({
+        url: ENDPOINTS.LINKS_AUTO_MATCH_PREVIEW(projectId),
+        method: 'POST',
+        body: { draftRevision, options },
+      })),
+    }),
+    applyAutoMatchLinks: build.mutation<LinksViewDto, AutoMatchApplyRequest>({
+      queryFn: serverQuery(({ projectId, draftRevision, scope, links }) => ({
+        url: ENDPOINTS.LINKS_AUTO_MATCH_APPLY(projectId),
+        method: 'POST',
+        body: { draftRevision, scope, links },
+        headers: { 'Idempotency-Key': crypto.randomUUID() },
+      })),
+      invalidatesTags: (_result, error, { projectId }) => (error ? [] : afterWrite(projectId)),
+    }),
   }),
 });
 
@@ -93,15 +127,20 @@ export const {
   useGetDraftLinksQuery,
   usePreviewLinkOpsMutation,
   useSaveLinkOpsMutation,
+  useInspectLinkImportMutation,
   usePreviewLinkImportMutation,
   useConfirmLinkImportMutation,
+  usePreviewAutoMatchLinksMutation,
+  useApplyAutoMatchLinksMutation,
 } = linksApi;
 
 registerApiBehavior({
   getCurrentLinks: { showErrorToast: false },
   getDraftLinks: { showErrorToast: false },
   previewLinkOps: { showErrorToast: false },
+  inspectLinkImport: { showErrorToast: false },
   previewLinkImport: { showErrorToast: false },
+  previewAutoMatchLinks: { showErrorToast: false },
   saveLinkOps: {
     showGlobalLoading: true,
     loadingMessage: 'در حال ذخیرهٔ نسخهٔ کاری…',
@@ -113,5 +152,11 @@ registerApiBehavior({
     loadingMessage: 'در حال ورود اتصال‌ها…',
     showSuccessToast: true,
     successMessage: 'اتصال‌های فایل در نسخهٔ کاری ثبت شد.',
+  },
+  applyAutoMatchLinks: {
+    showGlobalLoading: true,
+    loadingMessage: 'در حال ثبت اتصال‌های خودکار در نسخهٔ کاری…',
+    showSuccessToast: true,
+    successMessage: 'اتصال‌های انتخاب‌شده با موفقیت در نسخهٔ کاری ثبت شد.',
   },
 });

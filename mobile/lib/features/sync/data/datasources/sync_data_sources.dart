@@ -2,10 +2,10 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart';
 import 'package:injectable/injectable.dart';
-import 'package:projeyar_field/core/database/app_database.dart';
-import 'package:projeyar_field/core/database/meta_store.dart';
-import 'package:projeyar_field/core/network/api_client.dart';
-import 'package:projeyar_field/features/sync/data/models/sync_models.dart';
+import 'package:arcban/core/database/app_database.dart';
+import 'package:arcban/core/database/meta_store.dart';
+import 'package:arcban/core/network/api_client.dart';
+import 'package:arcban/features/sync/data/models/sync_models.dart';
 
 @lazySingleton
 class SyncRemoteDataSource {
@@ -13,9 +13,11 @@ class SyncRemoteDataSource {
 
   final ApiClient _api;
 
-  Future<SyncResponseDto> fetch() async => SyncResponseDto.fromJson(ApiClient.asJson(await _api.get('/field/sync')));
+  Future<SyncResponseDto> fetch() async =>
+      SyncResponseDto.fromJson(ApiClient.asJson(await _api.get('/field/sync')));
 
-  Future<void> heartbeat(Map<String, Object?> body) => _api.post('/field/heartbeat', body: body);
+  Future<void> heartbeat(Map<String, Object?> body) =>
+      _api.post('/field/heartbeat', body: body);
 }
 
 /// جایگزینی تراکنشی آینهٔ سرور (rules ۹: پاسخ کامل است).
@@ -26,7 +28,10 @@ class SyncLocalDataSource {
   final AppDatabase _db;
   final MetaStore _meta;
 
-  Future<void> replace(SyncResponseDto dto, DateTime syncedAt) => _db.transaction(() async {
+  Future<void> replace(
+    SyncResponseDto dto,
+    DateTime syncedAt,
+  ) => _db.transaction(() async {
     await _db.delete(_db.projects).go();
     await _db.delete(_db.activities).go();
     await _db.delete(_db.serverItems).go();
@@ -35,7 +40,10 @@ class SyncLocalDataSource {
     await _db.batch((b) {
       b
         ..insertAll(_db.projects, dto.projects.map(_project))
-        ..insertAll(_db.activities, dto.activities.map(_activity))
+        ..insertAll(_db.activities, [
+          for (var i = 0; i < dto.activities.length; i++)
+            _activity(dto.activities[i], i),
+        ])
         ..insertAll(_db.serverItems, dto.items.map(_item))
         ..insertAll(_db.siteIssues, dto.issues.map(_issue))
         ..insertAll(_db.notifications, dto.notifications.map(_notification));
@@ -63,46 +71,66 @@ class SyncLocalDataSource {
     reminderTime: Value(p.rules.dailyReminder?.time ?? '17:00'),
   );
 
-  NotificationsCompanion _notification(SyncNotificationDto n) => NotificationsCompanion.insert(
-    id: n.id,
-    code: n.code,
-    category: Value(n.category),
-    severity: Value(n.severity),
-    title: n.title,
-    body: Value(n.body),
-    projectId: Value(n.projectId),
-    projectName: Value(n.projectName),
-    link: Value(n.link),
-    createdAt: n.createdAt,
-    readAt: Value(n.readAt),
-    mergedCount: Value(n.mergedCount ?? 0),
-  );
+  NotificationsCompanion _notification(SyncNotificationDto n) =>
+      NotificationsCompanion.insert(
+        id: n.id,
+        code: n.code,
+        category: Value(n.category),
+        severity: Value(n.severity),
+        title: n.title,
+        body: Value(n.body),
+        projectId: Value(n.projectId),
+        projectName: Value(n.projectName),
+        link: Value(n.link),
+        createdAt: n.createdAt,
+        readAt: Value(n.readAt),
+        mergedCount: Value(n.mergedCount ?? 0),
+      );
 
-  ActivitiesCompanion _activity(SyncActivityDto a) => ActivitiesCompanion.insert(
-    id: a.id,
-    projectId: a.projectId,
-    parentId: Value(a.parentId),
-    code: a.code,
-    title: a.title,
-    method: a.method,
-    unit: Value(a.unit),
-    totalQuantity: Value(a.totalQuantity),
-    stepsJson: Value(
-      a.steps == null
-          ? null
-          : jsonEncode([
-              for (final s in a.steps!) {'key': s.key, 'title': s.title, 'weight': s.weight, 'approvedPercent': s.approvedPercent},
-            ]),
-    ),
-    plannedStart: Value(a.plannedStart),
-    plannedFinish: Value(a.plannedFinish),
-    approvedPercent: Value(a.approvedPercent),
-    approvedQuantity: Value(a.approvedQuantity),
-    lastPendingPercent: Value(a.lastPendingPercent),
-    planJson: Value(jsonEncode([for (final p in a.plan) {'date': p.date, 'plannedPercent': p.plannedPercent}])),
-    approverUserId: Value(a.approverUserId),
-    approverName: Value(a.approverName),
-  );
+  ActivitiesCompanion _activity(SyncActivityDto a, int fallbackIndex) =>
+      ActivitiesCompanion.insert(
+        id: a.id,
+        projectId: a.projectId,
+        parentId: Value(a.parentId),
+        code: a.code,
+        title: a.title,
+        ancestorsJson: Value(
+          jsonEncode([
+            for (final anc in a.ancestors)
+              {'id': anc.id, 'code': anc.code, 'title': anc.title},
+          ]),
+        ),
+        sortIndex: Value(a.sortIndex ?? fallbackIndex),
+        method: a.method,
+        unit: Value(a.unit),
+        totalQuantity: Value(a.totalQuantity),
+        stepsJson: Value(
+          a.steps == null
+              ? null
+              : jsonEncode([
+                  for (final s in a.steps!)
+                    {
+                      'key': s.key,
+                      'title': s.title,
+                      'weight': s.weight,
+                      'approvedPercent': s.approvedPercent,
+                    },
+                ]),
+        ),
+        plannedStart: Value(a.plannedStart),
+        plannedFinish: Value(a.plannedFinish),
+        approvedPercent: Value(a.approvedPercent),
+        approvedQuantity: Value(a.approvedQuantity),
+        lastPendingPercent: Value(a.lastPendingPercent),
+        planJson: Value(
+          jsonEncode([
+            for (final p in a.plan)
+              {'date': p.date, 'plannedPercent': p.plannedPercent},
+          ]),
+        ),
+        approverUserId: Value(a.approverUserId),
+        approverName: Value(a.approverName),
+      );
 
   ServerItemsCompanion _item(SyncItemDto i) => ServerItemsCompanion.insert(
     id: i.id,

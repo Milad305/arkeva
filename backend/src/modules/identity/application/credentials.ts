@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { EntityManager } from '@mikro-orm/postgresql';
-import { type ProjectRoleCode, WEB_PANEL_ROLES } from '@projeyar/shared';
+import { type ProjectRoleCode, type SystemRole, WEB_PANEL_ROLES } from '@projeyar/shared';
 import { newId } from '../../../platform/database/ids.js';
 import { DomainError } from '../../../platform/http/errors.js';
 import { OtpChallenge } from '../domain/otp-challenge.entity.js';
@@ -9,6 +9,7 @@ import { PASSWORD_HISTORY_SIZE, passwordPolicyError } from '../domain/rules/pass
 import type { User } from '../domain/user.entity.js';
 import { PasswordHasher } from '../infrastructure/password-hasher.js';
 import { randomSecret, sha256 } from '../infrastructure/secrets.js';
+import { IdentityService } from './identity.service.js';
 import { MembershipPort } from './ports.js';
 
 // قواعد مشترک رمز و دروازه‌های ورود (F01 ۵.۱؛ تصمیم‌های کاربر 1405/08/22):
@@ -24,6 +25,7 @@ export class Credentials {
   constructor(
     private readonly hasher: PasswordHasher,
     private readonly memberships: MembershipPort,
+    private readonly identity: IdentityService,
   ) {}
 
   /** رمز تازه را می‌سنجد و می‌نشاند؛ رمز فعلی به تاریخچه می‌رود. */
@@ -61,9 +63,17 @@ export class Credentials {
     return `${user.orgId}.${id}.${secret}`;
   }
 
-  /** فقط نقش اپ (سرپرست) و نه مدیر سازمان: ورود وب بسته است (§۷.۳ ردیف ۱۷). */
+  /** فقط نقش اپ (سرپرست) و نه مدیر سازمان یا نقش وب سطح سازمان: ورود وب بسته است (§۷.۳ ردیف ۱۷). */
   async appOnly(user: Pick<User, 'id' | 'isOrgAdmin'>, pendingRoles: readonly ProjectRoleCode[] = []): Promise<boolean> {
     if (user.isOrgAdmin) return false;
+    const orgRoleIds = await this.identity.orgRoleIds(user.id);
+    if (orgRoleIds.length > 0) {
+      const grants = await this.identity.roleGrants(orgRoleIds);
+      const hasWebOrgRole = [...grants.values()].some(
+        (grant) => !grant.isSystem || WEB_PANEL_ROLES.includes(grant.roleCode as SystemRole),
+      );
+      if (hasWebOrgRole) return false;
+    }
     const roles = [...(await this.memberships.memberships([user.id])).flatMap((entry) => entry.roles), ...pendingRoles];
     return roles.length > 0 && roles.every((role) => !WEB_PANEL_ROLES.includes(role));
   }

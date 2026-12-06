@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useCallback, useState, useSyncExternalStore } from 'react';
 import { Outlet } from 'react-router-dom';
 
 import { useGetDashboardQuery } from '@/modules/dashboard/api/dashboardApi';
@@ -6,9 +6,20 @@ import { CommandPalette } from '@/modules/search/components/CommandPalette';
 import { useGoToShortcuts } from '@/modules/search/hooks/useGoToShortcuts';
 import { ErrorBoundary } from '@/shared/components/feedback/ErrorBoundary';
 import { useHasAccess } from '@/shared/hooks/useHasAccess';
+import { cn } from '@/shared/utils/cn';
 import { displayPrefsVersion, subscribeDisplayPrefs } from '@/shared/utils/displayPrefs';
 import { Sidebar, type SidebarCounts } from './Sidebar';
 import { useShellIdentity } from './useShellIdentity';
+
+const SIDEBAR_STORAGE_KEY = 'projeyar.sidebar.collapsed';
+
+function readSidebarCollapsed(): boolean {
+  try {
+    return window.localStorage.getItem(SIDEBAR_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
 
 /**
  * پوستهٔ اپ — `.app` + `.sb-slot` + `.main` از kit.css.
@@ -25,6 +36,19 @@ export function AppShell() {
   useGoToShortcuts();
   // تغییر ترجیح نمایش (W32) قالب همهٔ عددها و تاریخ‌ها را عوض می‌کند: صفحه از نو ساخته می‌شود
   const prefsVersion = useSyncExternalStore(subscribeDisplayPrefs, displayPrefsVersion);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(readSidebarCollapsed);
+
+  const toggleSidebar = useCallback(() => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(SIDEBAR_STORAGE_KEY, next ? '1' : '0');
+      } catch {
+        // در حالت محدودیت ذخیره‌سازی مرورگر، فقط وضعیت نشست نگه داشته می‌شود
+      }
+      return next;
+    });
+  }, []);
 
   const sidebarOrganization =
     dashboard?.kpis.activeCount !== undefined
@@ -39,8 +63,14 @@ export function AppShell() {
 
   return (
     <div className="pj app" dir="rtl" lang="fa">
-      <aside className="sb-slot" key={`sb-${prefsVersion}`}>
-        <Sidebar organization={sidebarOrganization} user={user} counts={sidebarCounts} />
+      <aside className={cn('sb-slot', sidebarCollapsed && 'is-collapsed')} key={`sb-${prefsVersion}`}>
+        <Sidebar
+          organization={sidebarOrganization}
+          user={user}
+          counts={sidebarCounts}
+          collapsed={sidebarCollapsed}
+          onToggleCollapse={toggleSidebar}
+        />
       </aside>
 
       <main className="main">

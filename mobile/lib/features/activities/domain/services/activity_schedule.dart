@@ -1,4 +1,4 @@
-import 'package:projeyar_field/features/activities/domain/entities/activity_entities.dart';
+import 'package:arcban/features/activities/domain/entities/activity_entities.dart';
 
 /// قواعد زمانی فعالیت‌ها (F08 ۴.۱ و M03). تاریخ‌ها `YYYY-MM-DD`؛ مقایسهٔ رشته‌ای همان ترتیب تقویمی است.
 abstract final class ActivitySchedule {
@@ -7,10 +7,18 @@ abstract final class ActivitySchedule {
   static bool isDueToday(Activity a, String today) {
     final start = a.plannedStart;
     final finish = a.plannedFinish;
-    final inWindow = start != null && finish != null && start.compareTo(today) <= 0 && finish.compareTo(today) >= 0;
+    final inWindow =
+        start != null &&
+        finish != null &&
+        start.compareTo(today) <= 0 &&
+        finish.compareTo(today) >= 0;
     final notStarted = a.approvedPercent <= 0 && a.lastPendingPercent == null;
-    final startOverdue = notStarted && start != null && start.compareTo(today) < 0;
-    final finishOverdue = a.approvedPercent < 100 && finish != null && finish.compareTo(today) < 0;
+    final startOverdue =
+        notStarted && start != null && start.compareTo(today) < 0;
+    final finishOverdue =
+        a.approvedPercent < 100 &&
+        finish != null &&
+        finish.compareTo(today) < 0;
     return inWindow || startOverdue || finishOverdue;
   }
 

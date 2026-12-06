@@ -5,6 +5,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 
 import { ROUTES } from '@/config/routes';
 import { AuthShell, AuthFooter, BackToLogin } from '@/shared/components/layout/AuthShell';
+import { Alert } from '@/shared/components/ui/Alert';
 import { AppButton } from '@/shared/components/ui/AppButton';
 import { FormField } from '@/shared/components/ui/FormField';
 import { TextInput } from '@/shared/components/ui/TextInput';
@@ -36,48 +37,80 @@ import {
 } from '../api/authApi';
 import type { ResetLocationState } from '../services/passwordExpiry';
 
-const STEPS = [
+export type PasswordFlowMode = 'reset' | 'activate';
+
+const RESET_STEPS = [
   { key: 'mobile', label: 'شمارهٔ موبایل' },
   { key: 'code', label: 'کد تأیید' },
   { key: 'password', label: 'رمز جدید' },
 ];
 
+const ACTIVATE_STEPS = [
+  { key: 'mobile', label: 'شمارهٔ موبایل' },
+  { key: 'code', label: 'کد تأیید' },
+  { key: 'password', label: 'ساخت رمز' },
+];
+
 /**
- * W04 — بازیابی رمز عبور در سه مرحله.
- *
- * آرت‌بورد فقط مرحلهٔ سوم را نشان می‌دهد؛ دو مرحلهٔ اول طبق
- * `features/access-control.md` ۵.۱ و با همان سبک ساخته شده‌اند.
+ * جریان ۳ مرحله‌ای ساخت/بازیابی رمز (W04 و `/activate`).
+ * - حالت `reset`: بازیابی رمز فراموش‌شده یا تعویض رمز منقضی.
+ * - حالت `activate`: فعال‌سازی حساب کاربر دعوت‌شده و ساخت رمز نخستین ورود به پنل وب.
  */
-export default function ResetPasswordPage() {
+export function PasswordSetupFlow({ mode = 'reset' }: { mode?: PasswordFlowMode }) {
   // رمز منقضی از ورود با توکن آماده می‌آید و یک‌راست به مرحلهٔ ۳ می‌رود (تصمیم کاربر 1405/08/22)
-  const expired = (useLocation().state as ResetLocationState | null) ?? null;
+  const location = useLocation();
+  const expired = mode === 'reset' ? ((location.state as ResetLocationState | null) ?? null) : null;
   const [step, setStep] = useState(expired ? 3 : 1);
   const [resetToken, setResetToken] = useState(expired?.resetToken ?? '');
   const [maskedMobile, setMaskedMobile] = useState('');
   const [code, setCode] = useState<string | undefined>(undefined);
+  const activating = mode === 'activate';
+
+  const heading = activating
+    ? step === 3
+      ? 'رمز عبور خود را بسازید'
+      : 'فعال‌سازی حساب کاربری'
+    : step === 3
+      ? 'رمز عبور جدید بسازید'
+      : 'بازیابی رمز عبور';
+
+  const subtitle = (() => {
+    if (step === 1) {
+      return activating
+        ? 'شمارهٔ موبایلی را که پیامک دعوت به آن ارسال شده وارد کنید تا کد تأیید برایتان پیامک شود.'
+        : 'شمارهٔ موبایل حساب خود را وارد کنید تا کد تأیید برایتان بفرستیم.';
+    }
+    if (step === 2) {
+      return (
+        <>
+          {`کد ${toFaDigits(OTP_LENGTH)} رقمی به `}
+          <bdi dir="ltr" className="mono">
+            {maskedMobile}
+          </bdi>
+          {' پیامک شد.'}
+        </>
+      );
+    }
+    if (activating) return 'شمارهٔ موبایل شما تأیید شد. یک رمز عبور امن بسازید تا حسابتان فعال شود و وارد پنل شوید.';
+    return expired
+      ? 'مدت اعتبار رمز شما تمام شده است. یک رمز تازه انتخاب کنید که پیش‌تر استفاده نکرده‌اید.'
+      : 'شمارهٔ موبایل شما تأیید شد. یک رمز تازه انتخاب کنید که پیش‌تر استفاده نکرده‌اید.';
+  })();
 
   return (
     <AuthShell formWidth={420} headerAside={<BackToLogin />} footer={<AuthFooter compact />}>
       <div className="col g16">
         <div className="col g8">
-          <span className="eyebrow">بازیابی حساب</span>
-          <h1 className="h-display">
-            {step === 3 ? 'رمز عبور جدید بسازید' : 'بازیابی رمز عبور'}
-          </h1>
-          <p className="t-14 tx6 lh">
-            {step === 1 && 'شمارهٔ موبایل حساب خود را وارد کنید تا کد تأیید برایتان بفرستیم.'}
-            {step === 2 && `کد ${toFaDigits(OTP_LENGTH)} رقمی به ${maskedMobile} پیامک شد.`}
-            {step === 3 &&
-              (expired
-                ? 'مدت اعتبار رمز شما تمام شده است. یک رمز تازه انتخاب کنید که پیش‌تر استفاده نکرده‌اید.'
-                : 'شمارهٔ موبایل شما تأیید شد. یک رمز تازه انتخاب کنید که پیش‌تر استفاده نکرده‌اید.')}
-          </p>
+          <span className="eyebrow">{activating ? 'دعوت به آرکبان' : 'بازیابی حساب'}</span>
+          <h1 className="h-display">{heading}</h1>
+          <p className="t-14 tx6 lh">{subtitle}</p>
         </div>
 
-        <Stepper steps={STEPS} current={step} />
+        <Stepper steps={activating ? ACTIVATE_STEPS : RESET_STEPS} current={step} />
 
         {step === 1 && (
           <MobileStep
+            activating={activating}
             onDone={(token, masked) => {
               setResetToken(token);
               setMaskedMobile(masked);
@@ -97,13 +130,20 @@ export default function ResetPasswordPage() {
           />
         )}
 
-        {step === 3 && <PasswordStep resetToken={resetToken} code={code} />}
+        {step === 3 && <PasswordStep resetToken={resetToken} code={code} activating={activating} />}
       </div>
     </AuthShell>
   );
 }
 
-function MobileStep({ onDone }: { onDone: (resetToken: string, maskedMobile: string) => void }) {
+/**
+ * W04 — بازیابی رمز عبور در سه مرحله.
+ */
+export default function ResetPasswordPage() {
+  return <PasswordSetupFlow mode="reset" />;
+}
+
+function MobileStep({ activating, onDone }: { activating: boolean; onDone: (resetToken: string, maskedMobile: string) => void }) {
   const [forgotPassword, { error, isLoading }] = useForgotPasswordMutation();
   const {
     register,
@@ -129,7 +169,11 @@ function MobileStep({ onDone }: { onDone: (resetToken: string, maskedMobile: str
       <FormField
         label="شمارهٔ موبایل"
         error={errors.mobile?.message ?? apiError?.message}
-        hint="همان شماره‌ای که با آن در پروژه‌یار ثبت شده‌اید."
+        hint={
+          activating
+            ? 'همان شماره‌ای که پیامک دعوت آرکبان به آن ارسال شده است.'
+            : 'همان شماره‌ای که با آن در آرکبان ثبت شده‌اید.'
+        }
       >
         <TextInput
           {...register('mobile')}
@@ -232,11 +276,20 @@ function CodeStep({ resetToken, maskedMobile, onDone }: { resetToken: string; ma
   );
 }
 
-function PasswordStep({ resetToken, code }: { resetToken: string; code: string | undefined }) {
+function PasswordStep({
+  resetToken,
+  code,
+  activating,
+}: {
+  resetToken: string;
+  code: string | undefined;
+  activating: boolean;
+}) {
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
   const [resetPassword, { error, isLoading }] = useResetPasswordMutation();
   const [showPassword, setShowPassword] = useState(false);
+  const [appOnlyDone, setAppOnlyDone] = useState(false);
 
   const {
     register,
@@ -245,7 +298,7 @@ function PasswordStep({ resetToken, code }: { resetToken: string; code: string |
     formState: { errors },
   } = useForm<ResetPasswordForm>({
     resolver: zodResolver(resetPasswordSchema),
-    defaultValues: { newPassword: '', repeatPassword: '', revokeOtherSessions: true },
+    defaultValues: { newPassword: '', repeatPassword: '', revokeOtherSessions: !activating },
     mode: 'onChange',
   });
 
@@ -254,24 +307,47 @@ function PasswordStep({ resetToken, code }: { resetToken: string; code: string |
   const passwordsMatch = newPassword.length > 0 && newPassword === repeatPassword;
   const apiError = getApiError(error);
 
+  if (appOnlyDone) {
+    return (
+      <div className="col g16">
+        <Alert tone="ok" icon="check-circle-2">
+          <div className="col g6">
+            <strong className="t-14">{activating ? 'حساب شما با موفقیت فعال شد' : 'رمز عبور شما ذخیره شد'}</strong>
+            <span>
+              عضویت شما در پروژه ثبت شد. از آنجا که نقش شما «سرپرست کارگاه» است، دسترسی شما از طریق اپلیکیشن اندروید کارگاه انجام می‌شود؛ لطفاً با همین شمارهٔ موبایل وارد اپ کارگاه شوید.
+            </span>
+          </div>
+        </Alert>
+        <AppButton variant="primary" size="lg" block onClick={() => navigate(ROUTES.login, { replace: true })}>
+          بازگشت به صفحهٔ ورود
+        </AppButton>
+      </div>
+    );
+  }
+
   return (
     <form
       className="col g16"
       noValidate
       onSubmit={handleSubmit(async (values) => {
-        const session = await resetPassword({
-          resetToken,
-          code,
-          newPassword: values.newPassword,
-          revokeOtherSessions: values.revokeOtherSessions,
-        }).unwrap();
+        try {
+          const session = await resetPassword({
+            resetToken,
+            code,
+            newPassword: values.newPassword,
+            revokeOtherSessions: activating ? false : values.revokeOtherSessions,
+          }).unwrap();
 
-        dispatch(setCredentials(toCredentials(session)));
-
-        navigate(ROUTES.projects, { replace: true });
+          dispatch(setCredentials(toCredentials(session)));
+          navigate(ROUTES.projects, { replace: true });
+        } catch (cause) {
+          if (getApiError(cause)?.code === 'WEB_ACCESS_APP_ONLY') {
+            setAppOnlyDone(true);
+          }
+        }
       })}
     >
-      <FormField label="رمز عبور جدید" error={errors.newPassword?.message ?? apiError?.message}>
+      <FormField label={activating ? 'رمز عبور' : 'رمز عبور جدید'} error={errors.newPassword?.message ?? apiError?.message}>
         <TextInput
           {...register('newPassword')}
           size="lg"
@@ -313,14 +389,16 @@ function PasswordStep({ resetToken, code }: { resetToken: string; code: string |
         />
       </FormField>
 
-      <Checkbox
-        className="ai-s"
-        label="خروج از همهٔ دستگاه‌های دیگر (اپ اندروید و مرورگرها)"
-        {...register('revokeOtherSessions')}
-      />
+      {!activating && (
+        <Checkbox
+          className="ai-s"
+          label="خروج از همهٔ دستگاه‌های دیگر (اپ اندروید و مرورگرها)"
+          {...register('revokeOtherSessions')}
+        />
+      )}
 
       <AppButton type="submit" variant="primary" size="lg" block loading={isLoading} icon="key-round">
-        ذخیرهٔ رمز جدید و ورود
+        {activating ? 'فعال‌سازی حساب و ورود' : 'ذخیرهٔ رمز جدید و ورود'}
       </AppButton>
     </form>
   );

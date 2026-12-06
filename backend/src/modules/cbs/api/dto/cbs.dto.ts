@@ -5,6 +5,13 @@ import { ValidationFailedError } from '../../../../platform/http/errors.js';
 import { COST_TYPES, type CostType, PRICING_MODES, type PricingModeCode } from '../../../planning/index.js';
 import { REVISION_FIELDS, REVISION_STATUSES, type RevisionField, type RevisionStatus } from '../../domain/budget-revision.entity.js';
 import type { CbsOp, PricingInput } from '../../domain/cbs-ops.js';
+import {
+  CBS_FIELD_KEYS,
+  LINK_FIELD_KEYS,
+  type CbsImportOptions,
+  type LinkImportOptions,
+  type MissingParentPolicy,
+} from '../../domain/cbs-excel-schema.js';
 import type { LinkOp } from '../../domain/link-ops.js';
 
 // قرارداد W14، حالت ویرایش CBS و W15 — همان `frontend/src/modules/{cbs,links}/types`.
@@ -26,10 +33,20 @@ export class CbsImportFormDto {
   @ApiProperty({ enum: ['replace', 'append'] }) @IsIn(['replace', 'append']) readonly mode!: 'replace' | 'append';
   @ApiProperty() @Type(() => Number) @IsInt() @Min(0) readonly draftRevision!: number;
   @ApiPropertyOptional({ format: 'uuid' }) @IsOptional() @IsUUID() readonly parentId?: string;
+  @ApiPropertyOptional({ description: 'JSON اختیاری برای انتخاب برگه، ردیف سرستون، تطبیق ستون‌ها و برگهٔ اتصالات' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(10_000)
+  readonly options?: string;
 }
 
 export class LinkImportFormDto {
   @ApiProperty() @Type(() => Number) @IsInt() @Min(0) readonly draftRevision!: number;
+  @ApiPropertyOptional({ description: 'JSON اختیاری برای انتخاب برگه، ردیف سرستون و تطبیق ستون‌ها' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(5_000)
+  readonly options?: string;
 }
 
 export class RevisionListQueryDto {
@@ -204,4 +221,115 @@ function reader(field: string, value: unknown) {
   const text = (entry: unknown, max = 300): string => (typeof entry === 'string' && entry.length <= max ? entry : fail('متن نامعتبر است.'));
   const nullableText = (entry: unknown, max: number): string | null => (entry === null ? null : text(entry, max));
   return { fail, reqId, optId, text, nullableText };
+}
+
+function parseJsonOptions(raw: string | undefined): Record<string, unknown> | null {
+  if (!raw || !raw.trim()) return null;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    throw new ValidationFailedError([{ field: 'options', message: 'تنظیمات ورود فایل قالب JSON معتبر ندارد.' }]);
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new ValidationFailedError([{ field: 'options', message: 'تنظیمات ورود فایل باید یک شیء JSON باشد.' }]);
+  }
+  return parsed as Record<string, unknown>;
+}
+
+function parseColMapping<K extends string>(raw: unknown, allowed: readonly K[]): Partial<Record<K, number | null>> | null {
+  if (raw === null || raw === undefined) return null;
+  if (typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new ValidationFailedError([{ field: 'options', message: 'تطبیق ستون‌ها نامعتبر است.' }]);
+  }
+  const obj = raw as Record<string, unknown>;
+  const out: Partial<Record<K, number | null>> = {};
+  for (const key of allowed) {
+    const val = obj[key];
+    if (val === undefined) continue;
+    if (val === null) out[key] = null;
+    else if (typeof val === 'number' && Number.isInteger(val) && val >= 0 && val <= 500) out[key] = val;
+    else throw new ValidationFailedError([{ field: 'options', message: `شمارهٔ ستون برای «${key}» نامعتبر است.` }]);
+  }
+  return out;
+}
+
+function optStr(val: unknown, max = 120): string | null {
+  if (val === undefined || val === null || val === '') return null;
+  if (typeof val !== 'string' || val.length > max) throw new ValidationFailedError([{ field: 'options', message: 'نام برگه نامعتبر است.' }]);
+  return val;
+}
+
+function optPosInt(val: unknown): number | null {
+  if (val === undefined || val === null) return null;
+  if (typeof val !== 'number' || !Number.isInteger(val) || val < 1 || val > 1000) {
+    throw new ValidationFailedError([{ field: 'options', message: 'شمارهٔ ردیف سرستون نامعتبر است.' }]);
+  }
+  return val;
+}
+
+function parseCostTypeMap(raw: unknown): Record<string, CostType> | null {
+  if (raw === null || raw === undefined) return null;
+  if (typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new ValidationFailedError([{ field: 'options', message: 'نگاشت مقادیر نوع هزینه نامعتبر است.' }]);
+  }
+  const entries = Object.entries(raw as Record<string, unknown>);
+  if (entries.length > 100) {
+    throw new ValidationFailedError([{ field: 'options', message: 'تعداد ردیف‌های نگاشت نوع هزینه بیش از حد مجاز است.' }]);
+  }
+  const out: Record<string, CostType> = {};
+  for (const [label, value] of entries) {
+    if (!label.trim() || label.length > 120) continue;
+    if (value === null || value === undefined || value === '') continue;
+    if (typeof value !== 'string' || !COST_TYPES.includes(value as CostType)) {
+      throw new ValidationFailedError([{ field: 'options', message: `نوع هزینهٔ انتخاب‌شده برای «${label}» نامعتبر است.` }]);
+    }
+    out[label] = value as CostType;
+  }
+  return Object.keys(out).length > 0 ? out : null;
+}
+
+export function parseCbsImportOptions(raw: string | undefined): CbsImportOptions | undefined {
+  const obj = parseJsonOptions(raw);
+  if (!obj) return undefined;
+  const defaultCostType =
+    obj['defaultCostType'] === undefined || obj['defaultCostType'] === null || obj['defaultCostType'] === ''
+      ? null
+      : COST_TYPES.includes(obj['defaultCostType'] as CostType)
+        ? (obj['defaultCostType'] as CostType)
+        : (() => {
+            throw new ValidationFailedError([{ field: 'options', message: 'نوع هزینهٔ پیش‌فرض نامعتبر است.' }]);
+          })();
+  const policyRaw = obj['missingParentPolicy'];
+  const missingParentPolicy: MissingParentPolicy | null =
+    policyRaw === undefined || policyRaw === null
+      ? null
+      : policyRaw === 'auto_create' || policyRaw === 'error'
+        ? policyRaw
+        : (() => {
+            throw new ValidationFailedError([{ field: 'options', message: 'سیاست سرگروه غایب نامعتبر است.' }]);
+          })();
+  const includeLinks = typeof obj['includeLinks'] === 'boolean' ? obj['includeLinks'] : null;
+  return {
+    cbsSheet: optStr(obj['cbsSheet']),
+    headerRow: optPosInt(obj['headerRow']),
+    mapping: parseColMapping(obj['mapping'], CBS_FIELD_KEYS),
+    defaultCostType,
+    costTypeMapping: parseCostTypeMap(obj['costTypeMapping']),
+    missingParentPolicy,
+    includeLinks,
+    linkSheet: optStr(obj['linkSheet']),
+    linkHeaderRow: optPosInt(obj['linkHeaderRow']),
+    linkMapping: parseColMapping(obj['linkMapping'], LINK_FIELD_KEYS),
+  };
+}
+
+export function parseLinkImportOptions(raw: string | undefined): LinkImportOptions | undefined {
+  const obj = parseJsonOptions(raw);
+  if (!obj) return undefined;
+  return {
+    sheetName: optStr(obj['sheetName']),
+    headerRow: optPosInt(obj['headerRow']),
+    mapping: parseColMapping(obj['mapping'], LINK_FIELD_KEYS),
+  };
 }

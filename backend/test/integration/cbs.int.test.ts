@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { buildXlsx, readSpreadsheet } from '../../src/platform/spreadsheet/index.js';
 import { seedOrg, type SeededOrg } from '../fixtures/organizations.js';
 import { startTestApp, type TestApp } from './support/app.js';
 import { signIn } from './support/auth.js';
@@ -26,8 +27,9 @@ function as(user: UserKey) {
     get: (path: string) => auth(agent.get(path)),
     post: (path: string, body: object = {}) => auth(agent.post(path)).send(body),
     delete: (path: string) => auth(agent.delete(path)),
-    upload: (path: string, csv: string, fields: Record<string, string>, name = 'cbs.csv') => {
-      let call = auth(agent.post(path)).attach('file', Buffer.from(csv, 'utf8'), name);
+    upload: (path: string, content: string | Buffer, fields: Record<string, string>, name = 'cbs.csv') => {
+      const payload = typeof content === 'string' ? Buffer.from(content, 'utf8') : content;
+      let call = auth(agent.post(path)).attach('file', payload, name);
       for (const [key, value] of Object.entries(fields)) call = call.field(key, value);
       return call;
     },
@@ -629,5 +631,412 @@ describe('F05 ۱۰ — ورود از فایل', () => {
       ).body,
     );
     expect(again.leaves.find((item) => item.id === wbs.idMap['w'])).toMatchObject({ linkCount: 2, bac: M(150) });
+  });
+
+  it('AC-CBS-11 — ورود مستقیم .xlsx با سرستون غیراستاندارد، تطبیق ستون، سرگروه خودکار و دانلود قالب .xlsx', async () => {
+    const base = `/v1/projects/${pid('imp')}/plan-draft/cbs/import`;
+    const tpl = await as('pm')
+      .get(`${base}/template`)
+      .buffer(true)
+      .parse((res, cb) => {
+        const chunks: Buffer[] = [];
+        res.on('data', (chunk: Buffer) => chunks.push(chunk));
+        res.on('end', () => cb(null, Buffer.concat(chunks)));
+      })
+      .expect(200);
+    expect(tpl.headers['content-type']).toContain('spreadsheetml.sheet');
+    const parsedTpl = readSpreadsheet({ originalname: 'cbs-template.xlsx', buffer: tpl.body as Buffer });
+    expect(parsedTpl.sheets.length).toBe(2);
+
+    const xlsx = await buildXlsx([
+      {
+        name: 'فهرست بها',
+        columns: [
+          { header: 'پروژه نمونه مسکن' },
+          { header: '' },
+          { header: '' },
+          { header: '' },
+          { header: '' },
+          { header: '' },
+          { header: '' },
+        ],
+        rows: [
+          ['شناسه قلم', 'شرح هزینه', 'دسته هزینه', 'یکا', 'حجم', 'فی واحد', 'جمع فایل'],
+          ['C.10.1', 'بتن پی', 'مصالح و متریال', 'مترمکعب', 50, 2000000, 999999999],
+          ['C.10.2', 'آرماتور پی', 'مصالح', 'تن', 4, 50000000, 200000000],
+        ],
+      },
+    ]);
+
+    const inspected = data<{
+      format: string;
+      suggestedCbsSheet: string;
+      sheets: { name: string; headerRow: number; columns: { index: number; header: string }[] }[];
+    }>((await as('pm').upload(`${base}/inspect`, xlsx, {}, 'custom.xlsx').expect(200)).body);
+    expect(inspected.format).toBe('xlsx');
+    expect(inspected.suggestedCbsSheet).toBe('فهرست بها');
+    expect(inspected.sheets[0]?.headerRow).toBe(2);
+
+    const rev = await revisionOf('imp');
+    const customMapping = { code: 0, title: 1, costType: 2, unit: 3, qty: 4, rate: 5, fileBudget: 6 };
+
+    const strictPreview = data<{ errorCount: number; rows: { code: string; errors: string[] }[] }>(
+      (
+        await as('pm')
+          .upload(
+            `${base}/preview`,
+            xlsx,
+            {
+              mode: 'replace',
+              draftRevision: String(rev),
+              options: JSON.stringify({ cbsSheet: 'فهرست بها', headerRow: 2, mapping: customMapping, missingParentPolicy: 'error' }),
+            },
+            'custom.xlsx',
+          )
+          .expect(200)
+      ).body,
+    );
+    expect(strictPreview.errorCount).toBeGreaterThanOrEqual(2);
+    expect(strictPreview.rows.find((r) => r.code === 'C.10.1')?.errors[0]).toContain('C.10');
+
+    const autoPreview = data<{
+      errorCount: number;
+      autoCreatedGroupCount: number;
+      budgetTotal: string;
+      rows: { code: string; autoCreated: boolean; budget: string | null; warnings: string[] }[];
+    }>(
+      (
+        await as('pm')
+          .upload(
+            `${base}/preview`,
+            xlsx,
+            {
+              mode: 'replace',
+              draftRevision: String(rev),
+              options: JSON.stringify({ cbsSheet: 'فهرست بها', headerRow: 2, mapping: customMapping, missingParentPolicy: 'auto_create' }),
+            },
+            'custom.xlsx',
+          )
+          .expect(200)
+      ).body,
+    );
+    expect(autoPreview.errorCount).toBe(0);
+    expect(autoPreview.autoCreatedGroupCount).toBe(1);
+    expect(autoPreview.budgetTotal).toBe(M(300));
+    expect(autoPreview.rows.find((r) => r.code === 'C.10')?.autoCreated).toBe(true);
+    expect(autoPreview.rows.find((r) => r.code === 'C.10.1')?.warnings.some((w) => w.includes('اختلاف'))).toBe(true);
+
+    const confirmed = data<CbsDraft & { importedItems: number }>(
+      (
+        await as('pm')
+          .upload(
+            `${base}/confirm`,
+            xlsx,
+            {
+              mode: 'replace',
+              draftRevision: String(rev),
+              options: JSON.stringify({ cbsSheet: 'فهرست بها', headerRow: 2, mapping: customMapping, missingParentPolicy: 'auto_create' }),
+            },
+            'custom.xlsx',
+          )
+          .expect(200)
+      ).body,
+    );
+    expect(confirmed.importedItems).toBe(3);
+    const byCode = new Map(confirmed.items.map((item) => [item.code, item]));
+    expect(byCode.get('C.10')?.isLeaf).toBe(false);
+    expect(byCode.get('C.10.1')?.parentId).toBe(byCode.get('C.10')?.id);
+    expect(confirmed.summary.cbsBudget).toBe(M(300));
+  });
+
+  it('AC-CBS-12 — ورود .xlsx هم‌زمان CBS و اتصالات (ستون WBS + برگهٔ دوم) و مسدودسازی بیش‌تخصیصی V-08', async () => {
+    const linksView = data<LinksView>((await as('pm').get(`/v1/projects/${pid('imp')}/plan-draft/links`).expect(200)).body);
+    const leafCode = linksView.leaves.find((item) => item.isLeaf)?.code as string;
+    const base = `/v1/projects/${pid('imp')}/plan-draft/cbs/import`;
+    const rev = linksView.draftRevision;
+
+    const overAllocatedXlsx = await buildXlsx([
+      {
+        name: 'اقلام CBS',
+        columns: [
+          { header: 'کد' },
+          { header: 'عنوان' },
+          { header: 'نوع هزینه' },
+          { header: 'شیوهٔ قیمت' },
+          { header: 'واحد' },
+          { header: 'مقدار برآورد' },
+          { header: 'نرخ واحد' },
+          { header: 'مبلغ مقطوع' },
+          { header: 'کد WBS متصل' },
+        ],
+        rows: [
+          ['C.20', 'مصالح سفت‌کاری', 'مصالح', '', '', '', '', '', ''],
+          ['C.20.1', 'بلوک', 'مصالح', 'نرخ واحد', 'عدد', 100, 1000000, '', leafCode],
+          ['C.21', 'تجهیز', 'بالاسری', 'مقطوع', '', '', '', 200000000, ''],
+        ],
+      },
+      {
+        name: 'اتصالات WBS-CBS',
+        columns: [{ header: 'کد WBS' }, { header: 'کد CBS' }, { header: 'مقدار' }, { header: 'مبلغ' }],
+        rows: [[leafCode, 'C.21', '', 250000000]],
+      },
+    ]);
+
+    const overPreview = data<{ errorCount: number; checks: { rule: string; severity: string }[] }>(
+      (
+        await as('pm')
+          .upload(
+            `${base}/preview`,
+            overAllocatedXlsx,
+            { mode: 'replace', draftRevision: String(rev), options: JSON.stringify({ linkSheet: 'اتصالات WBS-CBS' }) },
+            'over.xlsx',
+          )
+          .expect(200)
+      ).body,
+    );
+    expect(overPreview.errorCount).toBeGreaterThan(0);
+    expect(overPreview.checks.some((c) => c.rule === 'V-08' && c.severity === 'error')).toBe(true);
+    await as('pm')
+      .upload(
+        `${base}/confirm`,
+        overAllocatedXlsx,
+        { mode: 'replace', draftRevision: String(rev), options: JSON.stringify({ linkSheet: 'اتصالات WBS-CBS' }) },
+        'over.xlsx',
+      )
+      .expect(422);
+
+    const healthyXlsx = await buildXlsx([
+      {
+        name: 'اقلام CBS',
+        columns: [
+          { header: 'کد' },
+          { header: 'عنوان' },
+          { header: 'نوع هزینه' },
+          { header: 'شیوهٔ قیمت' },
+          { header: 'واحد' },
+          { header: 'مقدار برآورد' },
+          { header: 'نرخ واحد' },
+          { header: 'مبلغ مقطوع' },
+          { header: 'کد WBS متصل' },
+        ],
+        rows: [
+          ['C.20', 'مصالح سفت‌کاری', 'مصالح', '', '', '', '', '', ''],
+          ['C.20.1', 'بلوک', 'مصالح', 'نرخ واحد', 'عدد', 100, 1000000, '', leafCode],
+          ['C.21', 'تجهیز', 'بالاسری', 'مقطوع', '', '', '', 200000000, ''],
+        ],
+      },
+      {
+        name: 'اتصالات WBS-CBS',
+        columns: [{ header: 'کد WBS' }, { header: 'کد CBS' }, { header: 'مقدار' }, { header: 'مبلغ' }],
+        rows: [[leafCode, 'C.21', '', 200000000]],
+      },
+    ]);
+
+    const saved = data<CbsDraft & { importedItems: number; importedLinks: number }>(
+      (
+        await as('pm')
+          .upload(
+            `${base}/confirm`,
+            healthyXlsx,
+            { mode: 'replace', draftRevision: String(rev), options: JSON.stringify({ linkSheet: 'اتصالات WBS-CBS' }) },
+            'healthy.xlsx',
+          )
+          .expect(200)
+      ).body,
+    );
+    expect(saved.importedItems).toBe(3);
+    expect(saved.importedLinks).toBe(2);
+    expect(saved.summary.cbsBudget).toBe(M(300));
+    expect(saved.summary.bac).toBe(M(300));
+
+    // W15 — inspect و دانلود قالب .xlsx اتصالات
+    const linkBase = `/v1/projects/${pid('imp')}/plan-draft/links/import`;
+    const linkTpl = await as('pm').get(`${linkBase}/template`).buffer(true).expect(200);
+    expect(linkTpl.headers['content-type']).toContain('spreadsheetml.sheet');
+    const linkInspect = data<{ suggestedSheet: string }>(
+      (await as('pm').upload(`${linkBase}/inspect`, healthyXlsx, {}, 'healthy.xlsx').expect(200)).body,
+    );
+    expect(linkInspect.suggestedSheet).toBe('اتصالات WBS-CBS');
+  });
+
+  it('AC-CBS-11/12 — اکسل واقعی چندبرگه‌ای: داشبورد انتخاب نمی‌شود، سرگروه‌ها خطا نمی‌گیرند، ریال اعشاری گرد و costTypeMapping اعمال می‌شود', async () => {
+    const linksView = data<LinksView>((await as('pm').get(`/v1/projects/${pid('imp')}/plan-draft/links`).expect(200)).body);
+    const leafCode = linksView.leaves.find((item) => item.isLeaf)?.code as string;
+    const base = `/v1/projects/${pid('imp')}/plan-draft/cbs/import`;
+    const rev = linksView.draftRevision;
+
+    const realWorldXlsx = await buildXlsx([
+      {
+        name: 'Dashboard_Summary',
+        columns: [{ header: 'داشبورد مدیریتی CBS' }, { header: '' }, { header: '' }],
+        rows: [
+          ['توضیح داشبورد', '', ''],
+          ['', '', ''],
+          ['کد CBS', 'کد WBS', 'عنوان فاز'],
+          ['CBS-1', '1', 'بلوک‌های ۱ تا ۵۰'],
+        ],
+      },
+      {
+        name: 'CBS_Master',
+        columns: [
+          { header: 'CBS Code' },
+          { header: 'Parent CBS Code' },
+          { header: 'CBS Name' },
+          { header: 'Linked WBS Code' },
+          { header: 'Cost Category' },
+          { header: 'Planned Budget (IRR)' },
+        ],
+        rows: [
+          ['CBS-0', '', 'پروژه نمونه', '0', 'خلاصه ساختار', 100000000],
+          ['CBS-1', 'CBS-0', 'بلوک ۱', '1', 'خلاصه ساختار', 100000000],
+          ['CBS-1.1', 'CBS-1', 'فونداسیون', leafCode, 'عملیات سازه‌ای', 83333333.33333333],
+          ['CBS-1.2', 'CBS-1', 'آزمایش و کنترل کیفیت', leafCode, 'کنترل کیفیت و آزمایش‌ها', 16666666.666666666],
+        ],
+      },
+    ]);
+
+    const inspected = data<{
+      suggestedCbsSheet: string | null;
+      suggestedLinkSheet: string | null;
+      sheets: { name: string; columns: { header: string; distinctValues?: string[] }[] }[];
+    }>((await as('pm').upload(`${base}/inspect`, realWorldXlsx, {}, 'real.xlsx').expect(200)).body);
+    expect(inspected.suggestedCbsSheet).toBe('CBS_Master');
+    expect(inspected.suggestedLinkSheet).toBeNull();
+    const catCol = inspected.sheets.find((s) => s.name === 'CBS_Master')?.columns.find((c) => c.header === 'Cost Category');
+    expect(catCol?.distinctValues).toEqual(expect.arrayContaining(['خلاصه ساختار', 'عملیات سازه‌ای', 'کنترل کیفیت و آزمایش‌ها']));
+
+    const options = JSON.stringify({
+      cbsSheet: 'CBS_Master',
+      costTypeMapping: { 'عملیات سازه‌ای': 'subcontract', 'کنترل کیفیت و آزمایش‌ها': 'other' },
+    });
+    const previewed = data<{
+      errorCount: number;
+      budgetTotal: string;
+      linkedBudgetTotal: string;
+      linkCount: number;
+      skippedGroupLinkCount: number;
+      rows: { code: string; budget: string | null; warnings: string[] }[];
+    }>(
+      (
+        await as('pm')
+          .upload(`${base}/preview`, realWorldXlsx, { mode: 'replace', draftRevision: String(rev), options }, 'real.xlsx')
+          .expect(200)
+      ).body,
+    );
+    expect(previewed.errorCount).toBe(0);
+    expect(previewed.skippedGroupLinkCount).toBe(2);
+    expect(previewed.linkCount).toBe(2);
+    expect(previewed.rows.find((r) => r.code === 'CBS-1.1')?.budget).toBe('83333333');
+    expect(previewed.rows.find((r) => r.code === 'CBS-1.2')?.budget).toBe('16666667');
+    expect(previewed.rows.find((r) => r.code === 'CBS-1.2')?.warnings.some((w) => w.includes('گرد شد'))).toBe(true);
+    expect(previewed.budgetTotal).toBe('100000000');
+    expect(previewed.linkedBudgetTotal).toBe('100000000');
+
+    const confirmed = data<CbsDraft & { importedItems: number; importedLinks: number }>(
+      (
+        await as('pm')
+          .upload(`${base}/confirm`, realWorldXlsx, { mode: 'replace', draftRevision: String(rev), options }, 'real.xlsx')
+          .expect(200)
+      ).body,
+    );
+    expect(confirmed.importedItems).toBe(4);
+    expect(confirmed.importedLinks).toBe(2);
+    expect(confirmed.summary.cbsBudget).toBe('100000000');
+    expect(confirmed.summary.bac).toBe('100000000');
+  });
+
+  it('AC-CBS-13 — اتصال خودکار و تطبیق WBS ↔ CBS (پیش‌نمایش با پیشوند CBS، ثبت اتمیک، کنترل V-08 و حذف مبلغ بدون cbs.view_amounts)', async () => {
+    const draftLinks = data<LinksView>((await as('pm').get(`/v1/projects/${pid('imp')}/plan-draft/links`).expect(200)).body);
+    const leaf = draftLinks.leaves.find((item) => item.isLeaf)!;
+
+    // ساخت یک قلم CBS جدید با کد `CBS-<leaf.code>` بدون اتصال (پاک‌سازی اتصالات قبلی با replace_all)
+    const base = `/v1/projects/${pid('imp')}/plan-draft/links/auto-match`;
+    const cbsImportBase = `/v1/projects/${pid('imp')}/plan-draft/cbs/import`;
+    const xlsx = await buildXlsx([
+      {
+        name: 'CBS_Master',
+        columns: [
+          { header: 'CBS Code' },
+          { header: 'CBS Name' },
+          { header: 'Cost Category' },
+          { header: 'Planned Budget (IRR)' },
+        ],
+        rows: [
+          [`CBS-${leaf.code}`, leaf.title, 'پیمانکار جزء', 50000000],
+          ['CBS-EXTRA', 'قلم اضافه بدون فعالیت', 'سایر', 25000000],
+        ],
+      },
+    ]);
+
+    const imported = data<CbsDraft>(
+      (
+        await as('pm')
+          .upload(
+            `${cbsImportBase}/confirm`,
+            xlsx,
+            {
+              mode: 'replace',
+              draftRevision: String(draftLinks.draftRevision),
+              options: JSON.stringify({ cbsSheet: 'CBS_Master', includeLinks: false }),
+            },
+            'nomatch.xlsx',
+          )
+          .expect(200)
+      ).body,
+    );
+    expect(imported.summary.bac).toBe('0');
+
+    const rev = imported.draftRevision;
+    const previewed = data<{
+      draftRevision: number;
+      summary: { matchedCount: number; projectedBac: string; cbsBudgetTotal: string; unallocatedTotal: string };
+      matches: { wbsItemId: string; cbsItemId: string; reason: string; amount: string | null; subBudget: string | null }[];
+      unmatchedCbs: { id: string; code: string }[];
+    }>(
+      (
+        await as('pm')
+          .post(`${base}/preview`, { draftRevision: rev, options: { scope: 'unlinked_only' } })
+          .expect(200)
+      ).body,
+    );
+    expect(previewed.summary.matchedCount).toBe(1);
+    expect(previewed.matches[0]).toMatchObject({
+      wbsItemId: leaf.id,
+      reason: 'prefixed_code',
+      amount: '50000000',
+      subBudget: '50000000',
+    });
+    expect(previewed.summary.projectedBac).toBe('50000000');
+    expect(previewed.summary.cbsBudgetTotal).toBe('75000000');
+    expect(previewed.summary.unallocatedTotal).toBe('25000000');
+    expect(previewed.unmatchedCbs.map((c) => c.code)).toEqual(['CBS-EXTRA']);
+
+    // بیش‌تخصیصی (V-08) هنگام apply با ۴۲۲ رد می‌شود
+    const overAllocated = await as('pm')
+      .post(`${base}/apply`, {
+        draftRevision: rev,
+        scope: 'unlinked_only',
+        links: [{ wbsItemId: leaf.id, cbsItemId: previewed.matches[0]!.cbsItemId, amount: '60000000' }],
+      })
+      .expect(422);
+    expect(code(overAllocated.body)).toBe('CBS_OP_REJECTED');
+
+    // ثبت اتمیک اتصال خودکار + تطبیق دستی قلم اضافه با useRemaining
+    const applied = data<LinksView>(
+      (
+        await as('pm')
+          .post(`${base}/apply`, {
+            draftRevision: rev,
+            scope: 'unlinked_only',
+            links: [
+              { wbsItemId: leaf.id, cbsItemId: previewed.matches[0]!.cbsItemId, amount: '50000000' },
+              { wbsItemId: leaf.id, cbsItemId: previewed.unmatchedCbs[0]!.id, useRemaining: true },
+            ],
+          })
+          .expect(200)
+      ).body,
+    );
+    expect(applied.links).toHaveLength(2);
+    expect(applied.summary.projectBac).toBe('75000000');
   });
 });

@@ -5,7 +5,7 @@ import { AppConfig, loadConfig } from '../../config/config.js';
 import { mapError } from '../http/exception.filter.js';
 import { MessagingModule } from './messaging.module.js';
 import { describeSmsIrStatus } from './sms-ir.codes.js';
-import { SMS_IR_VERIFY_URL, SmsIrSender, SmsSendError, toSmsIrMobile } from './sms-ir.sender.js';
+import { fitSmsIrParam, SMS_IR_VERIFY_URL, SmsIrSender, SmsSendError, toSmsIrMobile } from './sms-ir.sender.js';
 import { ConsoleSmsSender, SmsSender } from './sms-sender.js';
 
 const BASE_ENV = {
@@ -119,6 +119,81 @@ describe('SmsIrSender و تعویض ارائه‌دهندهٔ پیامک', () =>
     ).resolves.toBeUndefined();
     expect(fetchFn).not.toHaveBeenCalled();
     warnSpy.mockRestore();
+  });
+
+  it('قالب‌های پیامک دعوت سازمانی، پروژه‌ای وب و سرپرست کارگاه را با سقف ۲۵ نویسه می‌فرستد و کد دعوت را لاگ نمی‌کند', async () => {
+    const fetchFn = vi.fn<typeof fetch>().mockImplementation(() =>
+      Promise.resolve(jsonResponse(200, { status: 1, message: 'موفق', data: { messageId: 1001, cost: 1 } })),
+    );
+    const logSpy = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+
+    const sender = new SmsIrSender({
+      apiKey: 'secret-key',
+      otpTemplateId: 100,
+      otpTemplateParam: 'Code',
+      inviteTemplates: {
+        org: { templateId: 162934, fullNameParam: 'FULLNAME', orgParam: 'ORG' },
+        project: { templateId: 443763, roleParam: 'ROLE', projectParam: 'PROJECT', orgParam: 'ORG' },
+        supervisor: { templateId: 559537, projectParam: 'PROJECT', orgParam: 'ORG', codeParam: 'CODE' },
+      },
+      fetchFn,
+    });
+
+    await sender.send({
+      to: '09123454321',
+      text: 'دعوت سازمانی',
+      template: { kind: 'org_invite', fullName: 'سارا رضایی', orgName: 'شرکت ساختمانی و مهندسی بسیار طولانی آرکوا' },
+    });
+    await sender.send({
+      to: '09123454321',
+      text: 'دعوت پروژه‌ای',
+      template: { kind: 'project_invite', role: 'ناظر', projectName: 'برج میلاد', orgName: 'شرکت آرکوا' },
+    });
+    await sender.send({
+      to: '09123454321',
+      text: 'دعوت سرپرست',
+      template: { kind: 'supervisor_invite', projectName: 'برج میلاد', orgName: 'شرکت آرکوا', code: 'K7M3P9X2' },
+    });
+
+    expect(fetchFn).toHaveBeenCalledTimes(3);
+    interface VerifyBody {
+      mobile: string;
+      templateId: number;
+      parameters: Array<{ name: string; value: string }>;
+    }
+    const bodies = fetchFn.mock.calls.map(([, init]) => JSON.parse(init?.body as string) as VerifyBody);
+    expect(bodies[0]).toEqual({
+      mobile: '9123454321',
+      templateId: 162934,
+      parameters: [
+        { name: 'FULLNAME', value: 'سارا رضایی' },
+        { name: 'ORG', value: fitSmsIrParam('شرکت ساختمانی و مهندسی بسیار طولانی آرکوا') },
+      ],
+    });
+    expect((bodies[0]?.parameters[1]?.value ?? '').length).toBeLessThanOrEqual(25);
+    expect(bodies[1]).toEqual({
+      mobile: '9123454321',
+      templateId: 443763,
+      parameters: [
+        { name: 'ROLE', value: 'ناظر' },
+        { name: 'PROJECT', value: 'برج میلاد' },
+        { name: 'ORG', value: 'شرکت آرکوا' },
+      ],
+    });
+    expect(bodies[2]).toEqual({
+      mobile: '9123454321',
+      templateId: 559537,
+      parameters: [
+        { name: 'PROJECT', value: 'برج میلاد' },
+        { name: 'ORG', value: 'شرکت آرکوا' },
+        { name: 'CODE', value: 'K7M3P9X2' },
+      ],
+    });
+
+    const logged = logSpy.mock.calls.map((args) => String(args[0])).join('\n');
+    expect(logged).not.toContain('K7M3P9X2');
+    expect(logged).not.toContain('09123454321');
+    logSpy.mockRestore();
   });
 
   it('خطای شبکه و خطای گیرنده را به SmsSendError (503 DEPENDENCY_UNAVAILABLE) با retryable دقیق نگاشت می‌کند', async () => {

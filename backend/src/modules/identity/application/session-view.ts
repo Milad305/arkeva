@@ -110,13 +110,20 @@ export class SessionViewBuilder {
         activeProjectCount: (await this.stats?.activeProjectCount(user.orgId)) ?? 0,
       },
       rolesInProject: [...(access.isOrgAdmin ? ['org_admin'] : []), ...access.roleCodes],
-      permissions: access.isOrgAdmin ? PERMISSION_CODES.map((code) => ({ code, scope: 'all' as const })) : union(access.projects),
+      permissions: access.isOrgAdmin ? PERMISSION_CODES.map((code) => ({ code, scope: 'all' as const })) : union(access.orgPermissions, access.projects),
     };
   }
 }
 
-function union(projects: ReadonlyMap<string, ReadonlyMap<Permission, PermissionScope>>): GrantedPermission[] {
+function union(
+  orgPermissions: ReadonlyMap<Permission, PermissionScope>,
+  projects: ReadonlyMap<string, ReadonlyMap<Permission, PermissionScope>>,
+): GrantedPermission[] {
   const merged = new Map<Permission, PermissionScope>();
+  for (const [code, scope] of orgPermissions) {
+    const current = merged.get(code);
+    merged.set(code, current ? widerScope(current, scope) : scope);
+  }
   for (const codes of projects.values()) {
     for (const [code, scope] of codes) {
       const current = merged.get(code);

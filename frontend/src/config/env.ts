@@ -3,7 +3,7 @@ import { z } from 'zod';
 // اعتبارسنجی متغیرهای محیطی با Zod (مطابق frontend-react.md بخش ۳)
 const envSchema = z.object({
   VITE_API_BASE_URL: z.string().default('/api'),
-  VITE_APP_NAME: z.string().default('پروژه‌یار'),
+  VITE_APP_NAME: z.string().default('آرکبان'),
   VITE_NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
 });
 

@@ -1,21 +1,21 @@
 import { configureStore } from '@reduxjs/toolkit';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router-dom';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { authReducer } from '@/app/store/authSlice';
-import { Sidebar, type SidebarCounts } from './Sidebar';
+import { Sidebar, type SidebarCounts, type SidebarProps } from './Sidebar';
 
 const ORG = { name: 'شرکت نمونه', initials: 'ش.ن', activeProjectCount: 5 };
 const USER = { fullName: 'مهندس احمدی', initials: 'م.ا', jobTitle: 'مدیر پروژه', avatarTone: 'a1' };
 
-function renderSidebar(route: string, counts?: SidebarCounts) {
+function renderSidebar(route: string, counts?: SidebarCounts, extraProps?: Partial<SidebarProps>) {
   const store = configureStore({ reducer: { auth: authReducer } });
   return render(
     <Provider store={store}>
       <MemoryRouter initialEntries={[route]}>
-        <Sidebar organization={ORG} user={USER} counts={counts} />
+        <Sidebar organization={ORG} user={USER} counts={counts} {...extraProps} />
       </MemoryRouter>
     </Provider>,
   );
@@ -56,5 +56,23 @@ describe('Sidebar', () => {
     expect(settingsLink.getAttribute('href')).toBe('/projects/prj-123/settings');
     expect(settingsLink.className).toContain('on');
     expect(structureLink.className).not.toContain('on');
+  });
+
+  it('toggles collapse state and preserves accessible names and tooltips when collapsed', () => {
+    const onToggle = vi.fn();
+    const { container } = renderSidebar(
+      '/dashboard',
+      { projects: 5 },
+      { collapsed: true, onToggleCollapse: onToggle },
+    );
+
+    expect(container.querySelector('.sb.is-collapsed')).not.toBeNull();
+    const toggleBtn = screen.getByRole('button', { name: 'باز کردن نوار کناری' });
+    expect(toggleBtn.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(toggleBtn);
+    expect(onToggle).toHaveBeenCalledTimes(1);
+
+    const projectsLink = screen.getByRole('link', { name: 'پروژه‌ها' });
+    expect(projectsLink.getAttribute('title')).toBe('پروژه‌ها (۵)');
   });
 });

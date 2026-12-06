@@ -1,5 +1,5 @@
-import 'package:projeyar_field/core/error/exceptions.dart';
-import 'package:projeyar_field/core/error/failure.dart';
+import 'package:arcban/core/error/exceptions.dart';
+import 'package:arcban/core/error/failure.dart';
 
 /// تنها نقطهٔ تبدیل استثنا به Failure (docs/rules/flutter-clean-bloc.md ۷).
 abstract final class ErrorMapper {
@@ -17,7 +17,10 @@ abstract final class ErrorMapper {
       case TransportError.timeout:
         return const TimeoutFailure();
       case TransportError.badCertificate:
-        return const NetworkFailure(message: 'اتصال امن به سرور برقرار نشد. شبکه را عوض کنید یا با پشتیبانی تماس بگیرید.');
+        return const NetworkFailure(
+          message:
+              'اتصال امن به سرور برقرار نشد. شبکه را عوض کنید یا با پشتیبانی تماس بگیرید.',
+        );
       case TransportError.cancelled:
       case TransportError.unknown:
       case null:
@@ -39,11 +42,23 @@ abstract final class ErrorMapper {
     }
     switch (status) {
       case 401:
-        return UnauthorizedFailure(code: code ?? 'AUTH_REQUIRED', message: message ?? const UnauthorizedFailure().message, traceId: traceId);
+        return UnauthorizedFailure(
+          code: code ?? 'AUTH_REQUIRED',
+          message: message ?? const UnauthorizedFailure().message,
+          traceId: traceId,
+        );
       case 403:
-        return ForbiddenFailure(code: code ?? 'PERMISSION_DENIED', message: message ?? const ForbiddenFailure().message, traceId: traceId);
+        return ForbiddenFailure(
+          code: code ?? 'PERMISSION_DENIED',
+          message: message ?? const ForbiddenFailure().message,
+          traceId: traceId,
+        );
       case 404:
-        return NotFoundFailure(code: code ?? 'NOT_FOUND', message: message ?? const NotFoundFailure().message, traceId: traceId);
+        return NotFoundFailure(
+          code: code ?? 'NOT_FOUND',
+          message: message ?? const NotFoundFailure().message,
+          traceId: traceId,
+        );
       case 409:
         return ConflictFailure(
           code: code ?? 'CONFLICT',
@@ -76,7 +91,13 @@ abstract final class ErrorMapper {
       );
     }
     if (body != null) {
-      return DomainRuleFailure(code: body.code, message: body.message, traceId: traceId, retryable: body.retryable, details: body.details);
+      return DomainRuleFailure(
+        code: body.code,
+        message: body.message,
+        traceId: traceId,
+        retryable: body.retryable,
+        details: body.details,
+      );
     }
     return UnexpectedFailure(traceId: traceId);
   }
@@ -87,7 +108,9 @@ abstract final class ErrorMapper {
     if (fields is! List) return const {};
     final result = <String, String>{};
     for (final entry in fields) {
-      if (entry is Map && entry['field'] is String && entry['message'] is String) {
+      if (entry is Map &&
+          entry['field'] is String &&
+          entry['message'] is String) {
         result[entry['field'] as String] = entry['message'] as String;
       }
     }

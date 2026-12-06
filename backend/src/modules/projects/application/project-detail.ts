@@ -9,6 +9,7 @@ import { ProjectSettings } from '../domain/project-settings.entity.js';
 import { Project, ProjectType } from '../domain/project.entity.js';
 import { ProjectPendingCounts, ProjectPlanState, type ProjectPlanStateView } from './plan-ports.js';
 import { ProjectRiskCounts } from './settings-ports.js';
+import { ProjectImages } from './project-images.js';
 import { listItemOf, type ProjectListItemView } from './project-queries.js';
 
 // `GET /v1/projects/:pid` — مدل خواندنی پوستهٔ پروژه (ProjectDetailDto فرانت؛ F02 ۱۲).
@@ -53,6 +54,7 @@ export class ProjectDetailQuery {
     private readonly progress: ProgressReads,
     private readonly pending: ProjectPendingCounts,
     private readonly risks: ProjectRiskCounts,
+    private readonly images: ProjectImages,
   ) {}
 
   async get(projectId: string): Promise<ProjectDetailView> {
@@ -61,7 +63,7 @@ export class ProjectDetailQuery {
     const project = await this.em.findOne(Project, { id: projectId, deletionRequestedAt: null });
     if (!project) throw new NotFoundError('PROJECT_NOT_FOUND');
 
-    const [type, summaries, managers, plan, progress, pendingReports, settings, riskCounts] = await Promise.all([
+    const [type, summaries, managers, plan, progress, pendingReports, settings, riskCounts, imageUrl] = await Promise.all([
       this.em.findOne(ProjectType, { key: project.projectType }),
       this.team.memberSummaries([project]),
       this.identity.personRefs([project.managerUserId]),
@@ -70,13 +72,21 @@ export class ProjectDetailQuery {
       this.pending.pendingItems(project.id),
       this.em.findOne(ProjectSettings, { projectId: project.id }),
       this.risks.counts([project.id]),
+      this.images.signedUrlFor(project.imageKey),
     ]);
     const summary = summaries.get(project.id);
     // حذف مبلغ بی cbs.view_amounts (D11؛ access-control ۵.۵) — تا ساخت AmountSerializer همین‌جا
     const canViewAmounts = access.isOrgAdmin || (access.projects.get(project.id)?.has('cbs.view_amounts') ?? false);
 
     return {
-      ...listItemOf(project, { typeName: type?.name, summary, manager: managers.get(project.managerUserId), progress: progress ?? undefined, canViewAmounts }),
+      ...listItemOf(project, {
+        typeName: type?.name,
+        summary,
+        manager: managers.get(project.managerUserId),
+        progress: progress ?? undefined,
+        canViewAmounts,
+        imageUrl,
+      }),
       description: project.description ?? null,
       managerUserId: project.managerUserId,
       plannedStart: project.plannedStart ?? null,

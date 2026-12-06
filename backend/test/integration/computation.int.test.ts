@@ -257,7 +257,7 @@ describe('مثال مرجع سرتاسری', () => {
       referenceVersion: { number: number } | null;
     };
     const cpi = data<Explain>((await as('pm').get(`/v1/projects/${pid()}/progress/explain?metric=cpi`).expect(200)).body);
-    expect(cpi.formula).toBe('CPI = EV ÷ AC = ۴۹۰ ÷ ۵۲۰ = 0.9423');
+    expect(cpi.formula).toBe('CPI = EV ÷ AC = ۴۹۰٬۰۰۰٬۰۰۰ ÷ ۵۲۰٬۰۰۰٬۰۰۰ = 0.9423');
     expect(cpi.valueText).toBe('0.94');
     expect(cpi.costIndicesNote).toContain('۱۴۰۵/۰۳/۳۱');
     expect(cpi.sources.map((source) => source.code)).toEqual(['C2', 'C3', 'C1', 'C4']);
@@ -265,7 +265,7 @@ describe('مثال مرجع سرتاسری', () => {
     const actual = data<Explain>((await as('pm').get(`/v1/projects/${pid()}/progress/explain?metric=actual_percent`).expect(200)).body);
     expect(actual.formula).toBe('۰٫۴ × ۹۳ + ۰٫۶ × ۲۰ = ۴۹٫۲٪');
     const ev = data<Explain>((await as('pm').get(`/v1/projects/${pid()}/progress/explain?metric=ev`).expect(200)).body);
-    expect(ev.formula).toBe('۱۰۰ × ۱ + ۳۰۰ × ۰٫۹ + ۳۰۰ × ۰٫۴ + ۳۰۰ × ۰ = ۴۹۰');
+    expect(ev.formula).toBe('۱۰۰٬۰۰۰٬۰۰۰ × ۱ + ۳۰۰٬۰۰۰٬۰۰۰ × ۰٫۹ + ۳۰۰٬۰۰۰٬۰۰۰ × ۰٫۴ + ۳۰۰٬۰۰۰٬۰۰۰ × ۰ = ۴۹۰٬۰۰۰٬۰۰۰');
     const group = data<Explain>(
       (
         await as('pm')
@@ -281,7 +281,7 @@ describe('مثال مرجع سرتاسری', () => {
           .expect(200)
       ).body,
     );
-    expect(consumed.formula).toBe('AC ÷ بودجه = ۲۱۵ ÷ ۴۰۰ = ۵۳٫۷۵٪');
+    expect(consumed.formula).toBe('AC ÷ بودجه = ۲۱۵٬۰۰۰٬۰۰۰ ÷ ۴۰۰٬۰۰۰٬۰۰۰ = ۵۳٫۷۵٪');
     const hidden = data<Explain>((await as('reviewer').get(`/v1/projects/${pid()}/progress/explain?metric=cpi`).expect(200)).body);
     expect(hidden.formula).toBe('CPI = EV ÷ AC = 0.9423');
     const pv = data<Explain>((await as('reviewer').get(`/v1/projects/${pid()}/progress/explain?metric=pv`).expect(200)).body);

@@ -162,6 +162,96 @@ describe('F01 ۵.۶ — دعوت و فعال‌سازی', () => {
     expect(data(response.body)).toMatchObject({ maskedMobile: '0914 *** 9999' });
     expect(test.sms.sent.length).toBe(count);
   });
+
+  it('AC-AC-13 — دعوت بدون پروژه با users.manage؛ پس از پذیرش بدون عضویت پروژه‌ای فعال می‌شود و بعداً به پروژه افزوده می‌شود', async () => {
+    // مدیر پروژه (بدون users.manage) اجازهٔ دعوت بدون پروژه ندارد
+    const forbidden = await pm().post('/v1/invitations', { fullName: 'مخاطب غیرمجاز', mobile: '09143000081' }).expect(403);
+    expect(errorCode(forbidden.body)).toBe('PERMISSION_DENIED');
+
+    // مدیر سازمان بدون پروژه و با ارقام فارسی موبایل دعوت می‌کند
+    await admin().post('/v1/invitations', { fullName: 'مخاطب سازمانی', mobile: '۰۹۱۴۳۰۰۰۰۸۲' }).expect(201);
+    const listed = data<{ rows: { fullName: string; kind: string; projects: unknown[]; invitation: { projectId: string | null } | null }[] }>(
+      (await admin().get('/v1/users').expect(200)).body,
+    );
+    expect(listed.rows.find((row) => row.fullName === 'مخاطب سازمانی')).toMatchObject({
+      kind: 'invitation',
+      projects: [],
+      invitation: { projectId: null },
+    });
+
+    // پذیرش دعوت از مسیر فراموشی رمز: فعال می‌شود بدون اینکه عضو پروژه‌ای باشد
+    const forgot = data<{ resetToken: string }>((await test.http(nextIp()).post('/v1/auth/forgot-password').send({ mobile: '09143000082' }).expect(200)).body);
+    const code = test.sms.lastCode('09143000082');
+    await test
+      .http(nextIp())
+      .post('/v1/auth/password/reset')
+      .send({ resetToken: forgot.resetToken, code, newPassword: 'Org-User-1405', revokeOtherSessions: true })
+      .expect(200);
+    const user = await userByMobile('09143000082');
+    expect(user?.status).toBe('active');
+    expect(await activeMember(org.projects.main, user!.id)).toBe(false);
+
+    // بعداً می‌توان همین کاربر را به پروژه افزود
+    const added = data<{ done: number }>(
+      (await admin().post('/v1/users/bulk', { action: 'add_to_project', rowIds: [user!.id], projectId: org.projects.main, roles: ['finance'] }).expect(200)).body,
+    );
+    expect(added.done).toBe(1);
+    expect(await activeMember(org.projects.main, user!.id)).toBe(true);
+  });
+
+  it('AC-AC-14 — نقش سطح سازمان (سفارشی W27): اعمال دسترسی در پنل بدون عضویت پروژه، شمارش در W27 و حفاظت حذف', async () => {
+    // ساخت نقش سفارشی در W27 و دعوت کاربر بدون پروژه با همان نقش سطح سازمان
+    const customRole = data<{ id: string; name: string }>((await admin().post('/v1/roles', { name: 'اپراتور پنل سازمان' }).expect(201)).body);
+    await admin()
+      .put(`/v1/roles/${customRole.id}/permissions`, {
+        grants: [
+          { code: 'users.invite', scope: 'all' },
+          { code: 'users.manage', scope: 'all' },
+          { code: 'project.create', scope: 'all' },
+          { code: 'project.view', scope: 'all' },
+        ],
+        reason: 'تنظیم نقش سطح سازمان برای آزمون',
+      })
+      .expect(200);
+
+    await admin()
+      .post('/v1/invitations', { fullName: 'اپراتور سازمان', mobile: '09143000083', orgRoleIds: [customRole.id] })
+      .expect(201);
+
+    const forgot = data<{ resetToken: string }>((await test.http(nextIp()).post('/v1/auth/forgot-password').send({ mobile: '09143000083' }).expect(200)).body);
+    const code = test.sms.lastCode('09143000083');
+    const reset = await test
+      .http(nextIp())
+      .post('/v1/auth/password/reset')
+      .send({ resetToken: forgot.resetToken, code, newPassword: 'Org-Role-1405', revokeOtherSessions: true })
+      .expect(200);
+    const operatorToken = data<{ accessToken: string; permissions: { code: string }[] }>(reset.body);
+    expect(operatorToken.permissions.map((p) => p.code)).toEqual(expect.arrayContaining(['users.manage', 'project.create', 'project.view']));
+
+    const operator = await userByMobile('09143000083');
+    expect(operator?.status).toBe('active');
+    expect(await activeMember(org.projects.main, operator!.id)).toBe(false);
+
+    // بدون عضویت در پروژه، به مسیرهای سطح سازمان و فهرست پروژه‌های سازمان دسترسی دارد
+    await as(operatorToken.accessToken).get('/v1/users').expect(200);
+    await as(operatorToken.accessToken).get('/v1/projects/drafts/options').expect(200);
+    const projects = data<{ id: string }[]>((await as(operatorToken.accessToken).get('/v1/projects').expect(200)).body);
+    expect(projects.some((project) => project.id === org.projects.main)).toBe(true);
+    // دسترسی نداشته همچنان ۴۰۳ است و شیء سازمان دیگر همچنان ۴۰۴ است (D12)
+    await as(operatorToken.accessToken).get('/v1/roles').expect(403);
+    await as(operatorToken.accessToken).patch(`/v1/users/${other.users.admin.id}`, { orgRoleIds: [] }).expect(404);
+
+    // در W27 تعداد کاربر این نقش ۱ است و حذف آن با ROLE_IN_USE مسدود است
+    const rolesRes = data<{ roles: { id: string; userCount: number }[] }>((await admin().get('/v1/roles').expect(200)).body);
+    expect(rolesRes.roles.find((role) => role.id === customRole.id)?.userCount).toBe(1);
+    const delBlocked = await admin().delete(`/v1/roles/${customRole.id}`).expect(409);
+    expect(errorCode(delBlocked.body)).toBe('ROLE_IN_USE');
+
+    // برداشتن نقش سطح سازمان ← دسترسی بلافاصله قطع می‌شود و حذف نقش باز می‌شود
+    await admin().patch(`/v1/users/${operator!.id}`, { orgRoleIds: [] }).expect(200);
+    await as(operatorToken.accessToken).get('/v1/users').expect(403);
+    await admin().delete(`/v1/roles/${customRole.id}`).expect(200);
+  });
 });
 
 describe('F01 ۵.۶ — مدیریت حساب‌ها', () => {

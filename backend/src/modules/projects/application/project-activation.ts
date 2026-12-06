@@ -66,7 +66,7 @@ export class ProjectActivation {
               ]
                 .filter(Boolean)
                 .join('؛ '),
-        fixAt: 'settings',
+        fixAt: 'approval_routes',
       },
       {
         code: 'site_location',
@@ -75,8 +75,13 @@ export class ProjectActivation {
         detail: 'بدون آن کنترل GPS گزارش‌ها انجام نمی‌شود',
         fixAt: 'settings',
       },
-      // تاریخ کامل بودن هزینه‌ها مال دفتر هزینه (F06، برش ۸) است؛ تا آن موقع همیشه ثبت‌نشده
-      { code: 'costs_complete', label: 'تاریخ کامل بودن هزینه‌ها', passed: false, detail: 'تا ثبت نشود، CPI از تاریخ داده محاسبه نمی‌شود', fixAt: 'cbs' },
+      {
+        code: 'costs_complete',
+        label: 'تاریخ کامل بودن هزینه‌ها',
+        passed: Boolean(project.costsCompleteThrough),
+        detail: project.costsCompleteThrough ? null : 'تا ثبت نشود، CPI از تاریخ داده محاسبه نمی‌شود',
+        fixAt: 'costs',
+      },
     ];
     const warnings = [...plan.warnings, ...extra.map((entry) => (entry.passed ? { ...entry, detail: null } : entry))];
     return { canActivate: blockers.every((entry) => entry.passed), blockers, warnings };

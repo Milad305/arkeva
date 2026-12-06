@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 
 import { cn } from '@/shared/utils/cn';
 import { useOutsideDismiss } from '@/shared/hooks/useOutsideDismiss';
@@ -64,11 +65,50 @@ export function Select<V extends string | number = string>({
   const listboxId = useId();
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
+  const [menuStyle, setMenuStyle] = useState<CSSProperties | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popupRef = useRef<HTMLDivElement>(null);
 
   const close = useCallback(() => setIsOpen(false), []);
   useOutsideDismiss(isOpen, close, popupRef, triggerRef);
+
+  const updatePosition = useCallback(() => {
+    const trigger = triggerRef.current;
+    if (!trigger) return;
+    const rect = trigger.getBoundingClientRect();
+    const gap = 4;
+    const desiredHeight = Math.min(280, Math.max(options.length, 1) * 38 + 16);
+    const spaceBelow = window.innerHeight - rect.bottom - gap;
+    const spaceAbove = rect.top - gap;
+    const openUpward = spaceBelow < desiredHeight && spaceAbove > spaceBelow;
+    const maxHeight = Math.max(120, Math.min(280, openUpward ? spaceAbove - 8 : spaceBelow - 8));
+    const menuWidth = Math.max(rect.width, 160);
+    const maxLeft = Math.max(8, window.innerWidth - menuWidth - 8);
+    const left = Math.min(Math.max(8, rect.left), maxLeft);
+
+    setMenuStyle({
+      position: 'fixed',
+      top: openUpward ? undefined : rect.bottom + gap,
+      bottom: openUpward ? window.innerHeight - rect.top + gap : undefined,
+      left,
+      width: menuWidth,
+      maxHeight,
+      overflowY: 'auto',
+      zIndex: 240,
+    });
+  }, [options.length]);
+
+  useLayoutEffect(() => {
+    if (!isOpen) return;
+    updatePosition();
+    const onReposition = () => updatePosition();
+    window.addEventListener('resize', onReposition);
+    window.addEventListener('scroll', onReposition, true);
+    return () => {
+      window.removeEventListener('resize', onReposition);
+      window.removeEventListener('scroll', onReposition, true);
+    };
+  }, [isOpen, updatePosition]);
 
   const selectedIndex = options.findIndex((option) => option.value === value);
   const selected = selectedIndex >= 0 ? options[selectedIndex] : undefined;
@@ -175,50 +215,44 @@ export function Select<V extends string | number = string>({
         <Icon name="chevron-down" size={ICON_SIZE[size] - 2} />
       </button>
 
-      {isOpen && (
-        <div
-          ref={popupRef}
-          className="menu"
-          id={listboxId}
-          role="listbox"
-          aria-label={label ?? placeholder}
-          style={{
-            position: 'absolute',
-            top: 'calc(100% + 4px)',
-            insetInlineStart: 0,
-            width: '100%',
-            minWidth: 160,
-            maxHeight: 280,
-            overflowY: 'auto',
-            zIndex: 40,
-          }}
-        >
-          {options.map((option, index) => (
-            <button
-              key={option.value}
-              type="button"
-              role="option"
-              aria-selected={option.value === value}
-              disabled={option.disabled}
-              className={cn('mi', index === activeIndex && 'hov', option.disabled && 'dis')}
-              onClick={() => commit(index)}
-              onMouseEnter={() => setActiveIndex(index)}
-            >
-              {option.icon && (
-                <span className="ico">
-                  <Icon name={option.icon} size={15} />
-                </span>
-              )}
-              <span className="grow trunc">{option.label}</span>
-              {option.value === value && (
-                <span className="mx tx-pri">
-                  <Icon name="check" size={14} />
-                </span>
-              )}
-            </button>
-          ))}
-        </div>
-      )}
+      {isOpen &&
+        menuStyle &&
+        createPortal(
+          <div
+            ref={popupRef}
+            className="menu"
+            id={listboxId}
+            role="listbox"
+            aria-label={label ?? placeholder}
+            style={menuStyle}
+          >
+            {options.map((option, index) => (
+              <button
+                key={option.value}
+                type="button"
+                role="option"
+                aria-selected={option.value === value}
+                disabled={option.disabled}
+                className={cn('mi', index === activeIndex && 'hov', option.disabled && 'dis')}
+                onClick={() => commit(index)}
+                onMouseEnter={() => setActiveIndex(index)}
+              >
+                {option.icon && (
+                  <span className="ico">
+                    <Icon name={option.icon} size={15} />
+                  </span>
+                )}
+                <span className="grow trunc">{option.label}</span>
+                {option.value === value && (
+                  <span className="mx tx-pri">
+                    <Icon name="check" size={14} />
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

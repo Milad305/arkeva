@@ -196,11 +196,9 @@ export class WizardPreview {
   async summary(state: WizardState) {
     const [preview, blockers] = await Promise.all([this.schedulePreview(state.schedule), this.blockers(state)]);
     const { plannedStart: start, plannedFinish: finish } = state.schedule;
-    const billions = (value: string) =>
-      `${toFaDigits((Number(BigInt(value) / 100_000_000n) / 10).toLocaleString('en-US', { maximumFractionDigits: 1 }))
-        .replace(/,/g, '٬')
-        .replace('.', '٫')} میلیارد ریال`;
-    const reserve = preview.contingencyReserve && preview.contingencyReserve !== '0' ? ` · ذخیره ${billions(preview.contingencyReserve)}` : '';
+    const rials = (value: string) =>
+      `${toFaDigits(BigInt(value).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '٬'))} ریال`;
+    const reserve = preview.contingencyReserve && preview.contingencyReserve !== '0' ? ` · ذخیره ${rials(preview.contingencyReserve)}` : '';
     const others = state.team.members.length;
     const modeLabel = { empty: 'شروع از صفر', msp: 'ورود از فایل MSP', template: 'از قالب' }[state.structure.mode];
     return {
@@ -215,7 +213,7 @@ export class WizardPreview {
         },
         {
           label: 'بودجهٔ کل',
-          value: state.schedule.plannedTotalBudget && !preview.errors.budget ? `${billions(state.schedule.plannedTotalBudget)}${reserve}` : '—',
+          value: state.schedule.plannedTotalBudget && !preview.errors.budget ? `${rials(state.schedule.plannedTotalBudget)}${reserve}` : '—',
         },
         {
           label: 'تیم',

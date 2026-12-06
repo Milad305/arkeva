@@ -12,17 +12,19 @@ import { Avatar } from '@/shared/components/ui/Avatar';
 import { Badge } from '@/shared/components/ui/Badge';
 import { Card, CardBody, CardHeader } from '@/shared/components/ui/Card';
 import { DataTable, type Column } from '@/shared/components/ui/DataTable';
+import { DatePickerInput } from '@/shared/components/ui/DatePickerInput';
 import { Icon, type IconName } from '@/shared/components/ui/Icon';
 import { KeyValue } from '@/shared/components/ui/KeyValue';
 import { Menu, type MenuEntry } from '@/shared/components/ui/Menu';
 import { ProgressBar } from '@/shared/components/ui/ProgressBar';
 import { Select } from '@/shared/components/ui/Select';
+import { MoneyInput } from '@/shared/components/ui/MoneyInput';
 import { TextArea, TextInput } from '@/shared/components/ui/TextInput';
 import { Timeline } from '@/shared/components/ui/Timeline';
 import { useHasPermission } from '@/shared/hooks/useHasAccess';
 import { getApiErrorMessage } from '@/shared/utils/apiError';
-import { formatJalaliDate, formatJalaliDateTime, formatRelativeTime, jalaliToIso } from '@/shared/utils/date';
-import { formatRial, toEnDigits, toFaDigits } from '@/shared/utils/num';
+import { formatJalaliDate, formatJalaliDateTime, formatRelativeTime } from '@/shared/utils/date';
+import { formatRial, toFaDigits } from '@/shared/utils/num';
 import type { Tone } from '@/shared/types/tone';
 import { useProjectContext } from '@/modules/projects/layout/ProjectShell';
 import {
@@ -359,9 +361,9 @@ function ActionsCard({ risk, canEdit }: { risk: RiskDetailDto; canEdit: boolean 
   const [adding, setAdding] = useState(false);
   const [title, setTitle] = useState('');
   const [owner, setOwner] = useState<string | null>(null);
-  const [due, setDue] = useState('');
+  const [dueIso, setDueIso] = useState<string | null>(null);
+  const [dueBad, setDueBad] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const dueIso = due.trim() ? jalaliToIso(toEnDigits(due.trim())) : null;
 
   async function run(body: Parameters<typeof save>[0]) {
     setError(null);
@@ -375,13 +377,14 @@ function ActionsCard({ risk, canEdit }: { risk: RiskDetailDto; canEdit: boolean 
   }
 
   async function add() {
-    if (!title.trim() || !dueIso) {
-      setError(!title.trim() ? 'عنوان اقدام را بنویسید.' : 'سررسید را شمسی مثل ۱۴۰۵/۰۹/۱۵ بنویسید.');
+    if (!title.trim() || dueBad || !dueIso) {
+      setError(!title.trim() ? 'عنوان اقدام را بنویسید.' : 'سررسید را شمسی مثل ۱۴۰۵/۰۹/۱۵ بنویسید یا از تقویم انتخاب کنید.');
       return;
     }
     if (await run({ riskId: risk.id, actionId: null, title, ownerUserId: owner ?? risk.owner.id, dueDate: dueIso })) {
       setTitle('');
-      setDue('');
+      setDueIso(null);
+      setDueBad(false);
       setAdding(false);
     }
   }
@@ -463,7 +466,7 @@ function ActionsCard({ risk, canEdit }: { risk: RiskDetailDto; canEdit: boolean 
           <Select size="sm" label="مسئول" options={(people.data?.members ?? []).map((person) => ({ value: person.id, label: person.fullName }))} value={owner ?? risk.owner.id} onChange={setOwner} />
           <div className="fg">
             <label className="lbl t-12" htmlFor="new-action-due">موعد</label>
-            <TextInput id="new-action-due" size="sm" ltr placeholder="۱۴۰۵/۰۹/۱۵" value={due} onChange={(event) => setDue(event.target.value)} />
+            <DatePickerInput id="new-action-due" size="sm" placeholder="۱۴۰۵/۰۹/۱۵" value={dueIso} onChange={setDueIso} onInvalidChange={setDueBad} />
           </div>
           <span className="row g6">
             <AppButton size="sm" variant="ghost" onClick={() => setAdding(false)}>
@@ -547,19 +550,18 @@ function NotesCard({ risk }: { risk: RiskDetailDto }) {
 function ImpactCard({ risk, canViewAmounts, canAllocate }: { risk: RiskDetailDto; canViewAmounts: boolean; canAllocate: boolean }) {
   const [allocate, state] = useAllocateContingencyMutation();
   const [editing, setEditing] = useState(false);
-  const [value, setValue] = useState('');
+  const [value, setValue] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const contingency = risk.contingency;
 
   async function submit() {
     setError(null);
-    const billions = Number(toEnDigits(value).replace(/[٫/]/g, '.').replace(/[٬,]/g, ''));
-    if (!Number.isFinite(billions) || billions < 0) {
-      setError('مبلغ را به میلیارد ریال بنویسید.');
+    if (value === null) {
+      setError('مبلغ تخصیص را به ریال وارد کنید.');
       return;
     }
     try {
-      await allocate({ riskId: risk.id, amount: String(Math.round(billions * 1e9)) }).unwrap();
+      await allocate({ riskId: risk.id, amount: value }).unwrap();
       setEditing(false);
     } catch (cause) {
       setError(getApiErrorMessage(cause));
@@ -577,7 +579,7 @@ function ImpactCard({ risk, canViewAmounts, canAllocate }: { risk: RiskDetailDto
             <span className="row g6" style={{ justifyContent: 'space-between' }}>
               <span className="t-13 fw6 tx8">ذخیرهٔ احتیاطی</span>
               {canAllocate && !editing && (
-                <button type="button" className="link t-12" onClick={() => { setValue(contingency.allocated ? String(Number(contingency.allocated) / 1e9) : ''); setEditing(true); }}>
+                <button type="button" className="link t-12" onClick={() => { setValue(contingency.allocated && contingency.allocated !== '0' ? contingency.allocated : null); setEditing(true); }}>
                   {contingency.allocated && contingency.allocated !== '0' ? 'تغییر تخصیص' : 'تخصیص'}
                 </button>
               )}
@@ -593,7 +595,7 @@ function ImpactCard({ risk, canViewAmounts, canAllocate }: { risk: RiskDetailDto
             <span className="t-xs tx5">{`مانده ذخیرهٔ پروژه: ${contingency.projectRemaining ? formatRial(contingency.projectRemaining) : '—'}`}</span>
             {editing && (
               <div className="col g8">
-                <TextInput size="sm" aria-label="مبلغ تخصیص" value={value} onChange={(event) => setValue(event.target.value)} suffix="میلیارد ریال" />
+                <MoneyInput size="sm" aria-label="مبلغ تخصیص" value={value} onValueChange={setValue} suffix="ریال" />
                 <span className="row g6">
                   <AppButton size="xs" variant="ghost" onClick={() => setEditing(false)}>
                     انصراف

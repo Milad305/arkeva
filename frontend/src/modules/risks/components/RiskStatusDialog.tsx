@@ -5,6 +5,7 @@ import { AppButton } from '@/shared/components/ui/AppButton';
 import { Modal } from '@/shared/components/ui/Modal';
 import { Select } from '@/shared/components/ui/Select';
 import { OptionCard } from '@/shared/components/ui/SelectionControls';
+import { MoneyInput } from '@/shared/components/ui/MoneyInput';
 import { TextArea, TextInput } from '@/shared/components/ui/TextInput';
 import { getApiErrorMessage } from '@/shared/utils/apiError';
 import { toEnDigits } from '@/shared/utils/num';
@@ -31,7 +32,7 @@ export function RiskStatusDialog({ risk, mode, canViewAmounts, onClose }: { risk
   const [change, state] = useChangeRiskStatusMutation();
   const [reason, setReason] = useState<RiskCloseReason | null>(null);
   const [note, setNote] = useState('');
-  const [cost, setCost] = useState('');
+  const [cost, setCost] = useState<string | null>(null);
   const [days, setDays] = useState('');
   const [touched, setTouched] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -41,14 +42,13 @@ export function RiskStatusDialog({ risk, mode, canViewAmounts, onClose }: { risk
     setTouched(true);
     setError(null);
     if (mode === 'closed' && (!reason || (reason === 'other' && !note.trim()))) return;
-    const billions = Number(toEnDigits(cost).replace(/[٫/]/g, '.'));
     try {
       await change({
         riskId: risk.id,
         status: mode,
         closeReason: reason ?? undefined,
         note: note.trim() || undefined,
-        actualCost: mode === 'occurred' && cost.trim() && Number.isFinite(billions) ? String(Math.round(billions * 1e9)) : null,
+        actualCost: mode === 'occurred' ? cost : null,
         actualDelayDays: mode === 'occurred' && days.trim() ? Number(toEnDigits(days)) || null : null,
       }).unwrap();
       onClose();
@@ -104,7 +104,7 @@ export function RiskStatusDialog({ risk, mode, canViewAmounts, onClose }: { risk
               {canViewAmounts && (
                 <div className="fg">
                   <label className="lbl" htmlFor="occ-cost">هزینهٔ واقعی <span className="opt">(اختیاری)</span></label>
-                  <TextInput id="occ-cost" value={cost} onChange={(event) => setCost(event.target.value)} suffix="میلیارد ریال" />
+                  <MoneyInput id="occ-cost" value={cost} onValueChange={setCost} suffix="ریال" />
                 </div>
               )}
               <div className="fg">

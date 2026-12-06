@@ -9,6 +9,7 @@ export const ROUTES = {
   // ── ورود و دسترسی ──
   login: '/login', // W01 / W02
   register: '/register', // ثبت‌نام سازمان جدید
+  activate: '/activate', // فعال‌سازی حساب دعوت‌شده
   otp: '/login/otp', // W03
   resetPassword: '/login/reset', // W04
 
@@ -31,10 +32,15 @@ export const ROUTES = {
   cbs: (id: EntityId) => `/projects/${id}/cbs`, // W14
   cbsItem: (id: EntityId, itemId: EntityId) => `/projects/${id}/cbs?item=${encodeURIComponent(itemId)}`, // W14 با قلم انتخاب‌شده
   cbsEdit: (id: EntityId, itemId?: EntityId) =>
-    `/projects/${id}/cbs/edit${itemId ? `?item=${encodeURIComponent(itemId)}` : ''}`, // حالت ویرایش CBS — گام بعد
+    `/projects/${id}/cbs/edit${itemId ? `?item=${encodeURIComponent(itemId)}` : ''}`, // حالت ویرایش CBS
+  cbsImport: (id: EntityId) => `/projects/${id}/cbs/import`, // ویزارد ۳ مرحله‌ای ورود Excel CBS و اتصالات
+  costLedger: (id: EntityId, cbsItemId?: EntityId) =>
+    `/projects/${id}/costs${cbsItemId ? `?cbsItem=${encodeURIComponent(cbsItemId)}` : ''}`, // F06 — دفتر هزینه‌های واقعی
   links: (id: EntityId) => `/projects/${id}/links`, // W15
+  linksAutoMatch: (id: EntityId) => `/projects/${id}/links/auto-match`, // اتصال خودکار و تطبیق WBS ↔ CBS
   members: (id: EntityId) => `/projects/${id}/members`, // W16
   assignment: (id: EntityId) => `/projects/${id}/assignment`, // W17
+  approvalRoutes: (id: EntityId) => `/projects/${id}/approval-routes`, // حوزه‌های نظارت و تعیین ناظران
   projectRisks: (id: EntityId) => `/projects/${id}/risks`, // W18
   riskDetail: (id: EntityId, riskId: EntityId) => `/projects/${id}/risks/${riskId}`, // W19
   projectReports: (id: EntityId) => `/projects/${id}/reports`, // W20
@@ -56,6 +62,7 @@ export const ROUTES = {
   managementReports: '/management-reports', // W25
   users: '/users', // W26
   permissions: '/users/permissions', // W27
+  orgCalendar: '/settings/calendar', // تقویم و تعطیلات رسمی سازمان (org.settings)
   templates: '/templates', // W31
   account: '/account', // W32
   help: '/help', // W33
@@ -87,6 +94,9 @@ export const WBS_DEEP_LINKS = {
 export const CBS_DEEP_LINKS = {
   links: (id: EntityId, itemId: EntityId) => `/projects/${id}/links?cbsItem=${encodeURIComponent(itemId)}`, // W15
   costTrend: (id: EntityId, itemId: EntityId) => `/projects/${id}/charts/cost?cbsItem=${encodeURIComponent(itemId)}`, // W22
+  costLedger: (id: EntityId, itemId: EntityId) => `/projects/${id}/costs?cbsItem=${encodeURIComponent(itemId)}`, // F06
+  newCostEntry: (id: EntityId, itemId: EntityId) =>
+    `/projects/${id}/costs?cbsItem=${encodeURIComponent(itemId)}&new=1`, // F06 — ثبت سریع هزینه
 } as const;
 
 /** پارامترهای مسیر که در صفحه‌ها خوانده می‌شوند. */

@@ -1,5 +1,5 @@
-import 'package:projeyar_field/core/result/result.dart';
-import 'package:projeyar_field/features/auth/domain/entities/auth_entities.dart';
+import 'package:arcban/core/result/result.dart';
+import 'package:arcban/features/auth/domain/entities/auth_entities.dart';
 
 abstract interface class AuthRepository {
   /// `POST /auth/app/request-code`
@@ -9,7 +9,10 @@ abstract interface class AuthRepository {
   Future<Result<OtpChallenge>> inviteCode(String code);
 
   /// `POST /auth/app/verify` و ذخیرهٔ امن نشست.
-  Future<Result<AppUser>> verify({required String otpToken, required String code});
+  Future<Result<AppUser>> verify({
+    required String otpToken,
+    required String code,
+  });
 
   /// کاربر ذخیره‌شده، بدون شبکه (کار آفلاین؛ F08 ۷). null = واردنشده.
   Future<AppUser?> restore();

@@ -70,7 +70,7 @@ export function groupOf(code: string): PreferenceGroup {
   if (code.startsWith('NT-APR') || code.startsWith('AL-APR')) return 'approvals';
   if (code.startsWith('NT-FLD') || code.startsWith('AL-FLD')) return 'field';
   if (code.startsWith('NT-RSK') || code.startsWith('AL-RSK')) return 'risks';
-  if (code === 'NT-ASG-01' || code === 'NT-USR-01') return 'assignment';
+  if (code === 'NT-ASG-01' || code === 'NT-USR-01' || code === 'NT-USR-02') return 'assignment';
   if (['NT-PLN-01', 'NT-PRJ-01', 'NT-PER-01', 'NT-BUD-01', 'NT-BUD-02'].includes(code)) return 'plan';
   if (code === 'NT-DIG-01' || code === 'NT-RPT-01') return 'digest';
   return 'alerts';
@@ -96,6 +96,8 @@ export function defaultChannels(code: string, severity: NotificationSeverity | n
   if (['NT-FLD-02', 'NT-FLD-03', 'NT-FLD-04'].includes(code)) return new Set<Channel>(['in_app', 'push']);
   if (code === 'NT-ASG-01') return new Set<Channel>(['in_app', 'push', 'sms']);
   if (code === 'NT-USR-01') return new Set<Channel>(recipient.appUser ? ['sms'] : ['email']);
+  // افزودن کاربرِ از قبل فعال به پروژهٔ جدید: فقط اعلان درون‌برنامه‌ای، بدون پیامک
+  if (code === 'NT-USR-02') return new Set<Channel>(['in_app']);
   if (['NT-RSK-01', 'NT-RSK-03', 'NT-RSK-04'].includes(code)) return new Set<Channel>(['in_app', 'push']);
   // انتقال مالکیت ریسک پس از حذف عضو: فقط درون‌برنامه (تصمیم 1405/08/25)
   if (code === 'NT-RSK-05') return new Set<Channel>(['in_app']);

@@ -60,7 +60,7 @@ export class AssignPreviewQuery {
 export class AreaDto {
   @ApiPropertyOptional({ format: 'uuid', nullable: true }) @IsOptional() @IsUUID() readonly id!: string | null;
   @ApiProperty() @IsString() @MaxLength(120) readonly areaName!: string;
-  @ApiProperty({ type: [String] }) @IsArray() @ArrayMaxSize(200) @IsUUID('all', { each: true }) readonly rootIds!: string[];
+  @ApiProperty({ type: [String] }) @IsArray() @ArrayMaxSize(2000) @IsUUID('all', { each: true }) readonly rootIds!: string[];
   @ApiPropertyOptional({ format: 'uuid', nullable: true }) @IsOptional() @IsUUID() readonly reviewerUserId!: string | null;
 }
 

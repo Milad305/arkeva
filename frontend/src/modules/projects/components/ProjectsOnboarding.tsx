@@ -106,7 +106,7 @@ export function ProjectsOnboarding() {
         <CardHeader
           icon="list-checks"
           iconClassName="tx-pri"
-          title="راه‌اندازی پروژه‌یار در چهار گام"
+          title="راه‌اندازی آرکبان در چهار گام"
           action={
             <span className="row g8 t-12 tx6">
               {`${toFaDigits(done)} از ${toFaDigits(STEPS.length)} گام`}

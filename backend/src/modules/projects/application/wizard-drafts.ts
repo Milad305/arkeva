@@ -8,14 +8,16 @@ import { ProjectWizardDraft } from '../domain/project-settings.entity.js';
 import { ProjectType } from '../domain/project.entity.js';
 import { normalizeCode } from '../domain/rules/project-code.js';
 import type { WizardState } from '../domain/rules/wizard.js';
+import { ProjectImages } from './project-images.js';
 import type { ProjectListItemView } from './project-queries.js';
 
 // پیش‌نویس ویزارد (F02 ۵.۵): ذخیرهٔ هر مرحله، ادامه از W07، فقط برای سازنده، پاک‌سازی پس از ۹۰ روز
 // بی‌فعالیتی در PurgeTick. پیش‌نویس پروژه نیست؛ کد رزرو نمی‌کند.
 
-export interface WizardDraftView extends WizardState {
+export interface WizardDraftView extends Omit<WizardState, 'basic'> {
   readonly id: string;
   readonly updatedAt: string;
+  readonly basic: WizardState['basic'] & { readonly imageUrl: string | null };
 }
 
 @Injectable()
@@ -24,6 +26,7 @@ export class WizardDrafts {
     private readonly em: EntityManager,
     private readonly context: AppContext,
     private readonly identity: IdentityService,
+    private readonly images: ProjectImages,
   ) {}
 
   async save(id: string | null, state: WizardState): Promise<WizardDraftView> {
@@ -32,7 +35,9 @@ export class WizardDrafts {
       if (id) {
         const draft = await tx.findOne(ProjectWizardDraft, { id, createdByUserId: actor.userId });
         if (!draft) throw new NotFoundError('WIZARD_DRAFT_NOT_FOUND');
-        draft.state = { ...state };
+        const prev = draft.state as unknown as WizardState;
+        const preservedKey = state.basic.imageKey === undefined ? (prev.basic.imageKey ?? null) : state.basic.imageKey;
+        draft.state = { ...state, basic: { ...state.basic, imageKey: preservedKey } };
         return draft;
       }
       return tx.create(ProjectWizardDraft, { id: newId(), orgId: actor.orgId, createdByUserId: actor.userId, state: { ...state } });
@@ -53,7 +58,10 @@ export class WizardDrafts {
 
   async delete(id: string): Promise<{ id: string }> {
     const actor = this.actor();
+    const existing = await this.em.findOne(ProjectWizardDraft, { id, createdByUserId: actor.userId });
+    const oldKey = existing ? ((existing.state as unknown as WizardState).basic.imageKey ?? null) : null;
     await this.em.nativeDelete(ProjectWizardDraft, { id, createdByUserId: actor.userId });
+    await this.images.deleteKey(oldKey);
     return { id };
   }
 
@@ -63,7 +71,17 @@ export class WizardDrafts {
     if (!actor) return [];
     const drafts = await this.em.find(ProjectWizardDraft, { createdByUserId: actor.userId }, { orderBy: { updatedAt: 'desc' } });
     if (drafts.length === 0) return [];
-    const [types, people] = await Promise.all([this.em.find(ProjectType, {}), this.identity.personRefs([actor.userId])]);
+    const [types, people, imageUrls] = await Promise.all([
+      this.em.find(ProjectType, {}),
+      this.identity.personRefs([actor.userId]),
+      Promise.all(
+        drafts.map(async (draft) => {
+          const state = draft.state as unknown as WizardState;
+          return [draft.id, await this.images.signedUrlFor(state.basic.imageKey)] as const;
+        }),
+      ),
+    ]);
+    const imageMap = new Map(imageUrls);
     const typeNames = new Map(types.map((type) => [type.key, type.name]));
     const me = people.get(actor.userId) ?? { id: actor.userId, fullName: '—', avatarTone: 'a1' };
     const q = filter.q?.trim().toLowerCase();
@@ -87,13 +105,22 @@ export class WizardDrafts {
           progress: null,
           atRisk: false,
           wizardIncomplete: true,
+          imageKey: state.basic.imageKey ?? null,
+          imageUrl: imageMap.get(draft.id) ?? null,
         };
       })
       .filter((row) => !q || row.name.toLowerCase().includes(q) || row.code.toLowerCase().includes(q));
   }
 
-  private view(draft: ProjectWizardDraft): WizardDraftView {
-    return { ...(draft.state as unknown as WizardState), id: draft.id, updatedAt: draft.updatedAt.toISOString() };
+  private async view(draft: ProjectWizardDraft): Promise<WizardDraftView> {
+    const state = draft.state as unknown as WizardState;
+    const imageUrl = await this.images.signedUrlFor(state.basic.imageKey);
+    return {
+      ...state,
+      basic: { ...state.basic, imageKey: state.basic.imageKey ?? null, imageUrl },
+      id: draft.id,
+      updatedAt: draft.updatedAt.toISOString(),
+    };
   }
 
   private actor() {

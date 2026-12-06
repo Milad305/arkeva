@@ -1,13 +1,12 @@
 import 'package:injectable/injectable.dart';
-import 'package:projeyar_field/core/database/meta_store.dart';
-import 'package:projeyar_field/core/error/error_mapper.dart';
-import 'package:projeyar_field/core/result/result.dart';
-import 'package:projeyar_field/core/time/clock.dart';
-import 'package:projeyar_field/core/util/streams.dart';
-import 'package:projeyar_field/features/sync/data/datasources/sync_data_sources.dart';
-import 'package:projeyar_field/features/sync/domain/entities/sync_entities.dart';
-import 'package:projeyar_field/features/sync/domain/repositories/sync_repository.dart';
-
+import 'package:arcban/core/database/meta_store.dart';
+import 'package:arcban/core/error/error_mapper.dart';
+import 'package:arcban/core/result/result.dart';
+import 'package:arcban/core/time/clock.dart';
+import 'package:arcban/core/util/streams.dart';
+import 'package:arcban/features/sync/data/datasources/sync_data_sources.dart';
+import 'package:arcban/features/sync/domain/entities/sync_entities.dart';
+import 'package:arcban/features/sync/domain/repositories/sync_repository.dart';
 
 @LazySingleton(as: SyncRepository)
 class SyncRepositoryImpl implements SyncRepository {
@@ -35,12 +34,17 @@ class SyncRepositoryImpl implements SyncRepository {
   Stream<SyncInfo> watchInfo() => combineLatest2(
     _meta.watch(MetaKeys.lastSyncAt),
     _meta.watch(MetaKeys.today),
-    (String? last, String? today) => SyncInfo(lastSyncAt: last == null ? null : DateTime.tryParse(last), serverToday: today),
+    (String? last, String? today) => SyncInfo(
+      lastSyncAt: last == null ? null : DateTime.tryParse(last),
+      serverToday: today,
+    ),
   ).distinct();
 
   @override
-  Future<SyncInfo> info() async =>
-      SyncInfo(lastSyncAt: await _meta.readTime(MetaKeys.lastSyncAt), serverToday: await _meta.read(MetaKeys.today));
+  Future<SyncInfo> info() async => SyncInfo(
+    lastSyncAt: await _meta.readTime(MetaKeys.lastSyncAt),
+    serverToday: await _meta.read(MetaKeys.today),
+  );
 
   @override
   Future<Result<Unit>> sendHeartbeat(HeartbeatData data) async {

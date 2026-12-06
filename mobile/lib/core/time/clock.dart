@@ -1,4 +1,4 @@
-import 'package:projeyar_field/core/l10n/fa_num.dart';
+import 'package:arcban/core/l10n/fa_num.dart';
 import 'package:shamsi_date/shamsi_date.dart';
 import 'package:timezone/timezone.dart' as tz;
 
@@ -17,7 +17,8 @@ abstract final class TehranTime {
 
   static DateTime toTehran(DateTime instant) {
     final location = _location;
-    if (location == null) return instant.toUtc().add(const Duration(hours: 3, minutes: 30));
+    if (location == null)
+      return instant.toUtc().add(const Duration(hours: 3, minutes: 30));
     final t = tz.TZDateTime.from(instant, location);
     return DateTime(t.year, t.month, t.day, t.hour, t.minute, t.second);
   }
@@ -33,14 +34,24 @@ abstract final class TehranTime {
     return DateTime(parts[0], parts[1], parts[2]);
   }
 
-  static String addDays(String iso, int days) => isoDate(parseDate(iso).add(Duration(days: days)));
+  static String addDays(String iso, int days) =>
+      isoDate(parseDate(iso).add(Duration(days: days)));
 }
 
-const _weekdays = ['دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه', 'شنبه', 'یکشنبه'];
+const _weekdays = [
+  'دوشنبه',
+  'سه‌شنبه',
+  'چهارشنبه',
+  'پنجشنبه',
+  'جمعه',
+  'شنبه',
+  'یکشنبه',
+];
 
 /// نمایش شمسی (CLAUDE.md ۴: نمایش پیش‌فرض شمسی).
 abstract final class JalaliFormat {
-  static Jalali fromIso(String iso) => Jalali.fromDateTime(TehranTime.parseDate(iso));
+  static Jalali fromIso(String iso) =>
+      Jalali.fromDateTime(TehranTime.parseDate(iso));
 
   /// «۲۷ آبان ۱۴۰۵»
   static String date(String iso) {
@@ -64,7 +75,8 @@ abstract final class JalaliFormat {
   static String moment(DateTime instant) {
     final local = TehranTime.toTehran(instant);
     final f = Jalali.fromDateTime(local).formatter;
-    final hm = '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
+    final hm =
+        '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
     return _fa('${f.d} ${f.mN}، $hm');
   }
 

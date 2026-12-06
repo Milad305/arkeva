@@ -6,7 +6,7 @@ import { type CbsNode, PlanningService } from '../../planning/index.js';
 import { ProjectRules } from '../../projects/index.js';
 import { CbsItemProgress, ProjectDailySnapshot, ProjectProgress, WbsItemDailySnapshot, WbsItemProgress } from '../domain/progress.entities.js';
 import { budgetOf, type Body, cbsItemBody, share, type Source, top } from './explain-cbs.js';
-import { AMOUNT_METRICS, amountText, costNote, DEFINITIONS, type ExplainMetric, jalali, million, num, pct, ratio, sumFormula } from './explain-format.js';
+import { AMOUNT_METRICS, amountText, costNote, DEFINITIONS, type ExplainMetric, jalali, num, pct, ratio, rial, sumFormula } from './explain-format.js';
 
 // «این عدد از کجا آمد؟» (G9؛ charts.md ۴؛ F10 ۹): `GET /projects/:pid/progress/explain?metric=&itemId=&date=`. فقط از جدول‌های
 // مشتق و snapshot می‌خواند (D07) و فرمول را با عدد جای‌گذاری می‌کند؛ بی `cbs.view_amounts` بی مبلغ (D11). تاریخ گذشته فقط برای
@@ -176,12 +176,12 @@ export class ExplainMetrics {
     if (metric === 'pv' || metric === 'ev') {
       const key = metric === 'pv' ? 'planned' : 'actual';
       const total = Number(whole[metric]);
-      const terms = leaves.map((row) => `${million(row.bac)} × ${num(row[key] / 100, 4)}`);
-      const sources = leaves.map((row) => wbsSource(row, `BAC ${million(row.bac)} · ${pct(row[key])} = ${million(row[metric])}`, Number(row[metric]), total));
+      const terms = leaves.map((row) => `${rial(row.bac)} × ${num(row[key] / 100, 4)}`);
+      const sources = leaves.map((row) => wbsSource(row, `BAC ${rial(row.bac)} · ${pct(row[key])} = ${rial(row[metric])}`, Number(row[metric]), total));
       return {
         valueText: amountText(whole[metric]),
         formula: ctx.amounts
-          ? sumFormula(terms, million(whole[metric]), `Σ (BAC برگ × پیشرفت ${key === 'actual' ? 'واقعی' : 'برنامه‌ای'})`)
+          ? sumFormula(terms, rial(whole[metric]), `Σ (BAC برگ × پیشرفت ${key === 'actual' ? 'واقعی' : 'برنامه‌ای'})`)
           : `Σ (BAC برگ × پیشرفت ${key === 'actual' ? 'واقعی' : 'برنامه‌ای'})`,
         sources: top(sources),
         costIndicesNote: null,
@@ -192,14 +192,14 @@ export class ExplainMetrics {
       const sources = leaves.map((row) =>
         wbsSource(
           row,
-          ctx.amounts ? `BAC ${million(row.bac)} · EV ${million(row.ev)} · PV ${million(row.pv)}` : `واقعی ${pct(row.actual)} · برنامه‌ای ${pct(row.planned)}`,
+          ctx.amounts ? `BAC ${rial(row.bac)} · EV ${rial(row.ev)} · PV ${rial(row.pv)}` : `واقعی ${pct(row.actual)} · برنامه‌ای ${pct(row.planned)}`,
           Number(row.ev),
           Number(whole.ev),
         ),
       );
       return {
         valueText: ratio(spi),
-        formula: ctx.amounts ? `SPI = EV ÷ PV = ${million(whole.ev)} ÷ ${million(whole.pv)} = ${ratio(spi)}` : `SPI = EV ÷ PV = ${ratio(spi)}`,
+        formula: ctx.amounts ? `SPI = EV ÷ PV = ${rial(whole.ev)} ÷ ${rial(whole.pv)} = ${ratio(spi)}` : `SPI = EV ÷ PV = ${ratio(spi)}`,
         sources: top(sources),
         costIndicesNote: null,
       };
@@ -254,22 +254,22 @@ export class ExplainMetrics {
       return {
         valueText: amountText(project.ac),
         formula: sumFormula(
-          withAc.map((row) => million(row.ac)),
-          million(project.ac),
+          withAc.map((row) => rial(row.ac)),
+          rial(project.ac),
           'Σ ردیف‌های قطعی دفتر هزینه',
         ),
-        sources: top(withAc.map((row) => cbsSource(row, `AC ${million(row.ac)}`, Number(row.ac), ac))),
+        sources: top(withAc.map((row) => cbsSource(row, `AC ${rial(row.ac)}`, Number(row.ac), ac))),
         costIndicesNote: note,
       };
     }
     if (metric === 'cpi') {
       const detail = (row: CbsItemProgress) =>
         ctx.amounts
-          ? `EV ${million(row.ev)} · AC ${million(row.ac)} · CPI ${ratio(row.cpi === null ? null : Number(row.cpi))}`
+          ? `EV ${rial(row.ev)} · AC ${rial(row.ac)} · CPI ${ratio(row.cpi === null ? null : Number(row.cpi))}`
           : `CPI ${ratio(row.cpi === null ? null : Number(row.cpi))}`;
       return {
         valueText: cpi === null ? '—' : cpi.toFixed(2),
-        formula: ctx.amounts ? `CPI = EV ÷ AC = ${million(evTc)} ÷ ${million(project.ac)} = ${ratio(cpi)}` : `CPI = EV ÷ AC = ${ratio(cpi)}`,
+        formula: ctx.amounts ? `CPI = EV ÷ AC = ${rial(evTc)} ÷ ${rial(project.ac)} = ${ratio(cpi)}` : `CPI = EV ÷ AC = ${ratio(cpi)}`,
         sources: top(withAc.map((row) => cbsSource(row, detail(row), Number(row.ac), ac))),
         costIndicesNote: note,
       };
@@ -277,10 +277,10 @@ export class ExplainMetrics {
     if (metric === 'eac') {
       const formula =
         ctx.eacMethod === 'remaining'
-          ? `EAC = AC + (BAC − EV) = ${million(project.ac)} + (${million(project.bac)} − ${million(evTc)}) = ${million(project.eac)}`
+          ? `EAC = AC + (BAC − EV) = ${rial(project.ac)} + (${rial(project.bac)} − ${rial(evTc)}) = ${rial(project.eac)}`
           : ctx.eacMethod === 'composite'
-            ? `EAC = AC + (BAC − EV) ÷ (CPI × SPI) = ${million(project.eac)}`
-            : `EAC = BAC × AC ÷ EV = ${million(project.bac)} × ${million(project.ac)} ÷ ${million(evTc)} = ${million(project.eac)}`;
+            ? `EAC = AC + (BAC − EV) ÷ (CPI × SPI) = ${rial(project.eac)}`
+            : `EAC = BAC × AC ÷ EV = ${rial(project.bac)} × ${rial(project.ac)} ÷ ${rial(evTc)} = ${rial(project.eac)}`;
       return { valueText: amountText(project.eac), formula, sources: [], costIndicesNote: note };
     }
     // cbs_consumption پروژه: AC ÷ BAC
@@ -288,7 +288,7 @@ export class ExplainMetrics {
     const consumed = bac > 0 ? (ac / bac) * 100 : 0;
     return {
       valueText: pct(consumed),
-      formula: ctx.amounts ? `AC ÷ BAC = ${million(project.ac)} ÷ ${million(project.bac)} = ${pct(consumed)}` : `AC ÷ BAC = ${pct(consumed)}`,
+      formula: ctx.amounts ? `AC ÷ BAC = ${rial(project.ac)} ÷ ${rial(project.bac)} = ${pct(consumed)}` : `AC ÷ BAC = ${pct(consumed)}`,
       sources: top(withAc.map((row) => cbsSource(row, `مصرف ${pct(Number(row.consumedPercent ?? 0))} از بودجهٔ قلم`, Number(row.ac), ac))),
       costIndicesNote: note,
     };

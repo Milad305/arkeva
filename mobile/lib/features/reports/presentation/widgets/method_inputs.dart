@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:projeyar_field/core/l10n/digit_input_formatter.dart';
-import 'package:projeyar_field/core/l10n/fa_num.dart';
-import 'package:projeyar_field/core/theme/app_tokens.dart';
-import 'package:projeyar_field/features/activities/domain/entities/activity_entities.dart';
-import 'package:projeyar_field/features/reports/domain/services/progress_preview.dart';
-import 'package:projeyar_field/features/reports/presentation/bloc/report_form_bloc.dart';
+import 'package:arcban/core/l10n/digit_input_formatter.dart';
+import 'package:arcban/core/l10n/fa_num.dart';
+import 'package:arcban/core/theme/app_tokens.dart';
+import 'package:arcban/features/activities/domain/entities/activity_entities.dart';
+import 'package:arcban/features/reports/domain/services/progress_preview.dart';
+import 'package:arcban/features/reports/presentation/bloc/report_form_bloc.dart';
 
 /// ورودی پیشرفت به تفکیک روش (F08 ۴.۲).
 class MethodInput extends StatelessWidget {
@@ -37,9 +37,16 @@ class _QuantityInput extends StatelessWidget {
           key: ValueKey('qty-${state.itemId}'),
           initialValue: state.quantity.value,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          inputFormatters: const [LocalizedDigitsFormatter(allowDecimal: true, maxLength: 12)],
-          decoration: InputDecoration(labelText: 'مقدار انجام‌شدهٔ امروز', suffixText: a.unit, errorText: state.quantityError),
-          onChanged: (v) => context.read<ReportFormBloc>().add(ReportQuantityChanged(v)),
+          inputFormatters: const [
+            LocalizedDigitsFormatter(allowDecimal: true, maxLength: 12),
+          ],
+          decoration: InputDecoration(
+            labelText: 'مقدار انجام‌شدهٔ امروز',
+            suffixText: a.unit,
+            errorText: state.quantityError,
+          ),
+          onChanged: (v) =>
+              context.read<ReportFormBloc>().add(ReportQuantityChanged(v)),
         ),
         if (p?.todayPercent != null && a.totalQuantity != null) ...[
           const SizedBox(height: AppSpace.s8),
@@ -63,7 +70,9 @@ class _PercentInput extends StatefulWidget {
 }
 
 class _PercentInputState extends State<_PercentInput> {
-  late final _controller = TextEditingController(text: widget.state.percent.value);
+  late final _controller = TextEditingController(
+    text: widget.state.percent.value,
+  );
 
   @override
   void dispose() {
@@ -74,7 +83,9 @@ class _PercentInputState extends State<_PercentInput> {
   @override
   Widget build(BuildContext context) {
     final s = widget.state;
-    final value = (s.percent.number ?? s.activity!.lastPercent).clamp(0, 100).toDouble();
+    final value = (s.percent.number ?? s.activity!.lastPercent)
+        .clamp(0, 100)
+        .toDouble();
     final bloc = context.read<ReportFormBloc>();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -93,8 +104,14 @@ class _PercentInputState extends State<_PercentInput> {
         TextField(
           controller: _controller,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          inputFormatters: const [LocalizedDigitsFormatter(allowDecimal: true, maxLength: 6)],
-          decoration: InputDecoration(labelText: 'درصد تجمعی', suffixText: '٪', errorText: s.percentError),
+          inputFormatters: const [
+            LocalizedDigitsFormatter(allowDecimal: true, maxLength: 6),
+          ],
+          decoration: InputDecoration(
+            labelText: 'درصد تجمعی',
+            suffixText: '٪',
+            errorText: s.percentError,
+          ),
           onChanged: (v) => bloc.add(ReportPercentChanged(v)),
         ),
         const SizedBox(height: AppSpace.s12),
@@ -102,8 +119,13 @@ class _PercentInputState extends State<_PercentInput> {
           key: ValueKey('pq-${s.itemId}'),
           initialValue: s.percentQuantity.value,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          inputFormatters: const [LocalizedDigitsFormatter(allowDecimal: true, maxLength: 12)],
-          decoration: InputDecoration(labelText: 'مقدار امروز (اختیاری)', suffixText: s.activity!.unit),
+          inputFormatters: const [
+            LocalizedDigitsFormatter(allowDecimal: true, maxLength: 12),
+          ],
+          decoration: InputDecoration(
+            labelText: 'مقدار امروز (اختیاری)',
+            suffixText: s.activity!.unit,
+          ),
           onChanged: (v) => bloc.add(ReportPercentQuantityChanged(v)),
         ),
         if (s.percentQuantity.value.trim().isNotEmpty && s.preview != null) ...[
@@ -113,7 +135,12 @@ class _PercentInputState extends State<_PercentInput> {
                 ? 'مقدار واردشده با درصد هم‌خوانی ندارد.'
                 : 'مقدار با درصد هم‌خوان است.',
             style: AppText.caption.copyWith(
-              color: s.preview!.warnings.contains(PreviewWarning.percentQuantityMismatch) ? AppColors.warning700 : AppColors.success700,
+              color:
+                  s.preview!.warnings.contains(
+                    PreviewWarning.percentQuantityMismatch,
+                  )
+                  ? AppColors.warning700
+                  : AppColors.success700,
             ),
           ),
         ],
@@ -139,7 +166,10 @@ class _StepsInput extends StatelessWidget {
           Row(
             children: [
               Expanded(child: Text(step.title, style: AppText.ui)),
-              Text(faPercent(state.steps[step.key] ?? 0, maxFractionDigits: 0), style: AppText.subheading),
+              Text(
+                faPercent(state.steps[step.key] ?? 0, maxFractionDigits: 0),
+                style: AppText.subheading,
+              ),
             ],
           ),
           const SizedBox(height: AppSpace.s6),
@@ -163,18 +193,30 @@ class _StepsInput extends StatelessWidget {
           const Divider(),
         ],
         if (state.preview?.cumulative != null)
-          Text('درصد کل: ${faPercent(state.preview!.cumulative!)}', style: AppText.subheading.copyWith(color: AppColors.primary700)),
+          Text(
+            'درصد کل: ${faPercent(state.preview!.cumulative!)}',
+            style: AppText.subheading.copyWith(color: AppColors.primary700),
+          ),
       ],
     );
   }
 }
 
 /// متن هشدارهای پیش‌نمایش (rules ۱۱).
-String previewWarningText(PreviewWarning w, {required int minPhotos, double? maxJump}) => switch (w) {
-  PreviewWarning.jumpAboveLimit => 'جهش بیشتر از ${maxJump == null ? 'آستانه' : faPercent(maxJump)} است؛ ناظر بررسی دستی می‌کند.',
-  PreviewWarning.decreaseNotAllowed => 'کاهش درصد در این پروژه مجاز نیست. عدد را از آخرین مقدار کمتر نکنید.',
-  PreviewWarning.photosBelowMin => 'دست‌کم ${toFaDigits(minPhotos)} عکس لازم است.',
-  PreviewWarning.gpsOutOfRange => 'بیشتر عکس‌ها بیرون از محدودهٔ کارگاه گرفته شده‌اند.',
-  PreviewWarning.overHundred => 'درصد تجمعی از ۱۰۰ بیشتر شده است؛ مقدار را بررسی کنید.',
+String previewWarningText(
+  PreviewWarning w, {
+  required int minPhotos,
+  double? maxJump,
+}) => switch (w) {
+  PreviewWarning.jumpAboveLimit =>
+    'جهش بیشتر از ${maxJump == null ? 'آستانه' : faPercent(maxJump)} است؛ ناظر بررسی دستی می‌کند.',
+  PreviewWarning.decreaseNotAllowed =>
+    'کاهش درصد در این پروژه مجاز نیست. عدد را از آخرین مقدار کمتر نکنید.',
+  PreviewWarning.photosBelowMin =>
+    'دست‌کم ${toFaDigits(minPhotos)} عکس لازم است.',
+  PreviewWarning.gpsOutOfRange =>
+    'بیشتر عکس‌ها بیرون از محدودهٔ کارگاه گرفته شده‌اند.',
+  PreviewWarning.overHundred =>
+    'درصد تجمعی از ۱۰۰ بیشتر شده است؛ مقدار را بررسی کنید.',
   PreviewWarning.percentQuantityMismatch => 'مقدار و درصد با هم نمی‌خوانند.',
 };

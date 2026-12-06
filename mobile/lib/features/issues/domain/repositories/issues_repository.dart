@@ -1,5 +1,5 @@
-import 'package:projeyar_field/core/result/result.dart';
-import 'package:projeyar_field/features/issues/domain/entities/issue_entities.dart';
+import 'package:arcban/core/result/result.dart';
+import 'package:arcban/features/issues/domain/entities/issue_entities.dart';
 
 /// مشکل کارگاه (M13): ذخیره در صف با UUID گوشی (F08 ۴.۸).
 abstract interface class IssuesRepository {

@@ -58,7 +58,7 @@ export class CbsReads {
         bac: bac.toString(),
         unallocated: (cbsBudget - bac).toString(),
         contingencyReserve: reserve.toString(),
-        ac: [...(await this.costs.postedAcByItem(projectId)).values()].reduce((sum, value) => sum + value, 0n).toString(),
+        ac: [...(await this.costs.postedAcByItem(projectId, computed.costIndicesDate)).values()].reduce((sum, value) => sum + value, 0n).toString(),
         projectEac: overall?.eac ?? null,
         projectCpi: overall?.cpi ?? null,
         byType: [...byType]

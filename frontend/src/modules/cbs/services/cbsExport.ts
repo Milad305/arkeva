@@ -1,4 +1,8 @@
+import { ENDPOINTS } from '@/config/endpoints';
+import { toast } from '@/shared/components/feedback/toastStore';
+import type { EntityId } from '@/shared/types/api';
 import { downloadCsv, toCsv, type CsvColumn } from '@/shared/utils/csv';
+import { downloadAuthenticatedFile } from '@/shared/utils/download';
 import { COST_TYPE_LABELS } from '@/shared/types/tone';
 import type { CbsItemDto } from '../types';
 import { PRICING_LABEL } from './cbsView';
@@ -44,11 +48,18 @@ export function exportCbsExcel(
   downloadCsv(fileName, toCsv(items, columns));
 }
 
-/** قالب خالی ورود CBS (cbs.md ۱۰) با دو ردیف نمونه — همان سرستون‌های خروجی. */
-export function downloadCbsTemplate(): void {
+/** دانلود قالب واقعی Excel (.xlsx) دوبرگه‌ای CBS و اتصالات از سرور (تصمیم 1405/09/12). */
+export function downloadCbsTemplate(projectId?: EntityId): void {
+  if (projectId) {
+    void downloadAuthenticatedFile(ENDPOINTS.CBS_IMPORT_TEMPLATE(projectId), 'cbs-template.xlsx').catch((err) => {
+      toast.error(err instanceof Error ? err.message : 'دانلود قالب ناموفق بود.');
+    });
+    return;
+  }
   const header = [
     'کد',
     'عنوان',
+    'کد والد',
     'نوع هزینه',
     'شیوهٔ قیمت',
     'واحد',
@@ -56,21 +67,12 @@ export function downloadCbsTemplate(): void {
     'نرخ واحد ریال',
     'مبلغ مقطوع ریال',
     'تأمین‌کننده',
+    'کد WBS متصل',
   ];
   const rows = [
-    ['C.7', 'تجهیزات ایمنی', 'سایر', '', '', '', '', '', ''],
-    [
-      'C.7.1',
-      'کلاه و کفش ایمنی',
-      'سایر',
-      'نرخ واحد',
-      'عدد',
-      '120',
-      '4500000',
-      '',
-      'تأمین ایمنی پارس',
-    ],
-    ['C.7.2', 'حصارکشی موقت', 'سایر', 'مقطوع', '', '', '', '850000000', ''],
+    ['C.1', 'مصالح سازه', '', 'مصالح', '', '', '', '', '', '', ''],
+    ['C.1.1', 'بتن آماده رده C25', 'C.1', 'مصالح', 'نرخ واحد', 'مترمکعب', '100', '30000000', '', 'تأمین‌کننده بتن', '1.1'],
+    ['C.2', 'تجهیز کارگاه', '', 'بالاسری و تجهیز کارگاه', 'مقطوع', '', '', '', '2500000000', '', ''],
   ];
   downloadCsv('cbs-template', [header, ...rows].map((cells) => cells.join(',')).join('\r\n'));
 }

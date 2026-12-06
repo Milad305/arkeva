@@ -1,4 +1,4 @@
-import 'package:projeyar_field/core/l10n/fa_num.dart';
+import 'package:arcban/core/l10n/fa_num.dart';
 
 /// قاعدهٔ شمارهٔ همراه ایران؛ پذیرش ارقام فارسی و پیشوند +98 یا 0098.
 abstract final class MobileNumber {

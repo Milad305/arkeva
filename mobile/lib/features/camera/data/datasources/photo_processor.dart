@@ -6,7 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 import 'package:image/image.dart' as img;
 import 'package:injectable/injectable.dart';
-import 'package:projeyar_field/core/theme/app_tokens.dart';
+import 'package:arcban/core/theme/app_tokens.dart';
 
 /// خروجی پردازش: JPEG نهایی و هش آن پیش از رمز (rules ۸.۳).
 final class ProcessedPhoto {
@@ -23,10 +23,16 @@ class PhotoProcessor {
   static const maxSide = 1600;
   static const quality = 80;
 
-  Future<ProcessedPhoto> process(Uint8List rawJpeg, List<String> stampLines) async {
+  Future<ProcessedPhoto> process(
+    Uint8List rawJpeg,
+    List<String> stampLines,
+  ) async {
     final prepared = await compute(_prepare, rawJpeg);
     final stamped = await _stamp(prepared, stampLines);
-    final jpeg = await compute(_encode, _EncodeJob(stamped, prepared.width, prepared.height, prepared.exif));
+    final jpeg = await compute(
+      _encode,
+      _EncodeJob(stamped, prepared.width, prepared.height, prepared.exif),
+    );
     return ProcessedPhoto(jpeg: jpeg, sha256: sha256.convert(jpeg).toString());
   }
 
@@ -41,14 +47,23 @@ class PhotoProcessor {
     final painter = TextPainter(
       text: TextSpan(
         text: lines.join('\n'),
-        style: TextStyle(color: AppColors.gray0, fontSize: fontSize, fontFamily: AppFonts.sans, height: 1.45, fontWeight: FontWeight.w500),
+        style: TextStyle(
+          color: AppColors.gray0,
+          fontSize: fontSize,
+          fontFamily: AppFonts.sans,
+          height: 1.45,
+          fontWeight: FontWeight.w500,
+        ),
       ),
       textDirection: TextDirection.rtl,
       textAlign: TextAlign.right,
     )..layout(maxWidth: w - 2 * pad);
     final band = painter.height + 2 * pad;
     // کد تصویر: جهت فیزیکی چپ و راست مجاز است (rules ۱۰.۲)
-    canvas.drawRect(Rect.fromLTWH(0, h - band, w, band), Paint()..color = AppColors.gray900.withValues(alpha: 0.62));
+    canvas.drawRect(
+      Rect.fromLTWH(0, h - band, w, band),
+      Paint()..color = AppColors.gray900.withValues(alpha: 0.62),
+    );
     painter.paint(canvas, Offset(w - pad - painter.width, h - band + pad));
     final picture = recorder.endRecording();
     final out = await picture.toImage(p.width, p.height);
@@ -63,7 +78,13 @@ class PhotoProcessor {
 
   static Future<ui.Image> _decodeRgba(Uint8List rgba, int width, int height) {
     final completer = Completer<ui.Image>();
-    ui.decodeImageFromPixels(rgba, width, height, ui.PixelFormat.rgba8888, completer.complete);
+    ui.decodeImageFromPixels(
+      rgba,
+      width,
+      height,
+      ui.PixelFormat.rgba8888,
+      completer.complete,
+    );
     return completer.future;
   }
 }
@@ -94,17 +115,33 @@ _Prepared _prepare(Uint8List raw) {
   final longest = image.width > image.height ? image.width : image.height;
   if (longest > PhotoProcessor.maxSide) {
     image = image.width >= image.height
-        ? img.copyResize(image, width: PhotoProcessor.maxSide, interpolation: img.Interpolation.average)
-        : img.copyResize(image, height: PhotoProcessor.maxSide, interpolation: img.Interpolation.average);
+        ? img.copyResize(
+            image,
+            width: PhotoProcessor.maxSide,
+            interpolation: img.Interpolation.average,
+          )
+        : img.copyResize(
+            image,
+            height: PhotoProcessor.maxSide,
+            interpolation: img.Interpolation.average,
+          );
   }
-  final rgba = image.convert(numChannels: 4).getBytes(order: img.ChannelOrder.rgba);
+  final rgba = image
+      .convert(numChannels: 4)
+      .getBytes(order: img.ChannelOrder.rgba);
   // جهت روی پیکسل اعمال شد
   exif?.imageIfd.orientation = null;
   return _Prepared(rgba, image.width, image.height, exif);
 }
 
 Uint8List _encode(_EncodeJob job) {
-  final image = img.Image.fromBytes(width: job.width, height: job.height, bytes: job.rgba.buffer, numChannels: 4, order: img.ChannelOrder.rgba);
+  final image = img.Image.fromBytes(
+    width: job.width,
+    height: job.height,
+    bytes: job.rgba.buffer,
+    numChannels: 4,
+    order: img.ChannelOrder.rgba,
+  );
   final exif = job.exif;
   if (exif != null) image.exif = exif;
   return img.encodeJpg(image, quality: PhotoProcessor.quality);

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { newId } from '../../../platform/database/ids.js';
 import { ConflictError, DomainError } from '../../../platform/http/errors.js';
+import { SpreadsheetError, spreadsheetToCsvText } from '../../../platform/spreadsheet/index.js';
 import { IMPORT_MAX_BYTES, ImportFileError, type ParsedImport, parseWbsCsv } from '../domain/csv-import.js';
 import { NO_REPORTS } from '../domain/ops.js';
 import { renumber, toForest, walk } from '../domain/tree.js';
@@ -87,21 +88,19 @@ export class WbsImport {
       });
     }
     const file = input.file;
-    if (!file) throw new DomainError('WBS_IMPORT_INVALID', 422, { reason: 'فایلی نرسید. فایل CSV را دوباره انتخاب کنید.' });
+    if (!file) throw new DomainError('WBS_IMPORT_INVALID', 422, { reason: 'فایلی نرسید. فایل Excel (.xlsx) یا CSV را دوباره انتخاب کنید.' });
     if (/\.(xml|mpp)$/i.test(file.originalname))
       throw new DomainError('WBS_IMPORT_INVALID', 422, { reason: 'فایل MSP (XML یا MPP) از مسیر «ورود از MSP» وارد می‌شود، نه اینجا.' });
     if (file.size > IMPORT_MAX_BYTES)
       throw new DomainError('WBS_IMPORT_INVALID', 413, { reason: 'حجم فایل بیش از ۲۰ مگابایت است. فایل را کوچک‌تر کنید یا با پشتیبانی تماس بگیرید.' });
-    if (/\.xlsx?$/i.test(file.originalname)) {
-      throw new DomainError('WBS_IMPORT_INVALID', 422, {
-        reason: 'فایل Excel مستقیم خوانده نمی‌شود. «دانلود قالب» را بزنید، در Excel پر کنید و با قالب «CSV UTF-8» ذخیره کنید.',
-      });
-    }
     this.drafts.checkRevision(state, input.draftRevision);
     try {
-      return { parsed: parseWbsCsv(file.buffer.toString('utf8'), input.mode), file, state };
+      const csvText = spreadsheetToCsvText(file);
+      return { parsed: parseWbsCsv(csvText, input.mode), file, state };
     } catch (error) {
-      if (error instanceof ImportFileError) throw new DomainError('WBS_IMPORT_INVALID', 422, { reason: error.message });
+      if (error instanceof ImportFileError || error instanceof SpreadsheetError) {
+        throw new DomainError('WBS_IMPORT_INVALID', 422, { reason: error.message });
+      }
       throw error;
     }
   }

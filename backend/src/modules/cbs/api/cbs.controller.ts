@@ -1,4 +1,5 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Query, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Query, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
+import type { Response } from 'express';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBody, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ApiEnvelopedOk, ApiStandardResponses, FreeformResponse } from '../../../platform/http/swagger.decorators.js';
@@ -10,7 +11,15 @@ import { CbsDraftService } from '../application/cbs-draft.service.js';
 import { CbsImport } from '../application/cbs-import.js';
 import { CbsReads } from '../application/cbs-reads.js';
 import { CBS_AMOUNT_KEYS } from '../application/cbs-view.js';
-import { CbsImportFormDto, CbsOpsRequestDto, CreateRevisionDto, DecideRevisionDto, parseCbsOps, RevisionListQueryDto } from './dto/cbs.dto.js';
+import {
+  CbsImportFormDto,
+  CbsOpsRequestDto,
+  CreateRevisionDto,
+  DecideRevisionDto,
+  parseCbsImportOptions,
+  parseCbsOps,
+  RevisionListQueryDto,
+} from './dto/cbs.dto.js';
 
 // دفتر CBS (W14)، درخواست بازنگری بودجه (G14) و حالت ویرایش CBS روی نسخهٔ کاری (cbs.md ۱۱، ۱۳–۱۴). هر endpoint یک
 // کد؛ مبالغ بی `cbs.view_amounts` در پروژه null (D11؛ AC-CBS-06).
@@ -18,17 +27,27 @@ import { CbsImportFormDto, CbsOpsRequestDto, CreateRevisionDto, DecideRevisionDt
 const projectId = new ParseUUIDPipe();
 const uuid = new ParseUUIDPipe();
 const upload = FileInterceptor('file', { limits: { fileSize: IMPORT_MAX_BYTES + 1, files: 1 } });
+const inspectBody = {
+  schema: {
+    type: 'object',
+    properties: {
+      file: { type: 'string', format: 'binary', description: 'فایل Excel (.xlsx) یا CSV UTF-8' },
+    },
+  },
+};
 const importBody = {
   schema: {
     type: 'object',
     properties: {
-      file: { type: 'string', format: 'binary', description: 'CSV UTF-8 با ستون‌های قالب (cbs.md ۱۰)' },
+      file: { type: 'string', format: 'binary', description: 'فایل Excel (.xlsx) یا CSV UTF-8 (cbs.md ۱۰)' },
       mode: { type: 'string', enum: ['replace', 'append'] },
       draftRevision: { type: 'integer' },
       parentId: { type: 'string', format: 'uuid' },
+      options: { type: 'string', description: 'JSON اختیاری برای انتخاب برگه، تطبیق ستون‌ها و برگهٔ اتصالات' },
     },
   },
 };
+const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
 @ApiTags('CBS و بودجه')
 @Controller('projects/:projectId')
@@ -145,6 +164,30 @@ export class CbsController {
     return this.drafts.save(id, { draftRevision: body.draftRevision, ops: parseCbsOps(body.ops) });
   }
 
+  @Get('plan-draft/cbs/import/template')
+  @Permission('plan.edit_draft')
+  @ApiOperation({ summary: 'دانلود قالب Excel (.xlsx) دوبرگه‌ای CBS و اتصالات', operationId: 'downloadCbsImportTemplate' })
+  async importTemplate(@Param('projectId', projectId) id: string, @Res() response: Response): Promise<void> {
+    const buffer = await this.imports.template(id);
+    response.setHeader('Content-Type', XLSX_MIME);
+    response.setHeader('Content-Disposition', 'attachment; filename="cbs-template.xlsx"');
+    response.setHeader('Cache-Control', 'private, no-store');
+    response.send(buffer);
+  }
+
+  @Post('plan-draft/cbs/import/inspect')
+  @HttpCode(HttpStatus.OK)
+  @Permission('plan.edit_draft')
+  @UseInterceptors(upload)
+  @ApiConsumes('multipart/form-data')
+  @ApiBody(inspectBody)
+  @ApiOperation({ summary: 'بازرسی فایل Excel/CSV و پیشنهاد تطبیق ستون‌های CBS', operationId: 'inspectCbsImport' })
+  @ApiEnvelopedOk(FreeformResponse)
+  @ApiStandardResponses({ notFound: true, conflict: true, unprocessable: true })
+  importInspect(@Param('projectId', projectId) id: string, @UploadedFile() file: UploadedCsv | undefined) {
+    return this.imports.inspect(id, file);
+  }
+
   @Post('plan-draft/cbs/import/preview')
   @HttpCode(HttpStatus.OK)
   @Permission('plan.edit_draft')
@@ -152,11 +195,17 @@ export class CbsController {
   @UseInterceptors(upload)
   @ApiConsumes('multipart/form-data')
   @ApiBody(importBody)
-  @ApiOperation({ summary: 'پیش‌نمایش ورود CBS از CSV', operationId: 'previewCbsImport', description: 'cbs.md ۱۰؛ فقط CSV UTF-8' })
+  @ApiOperation({ summary: 'پیش‌نمایش ورود CBS و اتصالات از Excel/CSV', operationId: 'previewCbsImport', description: 'cbs.md ۱۰؛ .xlsx و CSV UTF-8' })
   @ApiEnvelopedOk(FreeformResponse)
   @ApiStandardResponses({ notFound: true, conflict: true, unprocessable: true })
   importPreview(@Param('projectId', projectId) id: string, @UploadedFile() file: UploadedCsv | undefined, @Body() body: CbsImportFormDto) {
-    return this.imports.preview(id, { file, mode: body.mode, parentId: body.parentId ?? null, draftRevision: body.draftRevision });
+    return this.imports.preview(id, {
+      file,
+      mode: body.mode,
+      parentId: body.parentId ?? null,
+      draftRevision: body.draftRevision,
+      options: parseCbsImportOptions(body.options),
+    });
   }
 
   @Post('plan-draft/cbs/import/confirm')
@@ -166,10 +215,16 @@ export class CbsController {
   @UseInterceptors(upload)
   @ApiConsumes('multipart/form-data')
   @ApiBody(importBody)
-  @ApiOperation({ summary: 'ورود CBS از CSV به نسخهٔ کاری', operationId: 'confirmCbsImport', description: 'همه یا هیچ' })
+  @ApiOperation({ summary: 'ورود اتمیک CBS و اتصالات از Excel/CSV به نسخهٔ کاری', operationId: 'confirmCbsImport', description: 'همه یا هیچ' })
   @ApiEnvelopedOk(FreeformResponse)
   @ApiStandardResponses({ notFound: true, conflict: true, unprocessable: true })
   importConfirm(@Param('projectId', projectId) id: string, @UploadedFile() file: UploadedCsv | undefined, @Body() body: CbsImportFormDto) {
-    return this.imports.confirm(id, { file, mode: body.mode, parentId: body.parentId ?? null, draftRevision: body.draftRevision });
+    return this.imports.confirm(id, {
+      file,
+      mode: body.mode,
+      parentId: body.parentId ?? null,
+      draftRevision: body.draftRevision,
+      options: parseCbsImportOptions(body.options),
+    });
   }
 }

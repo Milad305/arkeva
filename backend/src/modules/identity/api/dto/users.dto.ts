@@ -43,15 +43,31 @@ export class InviteUserRequest {
   @MaxLength(120)
   readonly email?: string | null;
 
-  @ApiProperty({ format: 'uuid' })
-  @IsUUID('all', { message: 'پروژه را انتخاب کنید.' })
-  readonly projectId!: string;
+  @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true, description: 'اختیاری با users.manage (تصمیم کاربر 1405/09/12)' })
+  @IsOptional()
+  @IsUUID('all', { message: 'پروژه را از فهرست انتخاب کنید.' })
+  readonly projectId?: string | null;
 
-  @ApiProperty({ enum: ASSIGNABLE_ROLES, isArray: true })
+  @ApiPropertyOptional({ enum: ASSIGNABLE_ROLES, isArray: true, description: 'در صورت انتخاب پروژه دست‌کم یک نقش لازم است' })
+  @IsOptional()
   @IsArray()
-  @ArrayMinSize(1, { message: 'دست‌کم یک نقش انتخاب کنید.' })
   @IsIn(ASSIGNABLE_ROLES, { each: true, message: 'این نقش در دعوت قابل انتخاب نیست.' })
-  readonly roles!: AssignableRole[];
+  readonly roles?: AssignableRole[];
+
+  @ApiPropertyOptional({ type: [String], format: 'uuid', description: 'نقش‌های سطح سازمان (سیستمی یا سفارشی W27؛ نیازمند users.manage)' })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20, { message: 'حداکثر ۲۰ نقش سطح سازمان قابل انتخاب است.' })
+  @IsUUID('all', { each: true, message: 'شناسهٔ نقش سطح سازمان معتبر نیست.' })
+  readonly orgRoleIds?: string[];
+
+  @ApiPropertyOptional({
+    type: Boolean,
+    description: 'ارسال پیامک دعوت؛ اگر پروژه یا نقش سازمانی انتخاب شده باشد پیش‌فرض true و برای کاربر بی‌نقش و بی‌پروژه پیش‌فرض false است.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  readonly sendSms?: boolean;
 }
 
 export class BulkUsersRequest {
@@ -115,7 +131,17 @@ export class DisableUserRequest {
 }
 
 export class UpdateUserRequest {
-  @ApiProperty() @IsBoolean() readonly isOrgAdmin!: boolean;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  readonly isOrgAdmin?: boolean;
+
+  @ApiPropertyOptional({ type: [String], format: 'uuid', description: 'نقش‌های سطح سازمان (سیستمی یا سفارشی W27)' })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20, { message: 'حداکثر ۲۰ نقش سطح سازمان قابل انتخاب است.' })
+  @IsUUID('all', { each: true, message: 'شناسهٔ نقش سطح سازمان معتبر نیست.' })
+  readonly orgRoleIds?: string[];
 }
 
 export class OrgSecurityRequest {

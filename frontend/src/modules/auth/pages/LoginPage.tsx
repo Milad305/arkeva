@@ -97,7 +97,7 @@ export default function LoginPage() {
     <AuthShell>
       <form className="col g16" onSubmit={handleSubmit(onSubmit)} noValidate>
         <div className="col g8" style={{ marginBottom: apiError ? 4 : 12 }}>
-          <span className="eyebrow">پنل وب · پروژه‌یار</span>
+          <span className="eyebrow">پنل وب · آرکبان</span>
           <h1 className="h-display">ورود به سیستم</h1>
           <p className="t-14 tx6 lh">
             حساب کاربری خود را وارد کنید تا به پروژه‌هایتان دسترسی داشته باشید.
@@ -172,11 +172,19 @@ export default function LoginPage() {
 
         {isLocked && <LockoutNotice />}
 
-        <Box className="row between wrap g8" style={{ alignItems: 'center' }}>
-          <span className="t-13 tx6">هنوز در پروژه‌یار سازمان ندارید؟</span>
-          <Link className="link fw6" to={ROUTES.register} style={{ fontSize: 13 }}>
-            ثبت‌نام سازمان جدید
-          </Link>
+        <Box className="col g8">
+          <div className="row between wrap g8" style={{ alignItems: 'center' }}>
+            <span className="t-13 tx6">پیامک دعوت دریافت کرده‌اید؟</span>
+            <Link className="link fw6" to={ROUTES.activate} style={{ fontSize: 13 }}>
+              فعال‌سازی حساب کاربری
+            </Link>
+          </div>
+          <div className="row between wrap g8" style={{ alignItems: 'center' }}>
+            <span className="t-13 tx6">هنوز در آرکبان سازمان ندارید؟</span>
+            <Link className="link fw6" to={ROUTES.register} style={{ fontSize: 13 }}>
+              ثبت‌نام سازمان جدید
+            </Link>
+          </div>
         </Box>
       </form>
     </AuthShell>

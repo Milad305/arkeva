@@ -20,7 +20,6 @@ import type { ProjectDetailDto } from '@/modules/projects/types';
 import { ApplyDraftDialog } from '@/modules/plan/components/ApplyDraftDialog';
 import { CbsEditSidePane } from '../components/edit/CbsEditSidePane';
 import { CbsEditTree } from '../components/edit/CbsEditTree';
-import { CbsImportDialog } from '../components/edit/CbsImportDialog';
 import { CbsItemForm } from '../components/edit/CbsItemForm';
 import { CbsSplitDialog } from '../components/edit/CbsSplitDialog';
 import { Money } from '../components/Money';
@@ -83,7 +82,6 @@ function CbsEditor({ project }: { project: ProjectDetailDto }) {
   const [removing, setRemoving] = useState<CbsDraftItemDto | null>(null);
   const [closing, setClosing] = useState<CbsDraftItemDto | null>(null);
   const [converting, setConverting] = useState<CbsDraftItemDto | null>(null);
-  const [importing, setImporting] = useState(false);
   const [requesting, setRequesting] = useState<EntityId | null>(null);
   const [applying, setApplying] = useState(false);
   const initialized = useRef(false);
@@ -370,8 +368,8 @@ function CbsEditor({ project }: { project: ProjectDetailDto }) {
             canImport={can.importExcel}
             onUndo={editor.undo}
             onShowItem={select}
-            onImport={() => setImporting(true)}
-            onTemplate={downloadCbsTemplate}
+            onImport={() => navigate(ROUTES.cbsImport(project.id))}
+            onTemplate={() => downloadCbsTemplate(project.id)}
           />
         }
         detail={
@@ -417,7 +415,7 @@ function CbsEditor({ project }: { project: ProjectDetailDto }) {
                     قلم سطح اول
                   </AppButton>
                   {can.importExcel && (
-                    <AppButton variant="outline" size="sm" icon="file-spreadsheet" onClick={() => setImporting(true)}>
+                    <AppButton variant="outline" size="sm" icon="file-spreadsheet" onClick={() => navigate(ROUTES.cbsImport(project.id))}>
                       ورود از Excel
                     </AppButton>
                   )}
@@ -462,17 +460,6 @@ function CbsEditor({ project }: { project: ProjectDetailDto }) {
       </Workspace>
 
       {splitting && <CbsSplitDialog item={splitting} onClose={() => setSplitting(null)} onSplit={run} />}
-
-      {importing && view && (
-        <CbsImportDialog
-          projectId={project.id}
-          draftRevision={view.draftRevision}
-          isDraftProject={project.status === 'draft'}
-          groups={items.filter((item) => !item.isLeaf)}
-          onClose={() => setImporting(false)}
-          onImported={() => setImporting(false)}
-        />
-      )}
 
       {requesting && <RevisionDialogLoader projectId={project.id} itemId={requesting} onClose={() => setRequesting(null)} />}
 

@@ -5,12 +5,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:formz/formz.dart';
 import 'package:go_router/go_router.dart';
-import 'package:projeyar_field/app/router/routes.dart';
-import 'package:projeyar_field/core/error/failure.dart';
-import 'package:projeyar_field/core/theme/app_tokens.dart';
-import 'package:projeyar_field/core/widgets/app_widgets.dart';
-import 'package:projeyar_field/features/auth/presentation/bloc/invite_bloc.dart';
-import 'package:projeyar_field/features/auth/presentation/pages/otp_page.dart';
+import 'package:arcban/app/router/routes.dart';
+import 'package:arcban/core/error/failure.dart';
+import 'package:arcban/core/theme/app_tokens.dart';
+import 'package:arcban/core/widgets/app_widgets.dart';
+import 'package:arcban/features/auth/presentation/bloc/invite_bloc.dart';
+import 'package:arcban/features/auth/presentation/pages/otp_page.dart';
 
 /// M01 ورود با کد دعوت (OD-20): کد پیامک دعوت را بنویسید یا QR را از گوشی مدیر پروژه اسکن کنید.
 class InvitePage extends StatefulWidget {
@@ -44,7 +44,11 @@ class _InvitePageState extends State<InvitePage> {
       unawaited(
         context.push(
           Routes.otp,
-          extra: OtpPageArgs(challenge: state.challenge!, mobile: state.challenge!.maskedMobile, inviteCode: state.normalized),
+          extra: OtpPageArgs(
+            challenge: state.challenge!,
+            mobile: state.challenge!.maskedMobile,
+            inviteCode: state.normalized,
+          ),
         ),
       );
       context.read<InviteBloc>().add(const InviteChallengeConsumed());
@@ -71,15 +75,27 @@ class _InvitePageState extends State<InvitePage> {
                   textAlign: TextAlign.center,
                   textDirection: TextDirection.ltr,
                   textCapitalization: TextCapitalization.characters,
-                  style: AppText.title2.copyWith(fontFamily: 'JetBrainsMono', letterSpacing: 4),
+                  style: AppText.title2.copyWith(
+                    fontFamily: 'JetBrainsMono',
+                    letterSpacing: 4,
+                  ),
                   inputFormatters: [LengthLimitingTextInputFormatter(24)],
-                  decoration: InputDecoration(labelText: 'کد دعوت', hintText: 'K7M2Q9XA', errorText: state.codeError),
+                  decoration: InputDecoration(
+                    labelText: 'کد دعوت',
+                    hintText: 'K7M2Q9XA',
+                    errorText: state.codeError,
+                  ),
                   onChanged: (value) => bloc.add(InviteCodeChanged(value)),
                   onSubmitted: (_) => bloc.add(const InviteSubmitted()),
                 ),
                 const SizedBox(height: AppSpace.s16),
-                if (failure != null && failure is! ValidationFailure && failure is! UnauthorizedFailure) ...[
-                  FailureBanner(failure: failure, onRetry: () => bloc.add(const InviteSubmitted())),
+                if (failure != null &&
+                    failure is! ValidationFailure &&
+                    failure is! UnauthorizedFailure) ...[
+                  FailureBanner(
+                    failure: failure,
+                    onRetry: () => bloc.add(const InviteSubmitted()),
+                  ),
                   const SizedBox(height: AppSpace.s16),
                 ],
                 PrimaryButton(
@@ -88,7 +104,11 @@ class _InvitePageState extends State<InvitePage> {
                   onPressed: () => bloc.add(const InviteSubmitted()),
                 ),
                 const SizedBox(height: AppSpace.s12),
-                OutlinedButton.icon(onPressed: _scan, icon: const Icon(Icons.qr_code_scanner), label: const Text('اسکن QR دعوت')),
+                OutlinedButton.icon(
+                  onPressed: _scan,
+                  icon: const Icon(Icons.qr_code_scanner),
+                  label: const Text('اسکن QR دعوت'),
+                ),
               ],
             );
           },

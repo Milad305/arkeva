@@ -14,7 +14,23 @@ import type { ProjectWizardDraft, WizardOptionsDto } from '../../types/wizard';
 type Basic = ProjectWizardDraft['basic'];
 
 /** W37 — اطلاعات پایه (F02 ۵.۱): نام، کد با بررسی زنده، کارفرما، محل، نوع، تصویر. */
-export function StepBasic({ value, onChange, options, showErrors }: { value: Basic; onChange: (next: Basic) => void; options: WizardOptionsDto; showErrors: boolean }) {
+export function StepBasic({
+  value,
+  onChange,
+  options,
+  showErrors,
+  imagePreviewUrl,
+  onSelectImageFile,
+  onRemoveImage,
+}: {
+  value: Basic;
+  onChange: (next: Basic) => void;
+  options: WizardOptionsDto;
+  showErrors: boolean;
+  imagePreviewUrl?: string | null;
+  onSelectImageFile: (file: File) => void;
+  onRemoveImage: () => void;
+}) {
   const [code, setCode] = useState(value.code);
   // بررسی یکتایی کد با کمی درنگ پس از تایپ
   useEffect(() => {
@@ -117,18 +133,26 @@ export function StepBasic({ value, onChange, options, showErrors }: { value: Bas
         <span className="lbl">
           تصویر پروژه <span className="opt">(اختیاری)</span>
         </span>
-        {value.imageName ? (
+        {value.imageName || imagePreviewUrl ? (
           <div className="row g10" style={{ border: '1px solid #E4E4E7', borderRadius: 10, padding: '8px 12px' }}>
-            <Icon name="image" size={16} className="tx5" />
-            <span className="t-13 tx8 grow trunc">{value.imageName}</span>
-            <IconButton icon="x" label="حذف تصویر" size="sm" onClick={() => set({ imageName: null })} />
+            {imagePreviewUrl ? (
+              <img
+                src={imagePreviewUrl}
+                alt={value.imageName ?? 'تصویر پروژه'}
+                style={{ width: 44, height: 44, objectFit: 'cover', borderRadius: 8, flexShrink: 0 }}
+              />
+            ) : (
+              <Icon name="image" size={16} className="tx5" />
+            )}
+            <span className="t-13 tx8 grow trunc">{value.imageName ?? 'تصویر انتخاب‌شده'}</span>
+            <IconButton icon="x" label="حذف تصویر" size="sm" onClick={onRemoveImage} />
           </div>
         ) : (
           <Dropzone
-            accept=".png,.jpg,.jpeg"
+            accept=".png,.jpg,.jpeg,.webp"
             icon="image-plus"
             title="انتخاب تصویر یا کشیدن و رها کردن"
-            hint="PNG یا JPG، حداکثر ۲ مگابایت"
+            hint="PNG، JPG یا WebP، حداکثر ۲ مگابایت"
             onFiles={(files) => {
               const file = files[0];
               if (!file) return;
@@ -136,7 +160,7 @@ export function StepBasic({ value, onChange, options, showErrors }: { value: Bas
                 toast.error('حجم تصویر بیش از ۲ مگابایت است؛ تصویر کوچک‌تری انتخاب کنید.');
                 return;
               }
-              set({ imageName: file.name });
+              onSelectImageFile(file);
             }}
           />
         )}

@@ -196,7 +196,7 @@ export function TwoFactorDialog({
       onClose={() => onClose()}
       size="sm"
       title={enabling ? 'روشن کردن ورود دومرحله‌ای' : 'خاموش کردن ورود دومرحله‌ای'}
-      description={enabling ? `کد ۶ رقمی پیامک‌شده به ${maskedMobile} را بنویسید. پس از تأیید ۸ کد پشتیبان می‌گیرید.` : 'ورود فقط با رمز عبور، امنیت حساب را کم می‌کند. برای ادامه رمز عبور را بنویسید.'}
+      description={enabling ? `کد ۶ رقمی پیامک‌شده به \u2066${maskedMobile}\u2069 را بنویسید. پس از تأیید ۸ کد پشتیبان می‌گیرید.` : 'ورود فقط با رمز عبور، امنیت حساب را کم می‌کند. برای ادامه رمز عبور را بنویسید.'}
       footer={
         <>
           <AppButton variant="ghost" onClick={() => onClose()}>

@@ -19,6 +19,7 @@ import { Legend } from '@/shared/components/ui/Legend';
 import type { MenuEntry } from '@/shared/components/ui/Menu';
 import { formatJalaliDate } from '@/shared/utils/date';
 import { toFaDigits } from '@/shared/utils/num';
+import { useHasPermission } from '@/shared/hooks/useHasAccess';
 import type { EntityId } from '@/shared/types/api';
 import { useProjectContext } from '@/modules/projects/layout/ProjectShell';
 import { ProjectStatusBanner } from '@/modules/projects/components/ProjectStatusBanner';
@@ -28,6 +29,7 @@ import { useGetBudgetRevisionsQuery, useGetCbsTreeQuery } from '../api/cbsApi';
 import { CbsDetailPanel } from '../components/CbsDetailPanel';
 import { CbsSidePane } from '../components/CbsSidePane';
 import { CbsTree } from '../components/CbsTree';
+import { CostsCutoffDialog } from '../components/CostsCutoffDialog';
 import { RevisionDialogLoader } from '../components/RevisionRequestDialog';
 import { useCbsPermissions, type CbsPermissions } from '../hooks/useCbsPermissions';
 import { exportCbsExcel } from '../services/cbsExport';
@@ -71,6 +73,14 @@ const EMPTY_SET: ReadonlySet<EntityId> = new Set();
 
 function CbsWorkspace({ project }: { project: ProjectDetailDto }) {
   const can = useCbsPermissions(project);
+  const canSetCutoff =
+    useHasPermission('cost.set_cutoff') && can.viewAmounts && project.status !== 'archived';
+  const canViewCosts = useHasPermission('cost.view') && can.viewAmounts;
+  const canCreateCost =
+    useHasPermission('cost.create') &&
+    can.viewAmounts &&
+    project.status !== 'draft' &&
+    project.status !== 'archived';
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedId = searchParams.get('item');
 
@@ -81,6 +91,7 @@ function CbsWorkspace({ project }: { project: ProjectDetailDto }) {
   const [filters, setFilters] = useState<CbsFilters>(EMPTY_CBS_FILTERS);
   const [isExporting, setIsExporting] = useState(false);
   const [revisionFor, setRevisionFor] = useState<EntityId | null>(null);
+  const [cutoffOpen, setCutoffOpen] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const items = treeQuery.data?.items ?? NO_ITEMS;
@@ -162,6 +173,20 @@ function CbsWorkspace({ project }: { project: ProjectDetailDto }) {
           icon: 'link-2',
           to: CBS_DEEP_LINKS.links(project.id, node.id),
         });
+        if (canViewCosts)
+          entries.push({
+            key: 'costs',
+            label: 'دفتر هزینه‌های این قلم',
+            icon: 'wallet',
+            to: CBS_DEEP_LINKS.costLedger(project.id, node.id),
+          });
+        if (canCreateCost)
+          entries.push({
+            key: 'new-cost',
+            label: 'ثبت هزینهٔ واقعی',
+            icon: 'plus',
+            to: CBS_DEEP_LINKS.newCostEntry(project.id, node.id),
+          });
         if (can.viewCharts && node.progress)
           entries.push({
             key: 'trend',
@@ -199,7 +224,7 @@ function CbsWorkspace({ project }: { project: ProjectDetailDto }) {
         );
       return entries;
     },
-    [project.id, can, select],
+    [project.id, can, canViewCosts, canCreateCost, select],
   );
 
   async function exportExcel() {
@@ -248,6 +273,8 @@ function CbsWorkspace({ project }: { project: ProjectDetailDto }) {
             projectId={project.id}
             itemId={selectedId}
             can={can}
+            canViewCosts={canViewCosts}
+            canCreateCost={canCreateCost}
             onSelect={select}
             onRequestRevision={(detail) => setRevisionFor(detail.item.id)}
           />
@@ -269,6 +296,9 @@ function CbsWorkspace({ project }: { project: ProjectDetailDto }) {
           }
           onCollapseAll={() => setExpandedIds(new Set())}
           costIndicesDate={treeQuery.data?.costIndicesDate ?? null}
+          costsCompleteThrough={project.costsCompleteThrough}
+          canSetCutoff={canSetCutoff}
+          onOpenCutoff={() => setCutoffOpen(true)}
         />
 
         <WorkspaceScroll scrollRef={scrollRef} label="درخت CBS">
@@ -370,6 +400,13 @@ function CbsWorkspace({ project }: { project: ProjectDetailDto }) {
           onClose={() => setRevisionFor(null)}
         />
       )}
+      {cutoffOpen && (
+        <CostsCutoffDialog
+          projectId={project.id}
+          currentDate={project.costsCompleteThrough}
+          onClose={() => setCutoffOpen(false)}
+        />
+      )}
     </>
   );
 }
@@ -384,6 +421,9 @@ function Toolbar({
   onExpandAll,
   onCollapseAll,
   costIndicesDate,
+  costsCompleteThrough,
+  canSetCutoff,
+  onOpenCutoff,
 }: {
   project: ProjectDetailDto;
   can: CbsPermissions;
@@ -394,6 +434,9 @@ function Toolbar({
   onExpandAll: () => void;
   onCollapseAll: () => void;
   costIndicesDate: string | null;
+  costsCompleteThrough: string | null;
+  canSetCutoff: boolean;
+  onOpenCutoff: () => void;
 }) {
   const { layout, openToolbar } = useWorkspace();
   const path = selected ? ancestorCbsIds(byId, selected.id).reverse() : [];
@@ -465,6 +508,17 @@ function Toolbar({
         aria-label="جمع کردن همه"
         title="جمع کردن همه"
       />
+      {canSetCutoff && (
+        <AppButton
+          variant="outline"
+          size="sm"
+          icon="calendar"
+          onClick={onOpenCutoff}
+          title="تعیین تاریخ کامل بودن هزینه‌ها (برای محاسبهٔ CPI)"
+        >
+          {costsCompleteThrough ? `هزینه تا ${formatJalaliDate(costsCompleteThrough)}` : 'تاریخ کامل بودن هزینه‌ها'}
+        </AppButton>
+      )}
       {can.editDraft && (
         <LinkButton
           to={ROUTES.cbsEdit(project.id, selected?.id)}

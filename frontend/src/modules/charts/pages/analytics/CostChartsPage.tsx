@@ -5,9 +5,12 @@ import { Content } from '@/shared/components/layout/AppShell';
 import { TimeSeriesChart } from '@/shared/components/charts/TimeSeriesChart';
 import { EmptyState } from '@/shared/components/feedback/EmptyState';
 import { SkeletonTable } from '@/shared/components/feedback/Skeleton';
-import { AppButton } from '@/shared/components/ui/AppButton';
+import { Alert } from '@/shared/components/ui/Alert';
+import { AppButton, LinkButton } from '@/shared/components/ui/AppButton';
+import { Badge } from '@/shared/components/ui/Badge';
+import { useHasPermission } from '@/shared/hooks/useHasAccess';
 import { formatJalaliDate, formatJalaliMonthShort } from '@/shared/utils/date';
-import { formatPercentAuto } from '@/shared/utils/num';
+import { formatPercentAuto, toFaDigits } from '@/shared/utils/num';
 import { moneyScale } from '../../components/analytics/money';
 import { getApiErrorMessage } from '@/shared/utils/apiError';
 import type { CostType } from '@/shared/types/tone';
@@ -31,6 +34,7 @@ const BURN_LEGEND = [
 /** W22 — هزینه و بودجه (charts.md ۶.۴)؛ فقط با `cbs.view_amounts` (AC-CH-04). */
 export default function CostChartsPage() {
   const { project, preset } = useChartsContext();
+  const canViewCosts = useHasPermission('cost.view');
   const query = useGetCostChartsQuery({ projectId: project.id, preset, canViewAmounts: true });
   const burn = useHiddenSeries();
   const data = query.data;
@@ -45,17 +49,57 @@ export default function CostChartsPage() {
 
   const k = data.kpis;
   const money = moneyScale([k.bac, k.eac]);
-  const toBillions = (value: number | string, digits = 1) => money.format(value, digits);
+  const fmtRial = (value: number | string) => money.format(value);
+  const statSize = (text: string) => (text.length > 14 ? { fontSize: 15 } : text.length > 10 ? { fontSize: 17 } : undefined);
   const maxGroup = Math.max(...data.byGroup.flatMap((group) => [Number(group.budget), Number(group.eac), Number(group.ac)]), 1);
   const maxTop = Math.max(...data.top.map((item) => Number(item.budget)), 1);
+
+  const shiftedCount = data.periodShiftedCount ?? 0;
 
   return (
     <Content>
       <ChartMetaBanner meta={data} rangeLabel={data.range.label} closedPeriod={data.range.closedPeriod} />
+      {(!project.costsCompleteThrough || shiftedCount > 0) && (
+        <div className="col g8" style={{ marginBottom: 12 }}>
+          {!project.costsCompleteThrough && (
+            <Alert
+              tone="wrn"
+              action={
+                canViewCosts ? (
+                  <LinkButton to={ROUTES.costLedger(project.id)} variant="outline" size="sm" icon="wallet">
+                    دفتر هزینه
+                  </LinkButton>
+                ) : undefined
+              }
+            >
+              <strong>تاریخ کامل بودن هزینه‌ها تعیین نشده است.</strong> شاخص‌های هزینه (AC، CPI و EAC) فعلاً تا تاریخ داده محاسبه می‌شوند.
+            </Alert>
+          )}
+          {shiftedCount > 0 && (
+            <Alert
+              tone="inf"
+              action={
+                canViewCosts ? (
+                  <LinkButton to={ROUTES.costLedger(project.id)} variant="outline" size="sm" icon="wallet">
+                    مشاهده در دفتر هزینه
+                  </LinkButton>
+                ) : undefined
+              }
+            >
+              <span className="row g6 wrap ai-c">
+                <Badge tone="wrn" size="sm">ثبت‌های پس از بستن دوره</Badge>
+                <span>
+                  {toFaDigits(shiftedCount)} ردیف هزینه ({fmtRial(data.periodShiftedAmount ?? '0')} {money.unit}) با تاریخی در دوره‌های بسته ثبت شده‌اند؛ اسنپ‌شات دوره‌های بسته تغییر نکرده و اثرشان از اولین دورهٔ باز اعمال شده است.
+                </span>
+              </span>
+            </Alert>
+          )}
+        </div>
+      )}
       <div className="strip c6">
         <div>
           <span className="t-sm tx5 row g4">بودجهٔ مصوب (BAC)</span>
-          <span className="stat-v">{toBillions(k.bac, 0)}</span>
+          <span className="stat-v num" style={statSize(fmtRial(k.bac))}>{fmtRial(k.bac)}</span>
           <span className="t-sm tx5">{money.unit}</span>
         </div>
         <div>
@@ -63,7 +107,7 @@ export default function CostChartsPage() {
             هزینهٔ واقعی از دفتر هزینه (AC)
             <ExplainButton projectId={project.id} metric="ac" label="AC" />
           </span>
-          <span className="stat-v">{toBillions(k.ac, 0)}</span>
+          <span className="stat-v num" style={statSize(fmtRial(k.ac))}>{fmtRial(k.ac)}</span>
           <span className="t-sm tx5">{`${formatPercentAuto(k.acPercent)} از بودجه`}</span>
         </div>
         <div>
@@ -71,14 +115,14 @@ export default function CostChartsPage() {
             ارزش کسب‌شده (EV)
             <ExplainButton projectId={project.id} metric="ev" label="EV" />
           </span>
-          <span className="stat-v">{toBillions(k.ev, 0)}</span>
+          <span className="stat-v num" style={statSize(fmtRial(k.ev))}>{fmtRial(k.ev)}</span>
         </div>
         <div>
           <span className="t-sm tx5 row g4">
             برآورد پایان (EAC)
             <ExplainButton projectId={project.id} metric="eac" label="EAC" />
           </span>
-          <span className={`stat-v ${k.eacVariancePercent > 0 ? 'tx-err' : 'tx-ok'}`}>{toBillions(k.eac, 0)}</span>
+          <span className={`stat-v num ${k.eacVariancePercent > 0 ? 'tx-err' : 'tx-ok'}`} style={statSize(fmtRial(k.eac))}>{fmtRial(k.eac)}</span>
           <span className={`t-sm ${k.eacVariancePercent > 0 ? 'tx-err' : 'tx-ok'}`}>{`${k.eacVariancePercent > 0 ? '+' : ''}${formatPercentAuto(k.eacVariancePercent)}`}</span>
         </div>
         <div>
@@ -106,7 +150,7 @@ export default function CostChartsPage() {
             <Donut
               slices={data.byType.map((row) => ({ color: TYPE_COLOR[row.type], value: Number(row.budget), label: row.label }))}
               centerTop="بودجهٔ اقلام"
-              centerValue={toBillions(data.byType.reduce((sum, row) => sum + Number(row.budget), 0), 0)}
+              centerValue={fmtRial(data.byType.reduce((sum, row) => sum + Number(row.budget), 0))}
               centerBottom={money.unit}
               label={data.byType.map((row) => `${row.label} ${formatPercentAuto(row.percent)}`).join('، ')}
             />
@@ -116,8 +160,8 @@ export default function CostChartsPage() {
                   <span style={{ width: 10, height: 10, borderRadius: 3, background: TYPE_COLOR[row.type], flexShrink: 0 }} />
                   <span className="t-12 tx8 grow">{row.label}</span>
                   <span className="t-12 fw6">{formatPercentAuto(row.percent)}</span>
-                  <span className="t-sm tx5" style={{ width: 60, textAlign: 'left' }}>
-                    {toBillions(row.budget)}
+                  <span className="t-sm tx5 nowrap num" style={{ textAlign: 'left' }}>
+                    {fmtRial(row.budget)}
                   </span>
                 </div>
               ))}
@@ -155,9 +199,9 @@ export default function CostChartsPage() {
                   <span className="fw5 tx8">
                     <span className="mono tx5">{group.code}</span> {group.title}
                   </span>
-                  <span className="tx6">
-                    واقعی <strong className="tx9">{toBillions(group.ac)}</strong> از {toBillions(group.budget)} · برآورد{' '}
-                    <strong className={group.eacVariancePercent > 5 ? 'tx-err' : group.eacVariancePercent > 0 ? 'tx-wrn' : 'tx-ok'}>{toBillions(group.eac)}</strong>
+                  <span className="tx6 num">
+                    واقعی <strong className="tx9">{fmtRial(group.ac)}</strong> از {fmtRial(group.budget)} · برآورد{' '}
+                    <strong className={group.eacVariancePercent > 5 ? 'tx-err' : group.eacVariancePercent > 0 ? 'tx-wrn' : 'tx-ok'}>{fmtRial(group.eac)}</strong>
                   </span>
                 </div>
                 <div style={{ position: 'relative', height: 18, borderRadius: 6, background: '#F4F4F5' }}>
@@ -210,7 +254,7 @@ export default function CostChartsPage() {
               { key: 'forecast', label: 'پیش‌بینی', color: '#A1A1AA', dashed: true, values: data.burn.map((row) => (row.forecast ? Number(row.forecast) : null)) },
               { key: 'actual', label: 'واقعی', color: '#1A3354', width: 3, dots: true, values: data.burn.map((row) => (row.actual ? Number(row.actual) : null)) },
             ].filter((item) => !burn.hidden.has(item.key === 'bars' ? 'actual' : item.key))}
-            formatY={(value) => toBillions(value, 0)}
+            formatY={(value) => fmtRial(value)}
             todayDate={data.dataDate}
             height={250}
             ariaLabel={`هزینهٔ ماهانهٔ برنامه‌ای در برابر واقعی با پیش‌بینی چهار ماه آینده، ${money.unit}`}
@@ -224,9 +268,16 @@ export default function CostChartsPage() {
         title="۱۰ قلم پرهزینهٔ CBS"
         subtitle="بیشترین بودجه، با درصد مصرف"
         action={
-          <Link className="link t-12" to={ROUTES.cbs(project.id)}>
-            مشاهده در CBS
-          </Link>
+          <div className="row g10">
+            {canViewCosts && (
+              <Link className="link t-12" to={ROUTES.costLedger(project.id)}>
+                دفتر هزینه‌ها
+              </Link>
+            )}
+            <Link className="link t-12" to={ROUTES.cbs(project.id)}>
+              مشاهده در CBS
+            </Link>
+          </div>
         }
         csv={{
           fileName: `top-cbs-${project.code}`,
@@ -256,8 +307,8 @@ export default function CostChartsPage() {
               <span className="t-12 fw6" style={{ width: 42, color: consumedColor(item.consumedPercent) }}>
                 {formatPercentAuto(item.consumedPercent)}
               </span>
-              <span className="t-sm tx5" style={{ width: 44 }}>
-                {toBillions(item.budget)}
+              <span className="t-sm tx5 nowrap num" style={{ textAlign: 'left' }}>
+                {fmtRial(item.budget)}
               </span>
             </Link>
           ))}

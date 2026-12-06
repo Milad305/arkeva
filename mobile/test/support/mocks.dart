@@ -1,15 +1,15 @@
 import 'package:mocktail/mocktail.dart';
-import 'package:projeyar_field/core/device/location.dart';
-import 'package:projeyar_field/features/activities/domain/repositories/activities_repository.dart';
-import 'package:projeyar_field/features/camera/domain/repositories/photo_repository.dart';
-import 'package:projeyar_field/features/issues/domain/repositories/issues_repository.dart';
-import 'package:projeyar_field/features/notifications/domain/repositories/notifications_repository.dart';
-import 'package:projeyar_field/features/profile/domain/repositories/profile_repository.dart';
-import 'package:projeyar_field/features/profile/domain/usecases/sign_out.dart';
-import 'package:projeyar_field/features/queue/domain/repositories/queue_repository.dart';
-import 'package:projeyar_field/features/queue/domain/usecases/run_sync_cycle.dart';
-import 'package:projeyar_field/features/reports/domain/repositories/reports_repository.dart';
-import 'package:projeyar_field/features/sync/domain/repositories/sync_repository.dart';
+import 'package:arcban/core/device/location.dart';
+import 'package:arcban/features/activities/domain/repositories/activities_repository.dart';
+import 'package:arcban/features/camera/domain/repositories/photo_repository.dart';
+import 'package:arcban/features/issues/domain/repositories/issues_repository.dart';
+import 'package:arcban/features/notifications/domain/repositories/notifications_repository.dart';
+import 'package:arcban/features/profile/domain/repositories/profile_repository.dart';
+import 'package:arcban/features/profile/domain/usecases/sign_out.dart';
+import 'package:arcban/features/queue/domain/repositories/queue_repository.dart';
+import 'package:arcban/features/queue/domain/usecases/run_sync_cycle.dart';
+import 'package:arcban/features/reports/domain/repositories/reports_repository.dart';
+import 'package:arcban/features/sync/domain/repositories/sync_repository.dart';
 
 class MockActivities extends Mock implements ActivitiesRepository {}
 

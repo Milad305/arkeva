@@ -8,6 +8,13 @@ import type { EntityId, IsoInstant } from '@/shared/types/api';
 export type UserRowStatus = 'active' | 'invited' | 'locked' | 'disabled';
 export type LoginSecurity = '2fa' | 'no2fa' | 'otp' | 'none';
 
+export interface OrgRoleRefDto {
+  id: EntityId;
+  code: string;
+  name: string;
+  isSystem: boolean;
+}
+
 export interface OrgUserRowDto {
   /** کاربر: شناسهٔ کاربر؛ دعوت: `inv:<invitationId>`. */
   rowId: string;
@@ -21,6 +28,8 @@ export interface OrgUserRowDto {
   isMe: boolean;
   /** نقش‌های متمایز در همهٔ پروژه‌ها، به ترتیب اهمیت. */
   roles: SystemRole[];
+  /** نقش‌های سطح سازمان (سیستمی یا سفارشی W27؛ تصمیم 1405/09/12). */
+  orgRoles: OrgRoleRefDto[];
   projects: Array<{ id: EntityId; code: string; name: string; roles: SystemRole[] }>;
   lastActiveAt: IsoInstant | null;
   /** «وب»، «اندروید ۲.۴.۰ · همگام»، «آفلاین · ۳ گزارش در صف»… */
@@ -30,7 +39,7 @@ export interface OrgUserRowDto {
   statusNote: string | null;
   invitation: {
     id: EntityId;
-    projectId: EntityId;
+    projectId: EntityId | null;
     channel: 'sms' | 'email';
     sentAt: IsoInstant;
     expiresAt: IsoInstant;
@@ -58,6 +67,8 @@ export interface OrgUsersDto {
   seats: { used: number; limit: number; invited: number };
   require2fa: boolean;
   projects: Array<{ id: EntityId; code: string; name: string; status: string }>;
+  /** نقش‌های قابل تخصیص در سطح سازمان (سیستمی وب + سفارشی‌های W27). */
+  availableOrgRoles: OrgRoleRefDto[];
 }
 
 export interface InviteUserRequest {
@@ -65,8 +76,13 @@ export interface InviteUserRequest {
   /** همیشه لازم (تصمیم 1405/08/22). */
   mobile: string;
   email: string | null;
-  projectId: EntityId;
-  roles: Array<Exclude<SystemRole, 'org_admin' | 'project_manager'>>;
+  /** اختیاری با `users.manage` (تصمیم 1405/09/12). */
+  projectId?: EntityId | null;
+  roles?: Array<Exclude<SystemRole, 'org_admin' | 'project_manager'>>;
+  /** نقش‌های سطح سازمان (اختیاری؛ نیازمند `users.manage`). */
+  orgRoleIds?: EntityId[];
+  /** ارسال پیامک دعوت (برای کاربر بی‌نقش و بی‌پروژه پیش‌فرض false). */
+  sendSms?: boolean;
 }
 
 export interface BulkUsersRequest {

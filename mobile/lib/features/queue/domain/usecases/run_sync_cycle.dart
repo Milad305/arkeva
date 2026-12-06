@@ -1,14 +1,18 @@
 import 'package:equatable/equatable.dart';
 import 'package:injectable/injectable.dart';
-import 'package:projeyar_field/core/device/app_info.dart';
-import 'package:projeyar_field/core/error/failure.dart';
-import 'package:projeyar_field/features/queue/domain/entities/queue_entities.dart';
-import 'package:projeyar_field/features/queue/domain/repositories/queue_repository.dart';
-import 'package:projeyar_field/features/sync/domain/entities/sync_entities.dart';
-import 'package:projeyar_field/features/sync/domain/repositories/sync_repository.dart';
+import 'package:arcban/core/device/app_info.dart';
+import 'package:arcban/core/error/failure.dart';
+import 'package:arcban/features/queue/domain/entities/queue_entities.dart';
+import 'package:arcban/features/queue/domain/repositories/queue_repository.dart';
+import 'package:arcban/features/sync/domain/entities/sync_entities.dart';
+import 'package:arcban/features/sync/domain/repositories/sync_repository.dart';
 
 final class SyncCycleResult extends Equatable {
-  const SyncCycleResult({required this.queue, this.queueFailure, this.syncFailure});
+  const SyncCycleResult({
+    required this.queue,
+    this.queueFailure,
+    this.syncFailure,
+  });
 
   final QueueRunReport queue;
   final Failure? queueFailure;
@@ -32,7 +36,8 @@ class RunSyncCycle {
 
   Future<SyncCycleResult>? _inFlight;
 
-  Future<SyncCycleResult> call() => _inFlight ??= _run().whenComplete(() => _inFlight = null);
+  Future<SyncCycleResult> call() =>
+      _inFlight ??= _run().whenComplete(() => _inFlight = null);
 
   Future<SyncCycleResult> _run() async {
     final queued = await _queue.process();

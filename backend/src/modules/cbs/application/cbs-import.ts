@@ -1,58 +1,34 @@
 import { Injectable } from '@nestjs/common';
-import { cbsLeafBudget, quantityScaled } from '../../computation/index.js';
 import { newId } from '../../../platform/database/ids.js';
 import { ConflictError, DomainError, NotFoundError } from '../../../platform/http/errors.js';
-import { COST_TYPES, type CostType, type DraftState, type PricingModeCode } from '../../planning/index.js';
-import { IMPORT_MAX_BYTES, parseCsv, toEn, type UploadedCsv, WbsDraftService } from '../../wbs/index.js';
-import type { CbsOp } from '../domain/cbs-ops.js';
-import { faNum, locateCbs, toCbsForest, walkCbs } from '../domain/cbs-tree.js';
+import { readSpreadsheet, SpreadsheetError, type SpreadsheetSheet, type SpreadsheetWorkbook } from '../../../platform/spreadsheet/index.js';
+import type { DraftState } from '../../planning/index.js';
+import { IMPORT_MAX_BYTES, type UploadedCsv, WbsDraftService } from '../../wbs/index.js';
+import { NEEDS_REVISE_BUDGET, type CbsOp } from '../domain/cbs-ops.js';
+import { faNum, locateCbs, toCbsForest } from '../domain/cbs-tree.js';
+import { parseCbsSheet, type ParsedCbsRow } from '../domain/cbs-excel-engine.js';
+import {
+  buildCbsTemplateXlsx,
+  COST_TYPE_LABELS,
+  inspectWorkbook,
+  type CbsImportOptions,
+} from '../domain/cbs-excel-schema.js';
+import { parseCbsCombinedLinks, type ParsedLinksBundle } from '../domain/cbs-links-parser.js';
 import { CbsDraftService, isLive } from './cbs-draft.service.js';
-import { NEEDS_REVISE_BUDGET } from '../domain/cbs-ops.js';
+import { buildCbsImportChecks } from './cbs-import-checks.js';
 
-// ورود اقلام CBS از فایل به نسخهٔ کاری (cbs.md ۱۰؛ تصمیم 1405/08/15): پیش‌نمایش ردیف‌ها با بودجهٔ ساختهٔ سرور، سپس
-// تأیید همه یا هیچ با همان فایل. فقط CSV UTF-8 (همان تصمیم W39، 1405/08/23). ستون بودجهٔ فایل نادیده گرفته می‌شود.
+export { COST_TYPE_LABELS };
+
+// ورود کامل CBS و اتصالات WBS–CBS از فایل Excel (.xlsx) و CSV UTF-8 به نسخهٔ کاری (cbs.md ۱۰؛ تصمیم 1405/09/12):
+// گام ۱: inspect برگه‌ها و ستون‌ها ← گام ۲: تطبیق ستون و preview با چک‌لیست سلامت (V-07/V-08/W-06) ← گام ۳: confirm اتمیک.
 
 export interface CbsImportInput {
   readonly file: UploadedCsv | undefined;
   readonly mode: 'replace' | 'append';
   readonly parentId: string | null;
   readonly draftRevision: number;
+  readonly options?: CbsImportOptions;
 }
-
-/** برچسب‌های تأییدشدهٔ نوع هزینه (cbs.md ۴.۲؛ تصمیم کاربر 1405/08/23) و خود کدها. */
-export const COST_TYPE_LABELS: Record<CostType, string> = {
-  materials: 'مصالح',
-  labor: 'نیروی انسانی',
-  equipment: 'ماشین‌آلات',
-  transport: 'حمل',
-  subcontract: 'پیمانکار جزء',
-  overhead: 'بالاسری و تجهیز کارگاه',
-  other: 'سایر',
-};
-const COST_TYPE_BY_TEXT = new Map<string, CostType>([
-  ...COST_TYPES.map((code) => [code, code] as [string, CostType]),
-  ...Object.entries(COST_TYPE_LABELS).map(([code, label]) => [label, code as CostType] as [string, CostType]),
-  ['بالاسری', 'overhead'],
-  ['تجهیز کارگاه', 'overhead'],
-]);
-
-interface ImportRow {
-  readonly row: number;
-  readonly code: string;
-  readonly title: string;
-  readonly costType: CostType | null;
-  readonly pricing: PricingModeCode | null;
-  readonly unit: string | null;
-  readonly qty: number | null;
-  readonly rate: string | null;
-  readonly lump: string | null;
-  readonly supplier: string | null;
-  readonly budget: string | null;
-  readonly isGroup: boolean;
-  readonly errors: string[];
-}
-
-const digitsOnly = (value: string): string | null => toEn(value).replace(/[^\d]/g, '') || null;
 
 @Injectable()
 export class CbsImport {
@@ -61,165 +37,204 @@ export class CbsImport {
     private readonly drafts: CbsDraftService,
   ) {}
 
-  /** `POST /projects/:pid/plan-draft/cbs/import/preview` */
-  async preview(projectId: string, input: CbsImportInput) {
-    const { rows, file } = await this.parse(projectId, input);
+  /** `GET /projects/:pid/plan-draft/cbs/import/template` — قالب واقعی Excel (.xlsx) دوبرگه‌ای. */
+  async template(projectId: string): Promise<Buffer> {
+    await this.wbs.editable(projectId);
+    return buildCbsTemplateXlsx();
+  }
+
+  /** `POST /projects/:pid/plan-draft/cbs/import/inspect` — گام ۱ ویزارد: شناسایی برگه‌ها، سرستون و ستون‌ها. */
+  async inspect(projectId: string, file: UploadedCsv | undefined) {
+    const state = await this.wbs.editable(projectId);
+    const { workbook, uploaded } = this.readFile(file);
+    const inspected = inspectWorkbook(workbook);
+    const existingWbsLeafCount = state.nodes.filter((n) => n.isLeaf && !n.isMilestone).length;
+    const existingWbsMilestoneCount = state.nodes.filter((n) => n.isLeaf && n.isMilestone).length;
     return {
-      fileName: file.originalname,
-      mode: input.mode,
-      parentId: input.parentId,
-      rows,
-      errorCount: rows.reduce((sum, row) => sum + row.errors.length, 0),
-      itemCount: rows.length,
-      budgetTotal: rows.reduce((sum, row) => sum + BigInt(row.budget ?? '0'), 0n).toString(),
+      fileName: uploaded.originalname,
+      ...inspected,
+      existingWbsLeafCount,
+      existingWbsMilestoneCount,
+      isDraftProject: state.project.status === 'draft',
+      canReviseBudget: this.drafts.canReviseBudget(projectId),
+      draftRevision: state.draft?.draftRevision ?? 0,
     };
   }
 
-  /** `POST /projects/:pid/plan-draft/cbs/import/confirm` — همه یا هیچ. */
-  async confirm(projectId: string, input: CbsImportInput) {
-    const { rows, state } = await this.parse(projectId, input);
-    const errorCount = rows.reduce((sum, row) => sum + row.errors.length, 0);
-    if (errorCount > 0) {
-      throw new DomainError('CBS_IMPORT_INVALID', 422, {
-        reason: `فایل ${faNum(errorCount)} خطا دارد؛ هیچ ردیفی وارد نشد. خطاها را در فایل رفع کنید و دوباره بارگذاری کنید.`,
-      });
-    }
-    const idMap = await this.drafts.commit(state, opsOf(rows, state, input), input.draftRevision, (error) => {
-      throw new DomainError('CBS_IMPORT_INVALID', 422, { reason: error.message });
-    });
-    return { ...(await this.drafts.tree(projectId)), idMap };
+  /** `POST /projects/:pid/plan-draft/cbs/import/preview` — گام ۲ و ۳ ویزارد: پیش‌نمایش درختی، اتصالات و چک‌لیست سلامت. */
+  async preview(projectId: string, input: CbsImportInput) {
+    const analyzed = await this.analyze(projectId, input);
+    const leafCount = analyzed.rows.filter((r) => !r.isGroup).length;
+    const groupCount = analyzed.rows.filter((r) => r.isGroup).length;
+    const rowErrorCount = analyzed.rows.reduce((sum, row) => sum + row.errors.length, 0);
+    const linkErrorCount = analyzed.links.rows.reduce((sum, row) => sum + row.errors.length, 0);
+    const warningCount =
+      analyzed.rows.reduce((sum, row) => sum + row.warnings.length, 0) +
+      analyzed.links.rows.reduce((sum, row) => sum + row.warnings.length, 0) +
+      analyzed.checks.filter((c) => c.severity === 'warning').length;
+    return {
+      fileName: analyzed.file.originalname,
+      sheetName: analyzed.sheetName,
+      headerRow: analyzed.headerRow,
+      mapping: analyzed.mapping,
+      linkSheetName: analyzed.linkSheetName,
+      mode: input.mode,
+      parentId: input.parentId,
+      rows: analyzed.rows,
+      links: analyzed.links.rows,
+      checks: analyzed.checks,
+      errorCount: analyzed.totalErrorCount,
+      rowErrorCount,
+      linkErrorCount,
+      warningCount,
+      itemCount: analyzed.rows.length,
+      leafCount,
+      groupCount,
+      autoCreatedGroupCount: analyzed.autoCreatedGroupCount,
+      linkCount: analyzed.links.rows.length,
+      skippedGroupLinkCount: analyzed.links.skippedGroupLinkCount,
+      budgetTotal: analyzed.rows.reduce((sum, row) => sum + BigInt(row.budget ?? '0'), 0n).toString(),
+      linkedBudgetTotal: analyzed.links.rows.reduce((sum, row) => sum + BigInt(row.subBudget ?? '0'), 0n).toString(),
+    };
   }
 
-  private async parse(projectId: string, input: CbsImportInput): Promise<{ rows: ImportRow[]; file: UploadedCsv; state: DraftState }> {
+  /** `POST /projects/:pid/plan-draft/cbs/import/confirm` — ورود اتمیک همه یا هیچ (CBS + اتصالات). */
+  async confirm(projectId: string, input: CbsImportInput) {
+    const analyzed = await this.analyze(projectId, input);
+    if (analyzed.totalErrorCount > 0) {
+      const firstCheck = analyzed.checks.find((c) => c.severity === 'error');
+      throw new DomainError('CBS_IMPORT_INVALID', 422, {
+        reason:
+          firstCheck?.detail ??
+          `فایل ${faNum(analyzed.totalErrorCount)} خطای مسدودکننده دارد؛ هیچ ردیفی وارد نشد. خطاها را رفع کنید و دوباره تلاش کنید.`,
+      });
+    }
+    const idMap = await this.drafts.commitWithLinks(analyzed.state, analyzed.cbsOps, analyzed.links.ops, input.draftRevision, (error) => {
+      throw new DomainError('CBS_IMPORT_INVALID', 422, { reason: error.message });
+    });
+    return {
+      ...(await this.drafts.tree(projectId)),
+      idMap,
+      importedItems: analyzed.rows.length,
+      importedLinks: analyzed.links.rows.length,
+    };
+  }
+
+  private readFile(file: UploadedCsv | undefined): { workbook: SpreadsheetWorkbook; uploaded: UploadedCsv } {
+    if (!file) throw new DomainError('CBS_IMPORT_INVALID', 422, { reason: 'فایلی نرسید. فایل Excel (.xlsx) یا CSV را انتخاب کنید.' });
+    if (file.size > IMPORT_MAX_BYTES) throw new DomainError('CBS_IMPORT_INVALID', 413, { reason: 'حجم فایل بیش از ۲۰ مگابایت است. فایل را کوچک‌تر کنید.' });
+    try {
+      return { workbook: readSpreadsheet(file), uploaded: file };
+    } catch (error) {
+      if (error instanceof SpreadsheetError) throw new DomainError('CBS_IMPORT_INVALID', 422, { reason: error.message });
+      throw error;
+    }
+  }
+
+  private async analyze(projectId: string, input: CbsImportInput) {
     const state = await this.wbs.editable(projectId);
     if (input.mode === 'replace' && state.project.status !== 'draft') {
       throw new ConflictError('CBS_IMPORT_NOT_ALLOWED', {
         reason: 'جایگزینی کامل CBS فقط در پروژهٔ پیش‌نویس است. در پروژهٔ فعال ردیف‌ها زیر یک گروه افزوده می‌شوند.',
       });
     }
-    if (isLive(state) && !this.drafts.canReviseBudget(projectId)) throw new ConflictError('CBS_IMPORT_NOT_ALLOWED', { reason: NEEDS_REVISE_BUDGET });
-    const file = input.file;
-    if (!file) throw new DomainError('CBS_IMPORT_INVALID', 422, { reason: 'فایلی نرسید. فایل CSV را دوباره انتخاب کنید.' });
-    if (file.size > IMPORT_MAX_BYTES) throw new DomainError('CBS_IMPORT_INVALID', 413, { reason: 'حجم فایل بیش از ۲۰ مگابایت است. فایل را کوچک‌تر کنید.' });
-    if (/\.xlsx?$/i.test(file.originalname)) {
-      throw new DomainError('CBS_IMPORT_INVALID', 422, {
-        reason: 'فایل Excel مستقیم خوانده نمی‌شود. «دانلود قالب» را بزنید، در Excel پر کنید و با قالب «CSV UTF-8» ذخیره کنید.',
-      });
+    if (isLive(state) && !this.drafts.canReviseBudget(projectId)) {
+      throw new ConflictError('CBS_IMPORT_NOT_ALLOWED', { reason: NEEDS_REVISE_BUDGET });
     }
+    const { workbook, uploaded } = this.readFile(input.file);
     this.wbs.checkRevision(state, input.draftRevision);
-    if (input.mode === 'append' && input.parentId && !locateCbs(toCbsForest(state.cbs), input.parentId)) throw new NotFoundError('CBS_ITEM_NOT_FOUND');
-    return { rows: parseRows(file.buffer.toString('utf8'), state, input.mode), file, state };
+    if (input.mode === 'append' && input.parentId && !locateCbs(toCbsForest(state.cbs), input.parentId)) {
+      throw new NotFoundError('CBS_ITEM_NOT_FOUND');
+    }
+
+    const opts = input.options ?? {};
+    const cbsSheet = selectSheet(workbook, opts.cbsSheet, 'cbs');
+    let parsed;
+    try {
+      parsed = parseCbsSheet(cbsSheet, state, input.mode, input.parentId, opts);
+    } catch (error) {
+      throw new DomainError('CBS_IMPORT_INVALID', 422, { reason: error instanceof Error ? error.message : 'خواندن فایل ناموفق بود.' });
+    }
+
+    const { ops: cbsOps, tempIdByCode } = buildCbsOps(parsed.rows, state, input);
+    const includeLinks = opts.includeLinks !== false;
+    const linkSheet = includeLinks && opts.linkSheet && opts.linkSheet !== cbsSheet.name ? findSheetByName(workbook, opts.linkSheet) : null;
+    let links: ParsedLinksBundle = { rows: [], ops: [], leafIds: new Set(), skippedGroupLinkCount: 0 };
+    if (includeLinks) {
+      try {
+        links = parseCbsCombinedLinks({
+          cbsRows: parsed.rows,
+          tempIdByCode,
+          linkSheet,
+          linkOptions: { sheetName: linkSheet?.name ?? null, headerRow: opts.linkHeaderRow ?? null, mapping: opts.linkMapping ?? null },
+          state,
+          mode: input.mode,
+        });
+      } catch (error) {
+        throw new DomainError('CBS_IMPORT_INVALID', 422, { reason: error instanceof Error ? error.message : 'خواندن برگهٔ اتصالات ناموفق بود.' });
+      }
+    }
+
+    const rowErrors = parsed.rows.reduce((sum, row) => sum + row.errors.length, 0);
+    const linkRowErrors = links.rows.reduce((sum, row) => sum + row.errors.length, 0);
+    const simulation = rowErrors === 0 && linkRowErrors === 0 ? await this.drafts.simulateWithLinks(state, cbsOps, links.ops) : null;
+    const checks = buildCbsImportChecks(parsed.rows, links, simulation, state, input.mode);
+    const simErrorCount = simulation
+      ? simulation.cbsErrors.length + simulation.linkErrors.length + simulation.validation.errors.length
+      : 0;
+    const totalErrorCount = rowErrors + linkRowErrors + simErrorCount;
+
+    return {
+      file: uploaded,
+      state,
+      sheetName: parsed.sheetName,
+      headerRow: parsed.headerRow,
+      mapping: parsed.mapping,
+      linkSheetName: linkSheet?.name ?? null,
+      rows: parsed.rows,
+      autoCreatedGroupCount: parsed.autoCreatedGroupCount,
+      cbsOps,
+      links,
+      checks,
+      totalErrorCount,
+    };
   }
 }
 
-function parseRows(text: string, state: DraftState, mode: 'replace' | 'append'): ImportRow[] {
-  const table = parseCsv(text);
-  if (table.length < 2) throw new DomainError('CBS_IMPORT_INVALID', 422, { reason: 'فایل ردیفی ندارد. قالب را دانلود کنید و دست‌کم یک ردیف بنویسید.' });
-  const header = (table[0] as string[]).map((cell) => cell.trim());
-  const col = (...names: string[]) => header.findIndex((cell) => names.some((name) => cell.startsWith(name)));
-  const columns = {
-    code: col('کد'),
-    title: col('عنوان'),
-    costType: col('نوع هزینه'),
-    pricing: col('شیوهٔ قیمت', 'شیوه قیمت'),
-    unit: col('واحد'),
-    qty: col('مقدار برآورد'),
-    rate: col('نرخ واحد'),
-    lump: col('مبلغ مقطوع'),
-    supplier: col('تأمین‌کننده', 'توضیح'),
-  };
-  if (columns.code < 0 || columns.title < 0)
-    throw new DomainError('CBS_IMPORT_INVALID', 422, { reason: 'ستون «کد» یا «عنوان» در سرستون فایل نیست. از «دانلود قالب» استفاده کنید.' });
-
-  const existing = new Set<string>();
-  if (mode === 'append') walkCbs(toCbsForest(state.cbs), (node) => existing.add(node.code));
-  const records = table.slice(1).map((cells, index) => {
-    const get = (column: number) => (column >= 0 ? (cells[column] ?? '').trim() : '');
-    return {
-      row: index + 2,
-      code: toEn(get(columns.code)),
-      title: get(columns.title),
-      costType: get(columns.costType),
-      pricing: get(columns.pricing),
-      unit: get(columns.unit),
-      qty: toEn(get(columns.qty))
-        .replace(/[,٬\s]/g, '')
-        .replace('٫', '.'),
-      rate: get(columns.rate),
-      lump: get(columns.lump),
-      supplier: get(columns.supplier),
-    };
-  });
-  const codes = records.map((record) => record.code);
-  const isGroup = (code: string) => codes.some((other) => other !== code && other.startsWith(`${code}.`));
-
-  return records.map((record) => {
-    const errors: string[] = [];
-    if (!record.code) errors.push('کد خالی است.');
-    else if (codes.filter((code) => code === record.code).length > 1) errors.push('کد در فایل تکراری است.');
-    else if (existing.has(record.code)) errors.push('این کد در CBS نسخهٔ کاری هست.');
-    if (!record.title) errors.push('عنوان خالی است.');
-    const costType = COST_TYPE_BY_TEXT.get(record.costType) ?? null;
-    if (!costType) errors.push(`نوع هزینهٔ «${record.costType || '—'}» شناخته نشد؛ یکی از ${Object.values(COST_TYPE_LABELS).join('، ')} را بنویسید.`);
-    const group = record.code ? isGroup(record.code) : false;
-    let pricing: PricingModeCode | null = null;
-    let qty: number | null = null;
-    let rate: string | null = null;
-    let lump: string | null = null;
-    let budget: string | null = null;
-    if (!group) {
-      pricing = /مقطوع|lump/i.test(record.pricing) ? 'lump_sum' : /نرخ|unit/i.test(record.pricing) ? 'unit_rate' : null;
-      if (!pricing) errors.push('شیوهٔ قیمت باید «نرخ واحد» یا «مقطوع» باشد.');
-      if (pricing === 'unit_rate') {
-        const scaled = record.qty ? quantityScaled(record.qty) : null;
-        rate = digitsOnly(record.rate);
-        if (!record.unit) errors.push('واحد خالی است.');
-        if (scaled === null || scaled <= 0n) errors.push('مقدار برآورد باید عددی بزرگ‌تر از صفر با حداکثر چهار رقم اعشار باشد.');
-        else qty = Number(record.qty);
-        if (!rate || BigInt(rate) <= 0n) errors.push('نرخ واحد (ریال) لازم است.');
-        if (errors.length === 0)
-          budget = cbsLeafBudget({ pricingMode: 'unit_rate', estimatedQuantity: record.qty, unitRate: rate, lumpSumAmount: null }).toString();
-      } else if (pricing === 'lump_sum') {
-        lump = digitsOnly(record.lump);
-        if (!lump || BigInt(lump) <= 0n) errors.push('مبلغ مقطوع (ریال) لازم است.');
-        else budget = lump;
-      }
-    }
-    return {
-      row: record.row,
-      code: record.code,
-      title: record.title,
-      costType,
-      pricing,
-      unit: pricing === 'unit_rate' ? record.unit || null : null,
-      qty: pricing === 'unit_rate' ? qty : null,
-      rate: pricing === 'unit_rate' ? rate : null,
-      lump,
-      supplier: record.supplier || null,
-      budget,
-      isGroup: group,
-      errors,
-    };
-  });
+function selectSheet(workbook: SpreadsheetWorkbook, requestedName: string | null | undefined, kind: 'cbs' | 'links'): SpreadsheetSheet {
+  if (requestedName) {
+    const exact = findSheetByName(workbook, requestedName);
+    if (!exact) throw new DomainError('CBS_IMPORT_INVALID', 422, { reason: `برگهٔ «${requestedName}» در فایل پیدا نشد.` });
+    return exact;
+  }
+  const inspected = inspectWorkbook(workbook);
+  const picked = kind === 'cbs' ? inspected.suggestedCbsSheet : inspected.suggestedLinkSheet;
+  return (picked ? findSheetByName(workbook, picked) : null) ?? (workbook.sheets[0] as SpreadsheetSheet);
 }
 
-/** والد هر ردیف بلندترین کد پیشوند در فایل است، یا گروه مقصد؛ والد پیش از فرزند و ترتیب خواهرها همان فایل. */
-function opsOf(rows: readonly ImportRow[], state: DraftState, input: CbsImportInput): CbsOp[] {
-  const codes = rows.map((row) => row.code);
-  const parentCodeOf = (code: string) => codes.filter((other) => other !== code && code.startsWith(`${other}.`)).sort((a, b) => b.length - a.length)[0] ?? null;
-  const depthOf = (code: string): number => {
-    const parent = parentCodeOf(code);
-    return parent ? 1 + depthOf(parent) : 0;
-  };
-  const tempOf = new Map(rows.map((row) => [row.code, `import:${newId()}`]));
+function findSheetByName(workbook: SpreadsheetWorkbook, name: string): SpreadsheetSheet | null {
+  return workbook.sheets.find((sheet) => sheet.name === name) ?? null;
+}
+
+function buildCbsOps(
+  rows: readonly ParsedCbsRow[],
+  state: DraftState,
+  input: CbsImportInput,
+): { ops: CbsOp[]; tempIdByCode: Map<string, string> } {
+  const tempIdByCode = new Map<string, string>();
+  for (const row of rows) {
+    if (row.code && !tempIdByCode.has(row.code)) tempIdByCode.set(row.code, `import:${newId()}`);
+  }
   const ops: CbsOp[] = input.mode === 'replace' ? toCbsForest(state.cbs).map((node) => ({ type: 'remove', id: node.id })) : [];
-  const ordered = rows.map((row, index) => ({ row, index, depth: depthOf(row.code) })).sort((a, b) => a.depth - b.depth || a.index - b.index);
+  const ordered = rows.map((row, index) => ({ row, index })).sort((a, b) => a.row.depth - b.row.depth || a.index - b.index);
   for (const { row } of ordered) {
-    const parentCode = parentCodeOf(row.code);
+    if (!row.code) continue;
+    const tempId = tempIdByCode.get(row.code) as string;
+    const parentTempId = row.parentCode ? (tempIdByCode.get(row.parentCode) ?? null) : null;
     ops.push({
       type: 'add',
-      tempId: tempOf.get(row.code) as string,
-      parentId: parentCode ? (tempOf.get(parentCode) as string) : input.mode === 'append' ? input.parentId : null,
+      tempId,
+      parentId: parentTempId ?? (input.mode === 'append' ? input.parentId : null),
       item: {
         title: row.title,
         code: row.code,
@@ -229,5 +244,5 @@ function opsOf(rows: readonly ImportRow[], state: DraftState, input: CbsImportIn
       },
     });
   }
-  return ops;
+  return { ops, tempIdByCode };
 }

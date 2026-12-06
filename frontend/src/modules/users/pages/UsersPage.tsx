@@ -43,6 +43,7 @@ import {
   useUnlockUserMutation,
 } from '../api/usersApi';
 import { ImportUsersDialog } from '../components/ImportUsersDialog';
+import { OrgRolesDialog } from '../components/OrgRolesDialog';
 import { DisableUserDialog, InviteUserDialog, ProjectRolesDialog } from '../components/UserDialogs';
 import { exportUsers } from '../services/usersCsv';
 import type { LoginSecurity, OrgUserRowDto, UserRowStatus } from '../types';
@@ -68,6 +69,7 @@ type Dialog =
   | { kind: 'invite' }
   | { kind: 'import' }
   | { kind: 'roles'; mode: 'set_roles' | 'add_to_project'; rowIds: string[] }
+  | { kind: 'org_roles'; row: OrgUserRowDto }
   | { kind: 'disable'; userId: string }
   | { kind: 'revoke'; rowIds: string[] }
   | { kind: 'admin'; row: OrgUserRowDto }
@@ -91,7 +93,7 @@ export default function UsersPage() {
   const [setRequire2fa, require2faState] = useSetRequire2faMutation();
 
   const [search, setSearch] = useState('');
-  const [role, setRole] = useState<'all' | SystemRole>('all');
+  const [role, setRole] = useState<string>('all');
   const [projectId, setProjectId] = useState<string>('all');
   const [status, setStatus] = useState<'all' | UserRowStatus>('all');
   const [no2faOnly, setNo2faOnly] = useState(false);
@@ -103,7 +105,9 @@ export default function UsersPage() {
     const term = normalize(search);
     return (data?.rows ?? []).filter(
       (row) =>
-        (role === 'all' || row.roles.includes(role)) &&
+        (role === 'all' ||
+          row.roles.includes(role as SystemRole) ||
+          row.orgRoles.some((orgRole) => orgRole.id === role || orgRole.code === role)) &&
         (projectId === 'all' || row.projects.some((project) => project.id === projectId)) &&
         (status === 'all' || row.status === status) &&
         (!no2faOnly || (row.security === 'no2fa' && row.status !== 'disabled')) &&
@@ -116,6 +120,7 @@ export default function UsersPage() {
   const selectedRows = (data?.rows ?? []).filter((row) => selection.isSelected(row.rowId));
   const selectedInvites = selectedRows.filter((row) => row.kind === 'invitation');
   const selectedUsers = selectedRows.filter((row) => row.kind === 'user' && row.status !== 'disabled');
+  const selectedAssignable = selectedRows.filter((row) => row.status !== 'disabled');
 
   async function runBulk(action: 'resend' | 'revoke', rowIds: string[]) {
     try {
@@ -127,11 +132,11 @@ export default function UsersPage() {
     }
   }
 
-  const copyInviteLink = (row: OrgUserRowDto) => {
-    const link = appLink(`/invite/${row.invitation!.id}`);
+  const copyInviteLink = () => {
+    const link = appLink(ROUTES.activate);
     void navigator.clipboard?.writeText(link).then(
-      () => toast.success('پیوند دعوت کپی شد.'),
-      () => toast.error('کپی نشد؛ پیوند را از پیامک دعوت بردارید.'),
+      () => toast.success('پیوند فعال‌سازی حساب کپی شد.'),
+      () => toast.error('کپی نشد؛ پیوند فعال‌سازی را دستی کپی کنید.'),
     );
   };
 
@@ -139,8 +144,12 @@ export default function UsersPage() {
     if (row.kind === 'invitation')
       return canInvite
         ? [
+            { key: 'add', label: 'افزودن به پروژه', icon: 'folder-plus', onSelect: () => setDialog({ kind: 'roles', mode: 'add_to_project', rowIds: [row.rowId] }) },
+            ...(canManage && row.userId
+              ? [{ key: 'org_roles', label: 'نقش‌های سطح سازمان', icon: 'shield-check' as const, onSelect: () => setDialog({ kind: 'org_roles', row }) }]
+              : []),
             { key: 'resend', label: row.invitation!.expired ? 'تمدید و ارسال دوباره' : 'ارسال مجدد دعوت', icon: 'send', onSelect: () => void runBulk('resend', [row.rowId]) },
-            { key: 'copy', label: 'کپی پیوند دعوت', icon: 'link', onSelect: () => copyInviteLink(row) },
+            { key: 'copy', label: 'کپی پیوند فعال‌سازی', icon: 'link', onSelect: () => copyInviteLink() },
             { key: 'sep', separator: true },
             { key: 'revoke', label: 'لغو دعوت', icon: 'x-circle', tone: 'danger', onSelect: () => setDialog({ kind: 'revoke', rowIds: [row.rowId] }) },
           ]
@@ -157,6 +166,7 @@ export default function UsersPage() {
       ...(canManage
         ? [
             { key: 'sep', separator: true as const },
+            { key: 'org_roles', label: 'نقش‌های سطح سازمان', icon: 'shield-check' as const, onSelect: () => setDialog({ kind: 'org_roles', row }) },
             ...(row.status === 'locked' ? [{ key: 'unlock', label: 'بازکردن قفل', icon: 'unlock' as const, onSelect: () => void unlock(row.userId!) }] : []),
             { key: 'admin', label: row.isOrgAdmin ? 'برداشتن مدیر سازمان' : 'تعیین به‌عنوان مدیر سازمان', icon: 'shield' as const, onSelect: () => setDialog({ kind: 'admin', row }) },
             { key: 'disable', label: 'غیرفعال‌کردن', icon: 'user-x' as const, tone: 'danger' as const, disabled: row.isMe, disabledReason: 'حساب خودتان را نمی‌توانید غیرفعال کنید', onSelect: () => setDialog({ kind: 'disable', userId: row.userId! }) },
@@ -200,29 +210,36 @@ export default function UsersPage() {
     {
       key: 'role',
       header: 'نقش',
-      minWidth: 150,
+      minWidth: 165,
       render: (row) => {
-        const [first, ...rest] = row.roles;
+        const items: Array<{ key: string; label: string; tone: Tone; org?: boolean }> = [
+          ...row.orgRoles.map((orgRole) => ({ key: `org:${orgRole.id}`, label: orgRole.name, tone: 'pri' as Tone, org: true })),
+          ...row.roles.map((sysRole) => ({ key: `sys:${sysRole}`, label: roleLabel(sysRole), tone: (sysRole === 'org_admin' ? 'vio' : roleTone(sysRole)) as Tone })),
+        ];
+        const [first, ...rest] = items;
         if (!first) return <span className="t-12 tx5">بدون نقش</span>;
         const badge = (
-          <Badge size="sm" tone={first === 'org_admin' ? 'vio' : roleTone(first)}>
-            {roleLabel(first)}
+          <Badge size="sm" tone={first.tone}>
+            {first.label}
           </Badge>
         );
         return (
-          <span className="row g4">
-            {canRoles ? (
-              <Link to={ROUTES.permissions} style={{ textDecoration: 'none' }}>
-                {badge}
-              </Link>
-            ) : (
-              badge
-            )}
-            {rest.length > 0 && (
-              <span title={rest.map(roleLabel).join('، ')}>
-                <Badge size="sm" tone="neu">{`+${toFaDigits(rest.length)} نقش`}</Badge>
-              </span>
-            )}
+          <span className="col" style={{ gap: 2 }}>
+            <span className="row g4">
+              {canRoles ? (
+                <Link to={ROUTES.permissions} style={{ textDecoration: 'none' }}>
+                  {badge}
+                </Link>
+              ) : (
+                badge
+              )}
+              {rest.length > 0 && (
+                <span title={rest.map((item) => item.label).join('، ')}>
+                  <Badge size="sm" tone="neu">{`+${toFaDigits(rest.length)} نقش`}</Badge>
+                </span>
+              )}
+            </span>
+            {first.org && <span className="t-xs tx5 nowrap">نقش سطح سازمان</span>}
           </span>
         );
       },
@@ -234,10 +251,24 @@ export default function UsersPage() {
       render: (row) => (
         <span className="col" style={{ gap: 1 }}>
           <span className="t-12 tx8 nowrap" title={row.projects.map((project) => project.name).join('، ')}>
-            {row.isOrgAdmin && row.projects.length === 0 ? 'همهٔ پروژه‌ها' : row.projects.slice(0, 2).map((project) => project.name).join('، ') || '—'}
+            {row.isOrgAdmin && row.projects.length === 0
+              ? 'همهٔ پروژه‌ها'
+              : row.projects.length > 0
+                ? row.projects.slice(0, 2).map((project) => project.name).join('، ')
+                : row.orgRoles.length > 0
+                  ? 'دسترسی سطح سازمان'
+                  : '—'}
           </span>
           <span className="t-xs tx5 nowrap">
-            {row.projects.length > 2 ? `+${toFaDigits(row.projects.length - 2)} پروژهٔ دیگر` : row.projects.length > 0 ? `${toFaDigits(row.projects.length)} پروژه` : row.isOrgAdmin ? 'مدیر سازمان' : 'عضو پروژه‌ای نیست'}
+            {row.projects.length > 2
+              ? `+${toFaDigits(row.projects.length - 2)} پروژهٔ دیگر`
+              : row.projects.length > 0
+                ? `${toFaDigits(row.projects.length)} پروژه`
+                : row.isOrgAdmin
+                  ? 'مدیر سازمان'
+                  : row.orgRoles.length > 0
+                    ? 'بدون عضویت پروژه‌ای'
+                    : 'ذخیره در سازمان (بدون پروژه)'}
           </span>
         </span>
       ),
@@ -291,8 +322,8 @@ export default function UsersPage() {
                 تمدید دعوت
               </button>
             ) : (
-              <button type="button" className="link t-xs" onClick={() => copyInviteLink(row)}>
-                کپی پیوند دعوت
+              <button type="button" className="link t-xs" onClick={() => copyInviteLink()}>
+                کپی پیوند فعال‌سازی
               </button>
             )
           ) : row.statusNote ? (
@@ -314,9 +345,11 @@ export default function UsersPage() {
     },
   ];
 
-  const roleOptions: Array<SelectOption<'all' | SystemRole>> = [
+  const customOrgRoles = (data?.availableOrgRoles ?? []).filter((entry) => !entry.isSystem);
+  const roleOptions: Array<SelectOption<string>> = [
     { value: 'all', label: 'نقش: همه' },
     ...(Object.keys(SYSTEM_ROLES) as SystemRole[]).map((value) => ({ value, label: SYSTEM_ROLES[value] })),
+    ...customOrgRoles.map((entry) => ({ value: entry.id, label: `${entry.name} (سفارشی)` })),
   ];
   const statusOptions: Array<SelectOption<'all' | UserRowStatus>> = [
     { value: 'all', label: 'وضعیت: همه' },
@@ -332,6 +365,11 @@ export default function UsersPage() {
           subtitle="همهٔ کاربران وب و اپلیکیشن اندروید؛ نقش هر کاربر در هر پروژه جداگانه تعیین می‌شود"
           actions={
             <>
+              {canOrgSettings && (
+                <LinkButton variant="ghost" icon="calendar-days" to={ROUTES.orgCalendar}>
+                  تقویم رسمی سازمان
+                </LinkButton>
+              )}
               {canRoles && (
                 <LinkButton variant="ghost" icon="shield-check" to={ROUTES.permissions}>
                   نقش‌ها و دسترسی‌ها
@@ -455,18 +493,26 @@ export default function UsersPage() {
                       <Icon name="check-square" size={15} />
                       {`${toFaDigits(current.count)} کاربر انتخاب شد`}
                     </span>
-                    <AppButton variant="ghostOnDark" size="sm" icon="send" disabled={selectedInvites.length === 0} onClick={() => void runBulk('resend', selectedInvites.map((row) => row.rowId))}>
-                      ارسال مجدد دعوت
-                    </AppButton>
-                    <AppButton variant="ghostOnDark" size="sm" icon="user-cog" disabled={selectedUsers.length === 0} onClick={() => setDialog({ kind: 'roles', mode: 'set_roles', rowIds: selectedUsers.map((row) => row.rowId) })}>
-                      تغییر نقش
-                    </AppButton>
-                    <AppButton variant="ghostOnDark" size="sm" icon="folder-plus" disabled={selectedUsers.length === 0} onClick={() => setDialog({ kind: 'roles', mode: 'add_to_project', rowIds: selectedUsers.map((row) => row.rowId) })}>
-                      افزودن به پروژه
-                    </AppButton>
-                    <AppButton variant="ghostOnDark" size="sm" icon="x-circle" disabled={selectedInvites.length === 0} onClick={() => setDialog({ kind: 'revoke', rowIds: selectedInvites.map((row) => row.rowId) })}>
-                      لغو دعوت
-                    </AppButton>
+                    {selectedInvites.length > 0 && (
+                      <AppButton variant="ghostOnDark" size="sm" icon="send" onClick={() => void runBulk('resend', selectedInvites.map((row) => row.rowId))}>
+                        ارسال مجدد دعوت
+                      </AppButton>
+                    )}
+                    {selectedUsers.length > 0 && (
+                      <AppButton variant="ghostOnDark" size="sm" icon="user-cog" onClick={() => setDialog({ kind: 'roles', mode: 'set_roles', rowIds: selectedUsers.map((row) => row.rowId) })}>
+                        تغییر نقش
+                      </AppButton>
+                    )}
+                    {selectedAssignable.length > 0 && (
+                      <AppButton variant="ghostOnDark" size="sm" icon="folder-plus" onClick={() => setDialog({ kind: 'roles', mode: 'add_to_project', rowIds: selectedAssignable.map((row) => row.rowId) })}>
+                        افزودن به پروژه
+                      </AppButton>
+                    )}
+                    {selectedInvites.length > 0 && (
+                      <AppButton variant="ghostOnDark" size="sm" icon="x-circle" onClick={() => setDialog({ kind: 'revoke', rowIds: selectedInvites.map((row) => row.rowId) })}>
+                        لغو دعوت
+                      </AppButton>
+                    )}
                     <AppButton variant="ghostOnDark" size="sm" className="ms-auto" onClick={current.clear}>
                       لغو انتخاب
                     </AppButton>
@@ -502,7 +548,10 @@ export default function UsersPage() {
         )}
       </Content>
 
-      {data && dialog?.kind === 'invite' && <InviteUserDialog data={data} onClose={() => setDialog(null)} />}
+      {data && dialog?.kind === 'invite' && <InviteUserDialog data={data} canManage={canManage} onClose={() => setDialog(null)} />}
+      {data && dialog?.kind === 'org_roles' && (
+        <OrgRolesDialog row={dialog.row} availableOrgRoles={data.availableOrgRoles ?? []} onClose={() => setDialog(null)} />
+      )}
       {dialog?.kind === 'import' && <ImportUsersDialog onClose={() => setDialog(null)} />}
       {data && dialog?.kind === 'roles' && (
         <ProjectRolesDialog

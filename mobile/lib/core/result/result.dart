@@ -1,4 +1,4 @@
-import 'package:projeyar_field/core/error/failure.dart';
+import 'package:arcban/core/error/failure.dart';
 
 /// خروجی همهٔ repositoryها و use caseها؛ جریان کنترل بدون استثنا
 /// (https://docs.flutter.dev/app-architecture/design-patterns/result).
@@ -8,10 +8,11 @@ sealed class Result<T> {
   const factory Result.ok(T value) = Ok<T>;
   const factory Result.err(Failure failure) = Err<T>;
 
-  R fold<R>(R Function(Failure failure) onErr, R Function(T value) onOk) => switch (this) {
-    Ok<T>(:final value) => onOk(value),
-    Err<T>(:final failure) => onErr(failure),
-  };
+  R fold<R>(R Function(Failure failure) onErr, R Function(T value) onOk) =>
+      switch (this) {
+        Ok<T>(:final value) => onOk(value),
+        Err<T>(:final failure) => onErr(failure),
+      };
 
   T? get valueOrNull => switch (this) {
     Ok<T>(:final value) => value,
@@ -30,10 +31,11 @@ sealed class Result<T> {
     Err<T>(:final failure) => Err<R>(failure),
   };
 
-  Future<Result<R>> then<R>(Future<Result<R>> Function(T value) next) async => switch (this) {
-    Ok<T>(:final value) => next(value),
-    Err<T>(:final failure) => Err<R>(failure),
-  };
+  Future<Result<R>> then<R>(Future<Result<R>> Function(T value) next) async =>
+      switch (this) {
+        Ok<T>(:final value) => next(value),
+        Err<T>(:final failure) => Err<R>(failure),
+      };
 }
 
 final class Ok<T> extends Result<T> {

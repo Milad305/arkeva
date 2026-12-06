@@ -8,6 +8,7 @@ import { CbsDraftService } from './application/cbs-draft.service.js';
 import { CbsImport } from './application/cbs-import.js';
 import { CbsPlanChecks } from './application/cbs-plan-checks.js';
 import { CbsReads } from './application/cbs-reads.js';
+import { LinksAutoMatch } from './application/links-auto-match.js';
 import { LinksImport } from './application/links-import.js';
 import { LinksService } from './application/links.service.js';
 
@@ -26,6 +27,7 @@ import { LinksService } from './application/links.service.js';
     CbsImport,
     LinksService,
     LinksImport,
+    LinksAutoMatch,
     BudgetRevisions,
   ],
   exports: [PlanContentChecks],

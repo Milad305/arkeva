@@ -357,7 +357,7 @@ export default function KitPage() {
         <StatStrip columns={4}>
           <Stat icon="folder" label="مجموع پروژه‌ها" value={toFaDigits(12)} hint="۸ فعال · ۲ متوقف" />
           <Stat icon="trending-up" iconClassName="tx-ok" label="میانگین پیشرفت" value={formatPercent(52)} delta={<Delta tone="ok">۳٪</Delta>} hint="نسبت به ماه گذشته" />
-          <Stat icon="banknote" iconClassName="tx-acc" label="بودجهٔ کل" value={toFaDigits('19٬050')} unit="میلیارد ریال" hint="مصرف‌شده: ۵۲٪" />
+          <Stat icon="banknote" iconClassName="tx-acc" label="بودجهٔ کل" value={toFaDigits('19٬050٬000٬000')} unit="ریال" hint="مصرف‌شده: ۵۲٪" />
           <Stat icon="alert-triangle" iconClassName="tx-err" label="در خطر" value={toFaDigits(2)} valueClassName="tx-err" hint="انحراف بیش از ۱۵٪" />
         </StatStrip>
         <div className="grid c2">
@@ -416,7 +416,7 @@ export default function KitPage() {
             <TextInput value="PRJ-1404-021" readOnly readOnlyLook ltr />
           </FormField>
           <FormField label="بودجهٔ کل" success="با جمع اقلام CBS برابر است">
-            <TextInput defaultValue="۸۵۰" suffix="میلیارد ریال" />
+            <TextInput defaultValue="۸۵۰٬۰۰۰٬۰۰۰٬۰۰۰" ltr suffix="ریال" />
           </FormField>
           <FormField label="شمارهٔ موبایل" error="شمارهٔ موبایل باید با ۰۹ شروع شود">
             <TextInput defaultValue="۰۸۱۲۳۴۵۶۷۸۹" ltr icon="phone" />

@@ -4,8 +4,8 @@ import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
-import 'package:projeyar_field/features/auth/domain/entities/auth_entities.dart';
-import 'package:projeyar_field/features/auth/domain/repositories/auth_repository.dart';
+import 'package:arcban/features/auth/domain/entities/auth_entities.dart';
+import 'package:arcban/features/auth/domain/repositories/auth_repository.dart';
 
 sealed class AuthEvent {
   const AuthEvent();
@@ -68,8 +68,12 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthLoggedIn>((event, emit) => emit(AuthAuthenticated(event.user)));
     on<AuthLogoutRequested>(_onLogout, transformer: droppable());
     on<AuthSignedOut>((_, emit) => emit(const AuthUnauthenticated()));
-    on<_AuthSessionExpired>((_, emit) => emit(const AuthUnauthenticated(sessionExpired: true)));
-    _expiry = _repository.sessionExpired.listen((_) => add(const _AuthSessionExpired()));
+    on<_AuthSessionExpired>(
+      (_, emit) => emit(const AuthUnauthenticated(sessionExpired: true)),
+    );
+    _expiry = _repository.sessionExpired.listen(
+      (_) => add(const _AuthSessionExpired()),
+    );
   }
 
   final AuthRepository _repository;
@@ -80,7 +84,10 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     emit(user == null ? const AuthUnauthenticated() : AuthAuthenticated(user));
   }
 
-  Future<void> _onLogout(AuthLogoutRequested event, Emitter<AuthState> emit) async {
+  Future<void> _onLogout(
+    AuthLogoutRequested event,
+    Emitter<AuthState> emit,
+  ) async {
     await _repository.logout();
     emit(const AuthUnauthenticated());
   }

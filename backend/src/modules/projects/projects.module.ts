@@ -11,6 +11,7 @@ import { ProjectCreation } from './application/project-creation.js';
 import { ProjectMspFlag } from './application/project-msp.js';
 import { PortfolioSummary } from './application/portfolio-summary.js';
 import { ProjectDetailQuery } from './application/project-detail.js';
+import { ProjectImages } from './application/project-images.js';
 import { ProjectLifecycle } from './application/project-lifecycle.js';
 import { ProjectPurge } from './application/project-purge.js';
 import { ProjectQueries } from './application/project-queries.js';
@@ -32,6 +33,7 @@ import { WizardPreview } from './application/wizard-preview.js';
   controllers: [WizardController, ProjectsController, ProjectLifecycleController, ProjectSettingsController, OfficialHolidaysController],
   providers: [
     ProjectMspFlag,
+    ProjectImages,
     ProjectQueries,
     ProjectDetailQuery,
     PortfolioSummary,

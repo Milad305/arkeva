@@ -4,19 +4,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:persian_datetime_picker/persian_datetime_picker.dart';
-import 'package:projeyar_field/app/router/routes.dart';
-import 'package:projeyar_field/core/l10n/digit_input_formatter.dart';
-import 'package:projeyar_field/core/l10n/fa_num.dart';
-import 'package:projeyar_field/core/l10n/labels.dart';
-import 'package:projeyar_field/core/theme/app_tokens.dart';
-import 'package:projeyar_field/core/time/clock.dart';
-import 'package:projeyar_field/core/widgets/app_widgets.dart';
-import 'package:projeyar_field/core/widgets/field_widgets.dart';
-import 'package:projeyar_field/features/camera/domain/entities/photo_entities.dart';
-import 'package:projeyar_field/features/reports/domain/entities/report_entities.dart';
-import 'package:projeyar_field/features/reports/domain/services/progress_preview.dart';
-import 'package:projeyar_field/features/reports/presentation/bloc/report_form_bloc.dart';
-import 'package:projeyar_field/features/reports/presentation/widgets/method_inputs.dart';
+import 'package:arcban/app/router/routes.dart';
+import 'package:arcban/core/l10n/digit_input_formatter.dart';
+import 'package:arcban/core/l10n/fa_num.dart';
+import 'package:arcban/core/l10n/labels.dart';
+import 'package:arcban/core/theme/app_tokens.dart';
+import 'package:arcban/core/time/clock.dart';
+import 'package:arcban/core/widgets/app_widgets.dart';
+import 'package:arcban/core/widgets/field_widgets.dart';
+import 'package:arcban/features/camera/domain/entities/photo_entities.dart';
+import 'package:arcban/features/reports/domain/entities/report_entities.dart';
+import 'package:arcban/features/reports/domain/services/progress_preview.dart';
+import 'package:arcban/features/reports/presentation/bloc/report_form_bloc.dart';
+import 'package:arcban/features/reports/presentation/widgets/method_inputs.dart';
 
 /// M06 ثبت پیشرفت.
 class ReportFormPage extends StatelessWidget {
@@ -25,21 +25,30 @@ class ReportFormPage extends StatelessWidget {
   final String userName;
 
   @override
-  Widget build(BuildContext context) => BlocConsumer<ReportFormBloc, ReportFormState>(
-    listenWhen: (a, b) => a.status != b.status || (b.failure != null && a.failure != b.failure),
+  Widget build(
+    BuildContext context,
+  ) => BlocConsumer<ReportFormBloc, ReportFormState>(
+    listenWhen: (a, b) =>
+        a.status != b.status || (b.failure != null && a.failure != b.failure),
     listener: (context, state) {
       if (state.status == ReportFormStatus.saved) {
         context.pushReplacement(Routes.reviewOf(state.reportId!));
-      } else if (state.failure != null && state.status != ReportFormStatus.failure) {
+      } else if (state.failure != null &&
+          state.status != ReportFormStatus.failure) {
         showAppSnack(context, state.failure!.message, error: true);
       }
     },
     builder: (context, state) {
-      if (state.status == ReportFormStatus.loading) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      if (state.status == ReportFormStatus.loading)
+        return const Scaffold(body: Center(child: CircularProgressIndicator()));
       if (state.status == ReportFormStatus.failure || state.activity == null) {
         return Scaffold(
           appBar: AppBar(),
-          body: EmptyState(title: state.failure?.message ?? 'فرم باز نشد.', actionLabel: 'بازگشت', onAction: () => context.pop()),
+          body: EmptyState(
+            title: state.failure?.message ?? 'فرم باز نشد.',
+            actionLabel: 'بازگشت',
+            onAction: () => context.pop(),
+          ),
         );
       }
       final a = state.activity!;
@@ -51,19 +60,50 @@ class ReportFormPage extends StatelessWidget {
         body: ListView(
           padding: const EdgeInsetsDirectional.all(AppSpace.s16),
           children: [
-            LtrCode(a.code),
+            Row(
+              children: [
+                if (a.locationPath(projectName: state.project?.name)
+                    case final loc?) ...[
+                  const Icon(
+                    Icons.account_tree_outlined,
+                    size: 14,
+                    color: AppColors.primary700,
+                  ),
+                  const SizedBox(width: AppSpace.s4),
+                  Expanded(
+                    child: Text(
+                      loc,
+                      style: AppText.caption.copyWith(
+                        color: AppColors.primary700,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpace.s8),
+                ],
+                LtrCode(a.code),
+              ],
+            ),
+            const SizedBox(height: AppSpace.s2),
             Text(a.title, style: AppText.title3),
             const SizedBox(height: AppSpace.s4),
             Text(
               [
-                if (a.lastPendingPercent != null) 'آخرین ${faPercent(a.lastPendingPercent!)}',
+                if (a.lastPendingPercent != null)
+                  'آخرین ${faPercent(a.lastPendingPercent!)}',
                 'تأییدشده ${faPercent(a.approvedPercent)}',
-                if (_planned(state) != null) 'برنامهٔ امروز ${faPercent(_planned(state)!)}',
+                if (_planned(state) != null)
+                  'برنامهٔ امروز ${faPercent(_planned(state)!)}',
               ].join(' · '),
               style: AppText.bodySm.copyWith(color: AppColors.gray600),
             ),
             const SizedBox(height: AppSpace.s16),
-            SectionCard(title: 'پیشرفت · ${Labels.method(a.method.name)}', child: MethodInput(state: state)),
+            SectionCard(
+              title: 'پیشرفت · ${Labels.method(a.method.name)}',
+              child: MethodInput(state: state),
+            ),
             SectionCard(
               title: 'عکس‌ها',
               child: Column(
@@ -75,21 +115,34 @@ class ReportFormPage extends StatelessWidget {
                     minimum: rules.minPhotos,
                     onAdd: () => _openCamera(context, state),
                     onDelete: (id) => bloc.add(ReportPhotoDeleted(id)),
-                    error: state.showErrors && warnings.contains(PreviewWarning.photosBelowMin)
-                        ? previewWarningText(PreviewWarning.photosBelowMin, minPhotos: rules.minPhotos)
+                    error:
+                        state.showErrors &&
+                            warnings.contains(PreviewWarning.photosBelowMin)
+                        ? previewWarningText(
+                            PreviewWarning.photosBelowMin,
+                            minPhotos: rules.minPhotos,
+                          )
                         : null,
                   ),
                   if (state.quickPhotos.isNotEmpty) ...[
                     const SizedBox(height: AppSpace.s12),
-                    const Text('عکس‌های سریع امروز؛ برای پیوست لمس کنید', style: AppText.caption),
+                    const Text(
+                      'عکس‌های سریع امروز؛ برای پیوست لمس کنید',
+                      style: AppText.caption,
+                    ),
                     const SizedBox(height: AppSpace.s6),
                     Wrap(
                       spacing: AppSpace.s8,
                       children: [
                         for (final q in state.quickPhotos)
                           GestureDetector(
-                            onTap: () => bloc.add(ReportQuickPhotoAttached(q.id)),
-                            child: EncryptedThumb(photoId: q.id, loader: bloc.photoBytes, size: 60),
+                            onTap: () =>
+                                bloc.add(ReportQuickPhotoAttached(q.id)),
+                            child: EncryptedThumb(
+                              photoId: q.id,
+                              loader: bloc.photoBytes,
+                              size: 60,
+                            ),
                           ),
                       ],
                     ),
@@ -105,15 +158,22 @@ class ReportFormPage extends StatelessWidget {
                   OutlinedButton.icon(
                     onPressed: () => _pickDate(context, state),
                     icon: const Icon(Icons.event_outlined),
-                    label: Text('تاریخ کار: ${JalaliFormat.longDate(state.workDate ?? state.today)}'),
+                    label: Text(
+                      'تاریخ کار: ${JalaliFormat.longDate(state.workDate ?? state.today)}',
+                    ),
                   ),
                   const SizedBox(height: AppSpace.s12),
                   TextFormField(
                     key: ValueKey('crew-${state.itemId}'),
                     initialValue: state.crew.value,
                     keyboardType: TextInputType.number,
-                    inputFormatters: const [LocalizedDigitsFormatter(maxLength: 5)],
-                    decoration: InputDecoration(labelText: 'نفرات امروز روی این فعالیت', errorText: state.crewError),
+                    inputFormatters: const [
+                      LocalizedDigitsFormatter(maxLength: 5),
+                    ],
+                    decoration: InputDecoration(
+                      labelText: 'نفرات امروز روی این فعالیت',
+                      errorText: state.crewError,
+                    ),
                     onChanged: (v) => bloc.add(ReportCrewChanged(v)),
                   ),
                   const SizedBox(height: AppSpace.s12),
@@ -127,7 +187,8 @@ class ReportFormPage extends StatelessWidget {
                         ChoiceChip(
                           label: Text(Labels.weather(w.name)),
                           selected: state.weather == w,
-                          onSelected: (sel) => bloc.add(ReportWeatherChanged(sel ? w : null)),
+                          onSelected: (sel) =>
+                              bloc.add(ReportWeatherChanged(sel ? w : null)),
                         ),
                     ],
                   ),
@@ -135,8 +196,14 @@ class ReportFormPage extends StatelessWidget {
                   TextFormField(
                     key: ValueKey('temp-${state.itemId}'),
                     initialValue: state.temperature.value,
-                    keyboardType: const TextInputType.numberWithOptions(signed: true),
-                    decoration: InputDecoration(labelText: 'دما (اختیاری)', suffixText: '°C', errorText: state.temperatureError),
+                    keyboardType: const TextInputType.numberWithOptions(
+                      signed: true,
+                    ),
+                    decoration: InputDecoration(
+                      labelText: 'دما (اختیاری)',
+                      suffixText: '°C',
+                      errorText: state.temperatureError,
+                    ),
                     onChanged: (v) => bloc.add(ReportTemperatureChanged(v)),
                   ),
                 ],
@@ -149,21 +216,40 @@ class ReportFormPage extends StatelessWidget {
                 initialValue: state.note.value,
                 maxLines: 3,
                 maxLength: 2000,
-                decoration: InputDecoration(hintText: 'اختیاری', errorText: state.noteError),
+                decoration: InputDecoration(
+                  hintText: 'اختیاری',
+                  errorText: state.noteError,
+                ),
                 onChanged: (v) => bloc.add(ReportNoteChanged(v)),
               ),
             ),
-            for (final w in warnings.where((w) => w != PreviewWarning.photosBelowMin || state.showErrors))
+            for (final w in warnings.where(
+              (w) => w != PreviewWarning.photosBelowMin || state.showErrors,
+            ))
               Padding(
                 padding: const EdgeInsetsDirectional.only(bottom: AppSpace.s6),
                 child: Row(
                   children: [
-                    Icon(Icons.warning_amber_rounded, size: AppSize.icon, color: _blocking(w) ? AppColors.error700 : AppColors.warning700),
+                    Icon(
+                      Icons.warning_amber_rounded,
+                      size: AppSize.icon,
+                      color: _blocking(w)
+                          ? AppColors.error700
+                          : AppColors.warning700,
+                    ),
                     const SizedBox(width: AppSpace.s6),
                     Expanded(
                       child: Text(
-                        previewWarningText(w, minPhotos: rules.minPhotos, maxJump: rules.maxJumpPct),
-                        style: AppText.bodySm.copyWith(color: _blocking(w) ? AppColors.error700 : AppColors.warning700),
+                        previewWarningText(
+                          w,
+                          minPhotos: rules.minPhotos,
+                          maxJump: rules.maxJumpPct,
+                        ),
+                        style: AppText.bodySm.copyWith(
+                          color: _blocking(w)
+                              ? AppColors.error700
+                              : AppColors.warning700,
+                        ),
                       ),
                     ),
                   ],
@@ -186,7 +272,9 @@ class ReportFormPage extends StatelessWidget {
     },
   );
 
-  static bool _blocking(PreviewWarning w) => w == PreviewWarning.decreaseNotAllowed || w == PreviewWarning.photosBelowMin;
+  static bool _blocking(PreviewWarning w) =>
+      w == PreviewWarning.decreaseNotAllowed ||
+      w == PreviewWarning.photosBelowMin;
 
   static double? _planned(ReportFormState s) {
     for (final p in s.activity!.plan) {

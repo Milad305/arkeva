@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 
 import { Icon } from '@/shared/components/ui/Icon';
+import { MoneyInput } from '@/shared/components/ui/MoneyInput';
 import { TextInput } from '@/shared/components/ui/TextInput';
 
 // اجزای فرم ویرایش نسخهٔ کاری — مشترک W12 (WBS) و حالت ویرایش CBS.
@@ -83,6 +84,40 @@ export function CommitInput({
       onKeyDown={(event) => {
         if (event.key === 'Enter') (event.target as HTMLInputElement).blur();
         if (event.key === 'Escape') setText(value);
+      }}
+    />
+  );
+}
+
+/** ورودی مبلغ ریالی با جداکنندهٔ سه‌رقمی که با ترک فیلد یا Enter ثبت می‌شود. */
+export function CommitMoneyInput({
+  value,
+  onCommit,
+  suffix,
+  invalid,
+  disabled,
+}: {
+  value: string | null;
+  onCommit: (rial: string | null) => void;
+  suffix?: string;
+  invalid?: boolean;
+  disabled?: boolean;
+}) {
+  const [rial, setRial] = useState<string | null>(value || null);
+  const normalizedInitial = value || null;
+  return (
+    <MoneyInput
+      size="sm"
+      value={rial}
+      suffix={suffix}
+      invalid={invalid}
+      disabled={disabled}
+      className="num"
+      onValueChange={setRial}
+      onBlur={() => rial !== normalizedInitial && onCommit(rial)}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') (event.target as HTMLInputElement).blur();
+        if (event.key === 'Escape') setRial(normalizedInitial);
       }}
     />
   );

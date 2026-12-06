@@ -46,6 +46,8 @@ import { Migration20261207000000_report_schedules } from './migrations/Migration
 import { Migration20261208000000_backups } from './migrations/Migration20261208000000_backups.js';
 import { Migration20261209000000_invite_code } from './migrations/Migration20261209000000_invite_code.js';
 import { Migration20261210000000_org_signup } from './migrations/Migration20261210000000_org_signup.js';
+import { Migration20261211000000_official_holiday_overrides } from './migrations/Migration20261211000000_official_holiday_overrides.js';
+import { Migration20261212000000_user_org_roles } from './migrations/Migration20261212000000_user_org_roles.js';
 
 // ریشهٔ ترکیب پایگاه داده: Entityها، Entityهای مستأجر و migrationها از همهٔ ماژول‌ها.
 // migration تازه فقط اینجا ثبت می‌شود (کشف خودکار پوشه در ESM و dist نه؛ 05 ۶).
@@ -121,5 +123,7 @@ export const DATABASE: DatabaseOptions = {
     { name: 'Migration20261208000000_backups', class: Migration20261208000000_backups },
     { name: 'Migration20261209000000_invite_code', class: Migration20261209000000_invite_code },
     { name: 'Migration20261210000000_org_signup', class: Migration20261210000000_org_signup },
+    { name: 'Migration20261211000000_official_holiday_overrides', class: Migration20261211000000_official_holiday_overrides },
+    { name: 'Migration20261212000000_user_org_roles', class: Migration20261212000000_user_org_roles },
   ],
 };

@@ -57,7 +57,7 @@ export interface ActivationItem {
   readonly label: string;
   readonly passed: boolean;
   readonly detail: string | null;
-  readonly fixAt: 'wbs' | 'cbs' | 'links' | 'members' | 'assignment' | 'settings' | 'calendar' | null;
+  readonly fixAt: 'wbs' | 'cbs' | 'costs' | 'links' | 'members' | 'assignment' | 'approval_routes' | 'settings' | 'calendar' | null;
 }
 
 /**

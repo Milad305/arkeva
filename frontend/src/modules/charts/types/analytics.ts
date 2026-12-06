@@ -95,6 +95,8 @@ export interface ProgressChartsDto extends ChartMeta {
 
 export interface CostChartsDto extends ChartMeta {
   range: ChartRangeDto;
+  periodShiftedCount?: number;
+  periodShiftedAmount?: RialAmount;
   kpis: {
     bac: RialAmount;
     ac: RialAmount;

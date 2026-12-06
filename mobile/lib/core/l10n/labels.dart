@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:projeyar_field/core/theme/app_tokens.dart';
+import 'package:arcban/core/theme/app_tokens.dart';
 
 /// برچسب‌های فارسی مقادیر ثابت دامنه. ورودی نام enum (`ItemStatus.name` و …) است تا core به ویژگی‌ها وابسته نشود.
 abstract final class Labels {
@@ -17,10 +17,12 @@ abstract final class Labels {
 
   static (Color fg, Color bg) itemStatusColors(String name) => switch (name) {
     'approved' => (AppColors.success700, AppColors.success50),
-    'needsRevision' || 'needs_revision' => (AppColors.warning700, AppColors.warning50),
+    'needsRevision' ||
+    'needs_revision' => (AppColors.warning700, AppColors.warning50),
     'rejected' => (AppColors.error700, AppColors.error50),
     'superseded' => (AppColors.gray600, AppColors.gray100),
-    'needsResolution' || 'needs_resolution' => (AppColors.violet700, AppColors.violet50),
+    'needsResolution' ||
+    'needs_resolution' => (AppColors.violet700, AppColors.violet50),
     _ => (AppColors.info700, AppColors.info50),
   };
 

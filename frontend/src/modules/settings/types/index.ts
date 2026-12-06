@@ -63,6 +63,13 @@ export interface GeneralSettingsDto {
   siteLng: number | null;
   gpsRadiusM: number;
   imageName: string | null;
+  imageUrl?: string | null;
+}
+
+export interface ProjectImageResultDto {
+  imageKey: string | null;
+  imageName: string | null;
+  imageUrl: string | null;
 }
 
 export type WeekdayKey = 'sat' | 'sun' | 'mon' | 'tue' | 'wed' | 'thu' | 'fri';
@@ -149,14 +156,29 @@ export interface AreaDto {
   reviewerUserId: EntityId | null;
 }
 
+export interface WbsRouteNodeDto {
+  id: EntityId;
+  parentId: EntityId | null;
+  code: string;
+  title: string;
+  isLeaf: boolean;
+  isMilestone: boolean;
+  depth: number;
+}
+
 export interface AreasDto {
-  areas: Array<AreaDto & { rootCodes: string[]; reviewerName: string | null }>;
+  areas: Array<AreaDto & { rootCodes: string[]; reviewerName: string | null; coveredLeafCount?: number }>;
   fallbackApproverId: EntityId;
+  totalLeafCount?: number;
   unroutedLeafCount: number;
-  /** گزینه‌های ریشه: دو سطح اول WBS. */
+  /** گزینه‌های ریشه: دو سطح اول WBS (سازگاری عقب‌رو). */
   wbsRoots: Array<{ id: EntityId; code: string; title: string; depth: number }>;
+  /** درخت کامل WBS برای انتخاب دقیق حوزه‌های نظارت در همهٔ سطوح. */
+  wbsItems?: WbsRouteNodeDto[];
   /** ناظران و مدیر پروژه برای انتخاب. */
   reviewers: Array<{ userId: EntityId; fullName: string; avatarTone: string; isManager: boolean }>;
+  /** همهٔ اعضای فعال پروژه برای انتخاب تأییدکنندهٔ جایگزین. */
+  members?: Array<{ userId: EntityId; fullName: string; isManager: boolean }>;
 }
 
 export interface PeriodDto {

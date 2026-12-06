@@ -5,7 +5,7 @@ import { Select, type SelectOption } from '@/shared/components/ui/Select';
 import { SegmentedControl } from '@/shared/components/ui/Tabs';
 import { formatQuantity, toFaDigits } from '@/shared/utils/num';
 import { COST_TYPE_LABELS, type CostType } from '@/shared/types/tone';
-import { CommitInput, Field, Lock } from '@/modules/plan/components/EditFields';
+import { CommitInput, CommitMoneyInput, Field, Lock } from '@/modules/plan/components/EditFields';
 import { parseNumber } from '@/modules/plan/services/parseNumber';
 import type { PlanValidationIssue } from '@/modules/plan/types';
 import type { PricingMode } from '../../types';
@@ -31,8 +31,6 @@ export interface CbsItemFormProps {
   onRemove: () => void;
   onRequestRevision?: () => void;
 }
-
-const digits = (text: string) => text.replace(/[^\d۰-۹]/g, '').replace(/[۰-۹]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)));
 
 /**
  * پنل «ویرایش قلم» حالت ویرایش CBS — فیلدهای cbs.md ۴.۱ و قفل‌های ۴.۴ با دلیل و راه
@@ -148,12 +146,11 @@ export function CbsItemForm({
                 {item.locks.unit && <Lock reason={item.locks.unit} />}
                 {canViewAmounts && (
                   <Field label="نرخ واحد (ریال)">
-                    <CommitInput
+                    <CommitMoneyInput
                       key={`r:${item.id}:${item.unitRate}`}
-                      value={item.unitRate ?? ''}
-                      ltr
+                      value={item.unitRate ?? null}
                       disabled={Boolean(budgetLocked)}
-                      onCommit={(text) => digits(text) && pricing({ rate: digits(text) })}
+                      onCommit={(rate) => rate && pricing({ rate })}
                     />
                   </Field>
                 )}
@@ -161,12 +158,11 @@ export function CbsItemForm({
             )}
             {mode === 'lump_sum' && canViewAmounts && (
               <Field label="مبلغ مقطوع (ریال)">
-                <CommitInput
+                <CommitMoneyInput
                   key={`l:${item.id}:${item.lumpSumAmount}`}
-                  value={item.lumpSumAmount ?? ''}
-                  ltr
+                  value={item.lumpSumAmount ?? null}
                   disabled={Boolean(budgetLocked)}
-                  onCommit={(text) => digits(text) && pricing({ lump: digits(text) })}
+                  onCommit={(lump) => lump && pricing({ lump })}
                 />
               </Field>
             )}

@@ -898,6 +898,30 @@ class $ActivitiesTable extends Activities
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _ancestorsJsonMeta = const VerificationMeta(
+    'ancestorsJson',
+  );
+  @override
+  late final GeneratedColumn<String> ancestorsJson = GeneratedColumn<String>(
+    'ancestors_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  static const VerificationMeta _sortIndexMeta = const VerificationMeta(
+    'sortIndex',
+  );
+  @override
+  late final GeneratedColumn<int> sortIndex = GeneratedColumn<int>(
+    'sort_index',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   static const VerificationMeta _methodMeta = const VerificationMeta('method');
   @override
   late final GeneratedColumn<String> method = GeneratedColumn<String>(
@@ -1035,6 +1059,8 @@ class $ActivitiesTable extends Activities
     parentId,
     code,
     title,
+    ancestorsJson,
+    sortIndex,
     method,
     unit,
     totalQuantity,
@@ -1094,6 +1120,21 @@ class $ActivitiesTable extends Activities
       );
     } else if (isInserting) {
       context.missing(_titleMeta);
+    }
+    if (data.containsKey('ancestors_json')) {
+      context.handle(
+        _ancestorsJsonMeta,
+        ancestorsJson.isAcceptableOrUnknown(
+          data['ancestors_json']!,
+          _ancestorsJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sort_index')) {
+      context.handle(
+        _sortIndexMeta,
+        sortIndex.isAcceptableOrUnknown(data['sort_index']!, _sortIndexMeta),
+      );
     }
     if (data.containsKey('method')) {
       context.handle(
@@ -1222,6 +1263,14 @@ class $ActivitiesTable extends Activities
         DriftSqlType.string,
         data['${effectivePrefix}title'],
       )!,
+      ancestorsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}ancestors_json'],
+      )!,
+      sortIndex: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sort_index'],
+      )!,
       method: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}method'],
@@ -1286,6 +1335,12 @@ class ActivityRow extends DataClass implements Insertable<ActivityRow> {
   final String code;
   final String title;
 
+  /// زنجیرهٔ والدین WBS از ریشه تا والد مستقیم (`[{id,code,title}]`)؛ از نسخهٔ ۳ پایگاه داده.
+  final String ancestorsJson;
+
+  /// ترتیب عمقی درخت WBS در پروژه برای مرتب‌سازی طبیعی (`1.1.2` پیش از `1.1.10`)؛ از نسخهٔ ۳ پایگاه داده.
+  final int sortIndex;
+
   /// quantity | percent | steps
   final String method;
   final String? unit;
@@ -1305,6 +1360,8 @@ class ActivityRow extends DataClass implements Insertable<ActivityRow> {
     this.parentId,
     required this.code,
     required this.title,
+    required this.ancestorsJson,
+    required this.sortIndex,
     required this.method,
     this.unit,
     this.totalQuantity,
@@ -1328,6 +1385,8 @@ class ActivityRow extends DataClass implements Insertable<ActivityRow> {
     }
     map['code'] = Variable<String>(code);
     map['title'] = Variable<String>(title);
+    map['ancestors_json'] = Variable<String>(ancestorsJson);
+    map['sort_index'] = Variable<int>(sortIndex);
     map['method'] = Variable<String>(method);
     if (!nullToAbsent || unit != null) {
       map['unit'] = Variable<String>(unit);
@@ -1370,6 +1429,8 @@ class ActivityRow extends DataClass implements Insertable<ActivityRow> {
           : Value(parentId),
       code: Value(code),
       title: Value(title),
+      ancestorsJson: Value(ancestorsJson),
+      sortIndex: Value(sortIndex),
       method: Value(method),
       unit: unit == null && nullToAbsent ? const Value.absent() : Value(unit),
       totalQuantity: totalQuantity == null && nullToAbsent
@@ -1412,6 +1473,8 @@ class ActivityRow extends DataClass implements Insertable<ActivityRow> {
       parentId: serializer.fromJson<String?>(json['parentId']),
       code: serializer.fromJson<String>(json['code']),
       title: serializer.fromJson<String>(json['title']),
+      ancestorsJson: serializer.fromJson<String>(json['ancestorsJson']),
+      sortIndex: serializer.fromJson<int>(json['sortIndex']),
       method: serializer.fromJson<String>(json['method']),
       unit: serializer.fromJson<String?>(json['unit']),
       totalQuantity: serializer.fromJson<double?>(json['totalQuantity']),
@@ -1437,6 +1500,8 @@ class ActivityRow extends DataClass implements Insertable<ActivityRow> {
       'parentId': serializer.toJson<String?>(parentId),
       'code': serializer.toJson<String>(code),
       'title': serializer.toJson<String>(title),
+      'ancestorsJson': serializer.toJson<String>(ancestorsJson),
+      'sortIndex': serializer.toJson<int>(sortIndex),
       'method': serializer.toJson<String>(method),
       'unit': serializer.toJson<String?>(unit),
       'totalQuantity': serializer.toJson<double?>(totalQuantity),
@@ -1458,6 +1523,8 @@ class ActivityRow extends DataClass implements Insertable<ActivityRow> {
     Value<String?> parentId = const Value.absent(),
     String? code,
     String? title,
+    String? ancestorsJson,
+    int? sortIndex,
     String? method,
     Value<String?> unit = const Value.absent(),
     Value<double?> totalQuantity = const Value.absent(),
@@ -1476,6 +1543,8 @@ class ActivityRow extends DataClass implements Insertable<ActivityRow> {
     parentId: parentId.present ? parentId.value : this.parentId,
     code: code ?? this.code,
     title: title ?? this.title,
+    ancestorsJson: ancestorsJson ?? this.ancestorsJson,
+    sortIndex: sortIndex ?? this.sortIndex,
     method: method ?? this.method,
     unit: unit.present ? unit.value : this.unit,
     totalQuantity: totalQuantity.present
@@ -1506,6 +1575,10 @@ class ActivityRow extends DataClass implements Insertable<ActivityRow> {
       parentId: data.parentId.present ? data.parentId.value : this.parentId,
       code: data.code.present ? data.code.value : this.code,
       title: data.title.present ? data.title.value : this.title,
+      ancestorsJson: data.ancestorsJson.present
+          ? data.ancestorsJson.value
+          : this.ancestorsJson,
+      sortIndex: data.sortIndex.present ? data.sortIndex.value : this.sortIndex,
       method: data.method.present ? data.method.value : this.method,
       unit: data.unit.present ? data.unit.value : this.unit,
       totalQuantity: data.totalQuantity.present
@@ -1545,6 +1618,8 @@ class ActivityRow extends DataClass implements Insertable<ActivityRow> {
           ..write('parentId: $parentId, ')
           ..write('code: $code, ')
           ..write('title: $title, ')
+          ..write('ancestorsJson: $ancestorsJson, ')
+          ..write('sortIndex: $sortIndex, ')
           ..write('method: $method, ')
           ..write('unit: $unit, ')
           ..write('totalQuantity: $totalQuantity, ')
@@ -1568,6 +1643,8 @@ class ActivityRow extends DataClass implements Insertable<ActivityRow> {
     parentId,
     code,
     title,
+    ancestorsJson,
+    sortIndex,
     method,
     unit,
     totalQuantity,
@@ -1590,6 +1667,8 @@ class ActivityRow extends DataClass implements Insertable<ActivityRow> {
           other.parentId == this.parentId &&
           other.code == this.code &&
           other.title == this.title &&
+          other.ancestorsJson == this.ancestorsJson &&
+          other.sortIndex == this.sortIndex &&
           other.method == this.method &&
           other.unit == this.unit &&
           other.totalQuantity == this.totalQuantity &&
@@ -1610,6 +1689,8 @@ class ActivitiesCompanion extends UpdateCompanion<ActivityRow> {
   final Value<String?> parentId;
   final Value<String> code;
   final Value<String> title;
+  final Value<String> ancestorsJson;
+  final Value<int> sortIndex;
   final Value<String> method;
   final Value<String?> unit;
   final Value<double?> totalQuantity;
@@ -1629,6 +1710,8 @@ class ActivitiesCompanion extends UpdateCompanion<ActivityRow> {
     this.parentId = const Value.absent(),
     this.code = const Value.absent(),
     this.title = const Value.absent(),
+    this.ancestorsJson = const Value.absent(),
+    this.sortIndex = const Value.absent(),
     this.method = const Value.absent(),
     this.unit = const Value.absent(),
     this.totalQuantity = const Value.absent(),
@@ -1649,6 +1732,8 @@ class ActivitiesCompanion extends UpdateCompanion<ActivityRow> {
     this.parentId = const Value.absent(),
     required String code,
     required String title,
+    this.ancestorsJson = const Value.absent(),
+    this.sortIndex = const Value.absent(),
     required String method,
     this.unit = const Value.absent(),
     this.totalQuantity = const Value.absent(),
@@ -1673,6 +1758,8 @@ class ActivitiesCompanion extends UpdateCompanion<ActivityRow> {
     Expression<String>? parentId,
     Expression<String>? code,
     Expression<String>? title,
+    Expression<String>? ancestorsJson,
+    Expression<int>? sortIndex,
     Expression<String>? method,
     Expression<String>? unit,
     Expression<double>? totalQuantity,
@@ -1693,6 +1780,8 @@ class ActivitiesCompanion extends UpdateCompanion<ActivityRow> {
       if (parentId != null) 'parent_id': parentId,
       if (code != null) 'code': code,
       if (title != null) 'title': title,
+      if (ancestorsJson != null) 'ancestors_json': ancestorsJson,
+      if (sortIndex != null) 'sort_index': sortIndex,
       if (method != null) 'method': method,
       if (unit != null) 'unit': unit,
       if (totalQuantity != null) 'total_quantity': totalQuantity,
@@ -1716,6 +1805,8 @@ class ActivitiesCompanion extends UpdateCompanion<ActivityRow> {
     Value<String?>? parentId,
     Value<String>? code,
     Value<String>? title,
+    Value<String>? ancestorsJson,
+    Value<int>? sortIndex,
     Value<String>? method,
     Value<String?>? unit,
     Value<double?>? totalQuantity,
@@ -1736,6 +1827,8 @@ class ActivitiesCompanion extends UpdateCompanion<ActivityRow> {
       parentId: parentId ?? this.parentId,
       code: code ?? this.code,
       title: title ?? this.title,
+      ancestorsJson: ancestorsJson ?? this.ancestorsJson,
+      sortIndex: sortIndex ?? this.sortIndex,
       method: method ?? this.method,
       unit: unit ?? this.unit,
       totalQuantity: totalQuantity ?? this.totalQuantity,
@@ -1769,6 +1862,12 @@ class ActivitiesCompanion extends UpdateCompanion<ActivityRow> {
     }
     if (title.present) {
       map['title'] = Variable<String>(title.value);
+    }
+    if (ancestorsJson.present) {
+      map['ancestors_json'] = Variable<String>(ancestorsJson.value);
+    }
+    if (sortIndex.present) {
+      map['sort_index'] = Variable<int>(sortIndex.value);
     }
     if (method.present) {
       map['method'] = Variable<String>(method.value);
@@ -1820,6 +1919,8 @@ class ActivitiesCompanion extends UpdateCompanion<ActivityRow> {
           ..write('parentId: $parentId, ')
           ..write('code: $code, ')
           ..write('title: $title, ')
+          ..write('ancestorsJson: $ancestorsJson, ')
+          ..write('sortIndex: $sortIndex, ')
           ..write('method: $method, ')
           ..write('unit: $unit, ')
           ..write('totalQuantity: $totalQuantity, ')
@@ -9149,6 +9250,8 @@ typedef $$ActivitiesTableCreateCompanionBuilder =
       Value<String?> parentId,
       required String code,
       required String title,
+      Value<String> ancestorsJson,
+      Value<int> sortIndex,
       required String method,
       Value<String?> unit,
       Value<double?> totalQuantity,
@@ -9170,6 +9273,8 @@ typedef $$ActivitiesTableUpdateCompanionBuilder =
       Value<String?> parentId,
       Value<String> code,
       Value<String> title,
+      Value<String> ancestorsJson,
+      Value<int> sortIndex,
       Value<String> method,
       Value<String?> unit,
       Value<double?> totalQuantity,
@@ -9216,6 +9321,16 @@ class $$ActivitiesTableFilterComposer
 
   ColumnFilters<String> get title => $composableBuilder(
     column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ancestorsJson => $composableBuilder(
+    column: $table.ancestorsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sortIndex => $composableBuilder(
+    column: $table.sortIndex,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -9314,6 +9429,16 @@ class $$ActivitiesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get ancestorsJson => $composableBuilder(
+    column: $table.ancestorsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sortIndex => $composableBuilder(
+    column: $table.sortIndex,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get method => $composableBuilder(
     column: $table.method,
     builder: (column) => ColumnOrderings(column),
@@ -9398,6 +9523,14 @@ class $$ActivitiesTableAnnotationComposer
 
   GeneratedColumn<String> get title =>
       $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get ancestorsJson => $composableBuilder(
+    column: $table.ancestorsJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get sortIndex =>
+      $composableBuilder(column: $table.sortIndex, builder: (column) => column);
 
   GeneratedColumn<String> get method =>
       $composableBuilder(column: $table.method, builder: (column) => column);
@@ -9488,6 +9621,8 @@ class $$ActivitiesTableTableManager
                 Value<String?> parentId = const Value.absent(),
                 Value<String> code = const Value.absent(),
                 Value<String> title = const Value.absent(),
+                Value<String> ancestorsJson = const Value.absent(),
+                Value<int> sortIndex = const Value.absent(),
                 Value<String> method = const Value.absent(),
                 Value<String?> unit = const Value.absent(),
                 Value<double?> totalQuantity = const Value.absent(),
@@ -9507,6 +9642,8 @@ class $$ActivitiesTableTableManager
                 parentId: parentId,
                 code: code,
                 title: title,
+                ancestorsJson: ancestorsJson,
+                sortIndex: sortIndex,
                 method: method,
                 unit: unit,
                 totalQuantity: totalQuantity,
@@ -9528,6 +9665,8 @@ class $$ActivitiesTableTableManager
                 Value<String?> parentId = const Value.absent(),
                 required String code,
                 required String title,
+                Value<String> ancestorsJson = const Value.absent(),
+                Value<int> sortIndex = const Value.absent(),
                 required String method,
                 Value<String?> unit = const Value.absent(),
                 Value<double?> totalQuantity = const Value.absent(),
@@ -9547,6 +9686,8 @@ class $$ActivitiesTableTableManager
                 parentId: parentId,
                 code: code,
                 title: title,
+                ancestorsJson: ancestorsJson,
+                sortIndex: sortIndex,
                 method: method,
                 unit: unit,
                 totalQuantity: totalQuantity,

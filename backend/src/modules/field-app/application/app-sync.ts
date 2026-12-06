@@ -66,16 +66,29 @@ export class AppSync {
       // پروژهٔ متوقف یا بایگانی در هیچ فهرست اپ نیست (AC-FA-10)
       if (rules.status !== 'active') continue;
       projects.push(projectView(rules));
-      const leaves = (await this.planning.currentItems(projectId)).filter(
-        (item) => item.isLeaf && item.supervisorUserId === actor.userId && methodOf(item) !== null,
-      );
+      const allItems = await this.planning.currentItems(projectId);
+      const { ancestorsOf, sortIndexOf } = wbsHierarchyOf(allItems);
+      const leaves = allItems
+        .filter((item) => item.isLeaf && item.supervisorUserId === actor.userId && methodOf(item) !== null)
+        .sort((a, b) => (sortIndexOf.get(a.id) ?? 0) - (sortIndexOf.get(b.id) ?? 0));
       const reference = rules.progress.pvReferenceVersionId ? await this.planning.versionContent(rules.progress.pvReferenceVersionId) : null;
       const referenceById = new Map((reference?.wbs ?? []).map((node) => [node.id, node]));
       const facts = await this.fieldReads.progressFacts(this.em, projectId);
       for (const leaf of leaves) {
         const approver = await this.routes.approverFor(projectId, leaf.id, actor.userId);
         if (approver.firstStage) approverIds.add(approver.firstStage);
-        activities.push(this.activity(rules, leaf, referenceById.get(leaf.id) ?? leaf, facts, today, approver.firstStage ?? null));
+        activities.push(
+          this.activity(
+            rules,
+            leaf,
+            referenceById.get(leaf.id) ?? leaf,
+            facts,
+            today,
+            approver.firstStage ?? null,
+            ancestorsOf(leaf.id),
+            sortIndexOf.get(leaf.id) ?? 0,
+          ),
+        );
       }
       items.push(...(await this.myItems(projectId, actor.userId, now)));
     }
@@ -107,6 +120,8 @@ export class AppSync {
     facts: Awaited<ReturnType<FieldReads['progressFacts']>>,
     today: string,
     approverUserId: string | null,
+    ancestors: readonly WbsAncestorRef[],
+    sortIndex: number,
   ) {
     const method = methodOf(leaf) as 'quantity' | 'percent' | 'steps';
     const totalQuantity = leaf.totalQuantity === null ? null : Number(leaf.totalQuantity);
@@ -130,6 +145,8 @@ export class AppSync {
       parentId: leaf.parentId,
       code: leaf.code,
       title: leaf.title,
+      ancestors,
+      sortIndex,
       method,
       unit: leaf.unit,
       totalQuantity,
@@ -198,4 +215,69 @@ function projectView(rules: ProjectRulesView) {
     },
     calendar: { weekModes: rules.calendar.weekModes, holidays: [...rules.calendar.holidays] },
   };
+}
+
+export interface WbsAncestorRef {
+  readonly id: string;
+  readonly code: string;
+  readonly title: string;
+}
+
+/** مقایسهٔ طبیعی کد WBS تا `1.1.2` پیش از `1.1.10` بیاید. */
+function compareWbsCode(a: string, b: string): number {
+  const partsA = a.split(/[.\-/]/);
+  const partsB = b.split(/[.\-/]/);
+  const len = Math.min(partsA.length, partsB.length);
+  for (let i = 0; i < len; i += 1) {
+    const segA = partsA[i] ?? '';
+    const segB = partsB[i] ?? '';
+    const numA = /^\d+$/.test(segA) ? Number(segA) : null;
+    const numB = /^\d+$/.test(segB) ? Number(segB) : null;
+    if (numA !== null && numB !== null && numA !== numB) return numA - numB;
+    const cmp = segA.localeCompare(segB, 'fa');
+    if (cmp !== 0) return cmp;
+  }
+  return partsA.length - partsB.length;
+}
+
+/** مسیر والدین (ریشه ← والد مستقیم) و ترتیب عمقی درخت WBS برای نمایش سلسله‌مراتبی در اپ. */
+function wbsHierarchyOf(items: readonly CurrentItem[]) {
+  const byId = new Map(items.map((item) => [item.id, item]));
+  const childrenOf = new Map<string | null, CurrentItem[]>();
+  for (const item of items) {
+    const parentKey = item.parentId && byId.has(item.parentId) ? item.parentId : null;
+    const list = childrenOf.get(parentKey) ?? [];
+    list.push(item);
+    childrenOf.set(parentKey, list);
+  }
+  for (const list of childrenOf.values()) {
+    list.sort((a, b) => a.sortOrder - b.sortOrder || compareWbsCode(a.code, b.code));
+  }
+  const sortIndexOf = new Map<string, number>();
+  let cursor = 0;
+  const walk = (parentId: string | null) => {
+    for (const node of childrenOf.get(parentId) ?? []) {
+      if (sortIndexOf.has(node.id)) continue;
+      sortIndexOf.set(node.id, cursor++);
+      walk(node.id);
+    }
+  };
+  walk(null);
+  for (const item of items) {
+    if (!sortIndexOf.has(item.id)) sortIndexOf.set(item.id, cursor++);
+  }
+  const ancestorsOf = (id: string): WbsAncestorRef[] => {
+    const chain: WbsAncestorRef[] = [];
+    const seen = new Set<string>([id]);
+    let parentId = byId.get(id)?.parentId ?? null;
+    while (parentId && !seen.has(parentId)) {
+      const parent = byId.get(parentId);
+      if (!parent) break;
+      seen.add(parentId);
+      chain.push({ id: parent.id, code: parent.code, title: parent.title });
+      parentId = parent.parentId;
+    }
+    return chain.reverse();
+  };
+  return { ancestorsOf, sortIndexOf };
 }

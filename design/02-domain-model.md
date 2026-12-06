@@ -129,7 +129,7 @@ erDiagram
 | فیلد | نوع | توضیح |
 |---|---|---|
 | userId | →User | کاربر `invited` که هم‌زمان با دعوت ساخته می‌شود (اصلاح 1405/08/22) |
-| projectId | →Project | همیشه یک پروژه (اصلاح 1405/08/19) |
+| projectId | →Project? | اختیاری در دعوت سطح سازمان با `users.manage` (اصلاح 1405/09/12) |
 | channel | enum(sms, email) | سرپرست با پیامک و لینک نصب اپ (W16) |
 | target | string | ایمیل اگر داده شد، وگرنه موبایل؛ موبایل همیشه روی User است |
 | roleIds | →Role[] | |
@@ -138,6 +138,15 @@ erDiagram
 | inviteCode | string | ورود با کد دعوت در M01 |
 | status | enum(pending, accepted, revoked, expired) | |
 | expiresAt | ts | ۷ روز (W16) |
+
+### UserOrgRole — پایه
+| فیلد | نوع | توضیح |
+|---|---|---|
+| userId | →User | |
+| roleId | →Role | نقش سیستمی یا سفارشی (W27) در سطح سازمان (تصمیم 1405/09/12) |
+| createdAt | ts | |
+
+**قید:** کلید اصلی ترکیبی `(orgId, userId, roleId)`.
 
 ---
 

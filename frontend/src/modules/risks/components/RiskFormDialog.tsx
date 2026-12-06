@@ -4,12 +4,14 @@ import { RISK_LEVEL } from '@/config/constants';
 import { Alert } from '@/shared/components/ui/Alert';
 import { AppButton } from '@/shared/components/ui/AppButton';
 import { Badge } from '@/shared/components/ui/Badge';
+import { DatePickerInput } from '@/shared/components/ui/DatePickerInput';
 import { Modal } from '@/shared/components/ui/Modal';
 import { Select, type SelectOption } from '@/shared/components/ui/Select';
 import { Checkbox } from '@/shared/components/ui/SelectionControls';
 import { SegmentedControl } from '@/shared/components/ui/Tabs';
+import { MoneyInput } from '@/shared/components/ui/MoneyInput';
 import { TextArea, TextInput } from '@/shared/components/ui/TextInput';
-import { formatJalaliDate, jalaliToIso } from '@/shared/utils/date';
+import { formatJalaliDate } from '@/shared/utils/date';
 import { getApiErrorMessage } from '@/shared/utils/apiError';
 import { toEnDigits, toFaDigits } from '@/shared/utils/num';
 import type { EntityId } from '@/shared/types/api';
@@ -36,11 +38,6 @@ export interface RiskFormDialogProps {
 }
 
 const STRATEGIES: ResponseStrategy[] = ['avoid', 'mitigate', 'transfer', 'accept'];
-const billions = (rial: string | null) => (rial ? toFaDigits(String(Math.round(Number(rial) / 1e8) / 10)).replace('.', '٫') : '');
-const parseBillions = (text: string): string | null => {
-  const value = Number(toEnDigits(text).replace(/[٫/]/g, '.').replace(/[٬,]/g, ''));
-  return text.trim() && Number.isFinite(value) && value >= 0 ? String(Math.round(value * 1e9)) : null;
-};
 
 /**
  * W44 — ثبت ریسک (risk.md ۸) و ویرایش همان فیلدها. امتیاز کنار فرم پیش‌نمایش لحظه‌ای است
@@ -69,8 +66,9 @@ export function RiskFormDialog({ projectId, projectName, categories, nextCode, r
   const [ownerId, setOwnerId] = useState<string | null>(risk?.owner.id ?? null);
   const [trigger, setTrigger] = useState(risk?.triggerText ?? '');
   const [actionTitle, setActionTitle] = useState('');
-  const [actionDue, setActionDue] = useState('');
-  const [cost, setCost] = useState(billions(risk?.costImpact ?? null));
+  const [dueIso, setDueIso] = useState<string | null>(null);
+  const [dueBad, setDueBad] = useState(false);
+  const [cost, setCost] = useState<string | null>(risk?.costImpact ?? null);
   const [days, setDays] = useState(risk?.scheduleImpactDays != null ? toFaDigits(risk.scheduleImpactDays) : '');
   const [targetP, setTargetP] = useState<number | null>(risk?.targetProbability ?? null);
   const [targetI, setTargetI] = useState<number | null>(risk?.targetImpact ?? null);
@@ -81,7 +79,6 @@ export function RiskFormDialog({ projectId, projectName, categories, nextCode, r
   const owner = ownerId ?? people.data?.managerId ?? null;
   const score = probability && impact ? probability * impact : null;
   const level = probability && impact ? cellLevel(probability, impact) : null;
-  const dueIso = actionDue.trim() ? jalaliToIso(toEnDigits(actionDue.trim())) : null;
 
   const wbsOptions: Array<SelectOption<string>> = useMemo(
     () => [{ value: 'none', label: 'بدون پیوند WBS' }, ...(wbs.data?.items ?? []).filter((item) => item.isLeaf).map((item) => ({ value: item.id, label: `${item.code} · ${item.title}` }))],
@@ -95,7 +92,7 @@ export function RiskFormDialog({ projectId, projectName, categories, nextCode, r
   const errors = {
     title: title.trim().length < 4 ? 'عنوان ریسک را کامل بنویسید.' : null,
     score: (probability === null) !== (impact === null) ? 'احتمال و اثر را با هم بدهید، یا هر دو را خالی بگذارید.' : null,
-    due: actionTitle.trim() && !dueIso ? 'سررسید را شمسی مثل ۱۴۰۵/۰۹/۱۵ بنویسید.' : null,
+    due: dueBad || (actionTitle.trim() && !dueIso) ? 'سررسید را شمسی مثل ۱۴۰۵/۰۹/۱۵ بنویسید یا از تقویم انتخاب کنید.' : null,
   };
 
   async function submit() {
@@ -113,7 +110,7 @@ export function RiskFormDialog({ projectId, projectName, categories, nextCode, r
       responseStrategy: strategy,
       ownerUserId: owner,
       triggerText: trigger,
-      costImpact: canViewAmounts ? parseBillions(cost) : (risk?.costImpact ?? null),
+      costImpact: canViewAmounts ? cost : (risk?.costImpact ?? null),
       scheduleImpactDays: days.trim() ? Number(toEnDigits(days)) || null : null,
       targetProbability: targetP,
       targetImpact: targetI,
@@ -278,7 +275,7 @@ export function RiskFormDialog({ projectId, projectName, categories, nextCode, r
             </div>
             <div className="fg">
               <label className="lbl" htmlFor="risk-due">سررسید اقدام</label>
-              <TextInput id="risk-due" icon="calendar" ltr placeholder="۱۴۰۵/۰۹/۱۵" value={actionDue} onChange={(event) => setActionDue(event.target.value)} invalid={touched && Boolean(errors.due)} />
+              <DatePickerInput id="risk-due" placeholder="۱۴۰۵/۰۹/۱۵" value={dueIso} onChange={setDueIso} onInvalidChange={setDueBad} invalid={touched && Boolean(errors.due)} />
               {touched && errors.due ? <span className="hint err">{errors.due}</span> : dueIso ? <span className="hint">{formatJalaliDate(dueIso)}</span> : null}
             </div>
           </div>
@@ -288,9 +285,9 @@ export function RiskFormDialog({ projectId, projectName, categories, nextCode, r
           {canViewAmounts && (
             <div className="fg">
               <label className="lbl" htmlFor="risk-cost">
-                اثر هزینه‌ای (میلیارد ریال) <span className="opt">(اختیاری)</span>
+                اثر هزینه‌ای <span className="opt">(اختیاری)</span>
               </label>
-              <TextInput id="risk-cost" value={cost} onChange={(event) => setCost(event.target.value)} suffix="میلیارد" />
+              <MoneyInput id="risk-cost" value={cost} onValueChange={setCost} suffix="ریال" />
             </div>
           )}
           <div className="fg">

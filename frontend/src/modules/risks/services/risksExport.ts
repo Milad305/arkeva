@@ -1,7 +1,7 @@
 import { RISK_LEVEL, RISK_STATUS } from '@/config/constants';
 import { downloadCsv, toCsv } from '@/shared/utils/csv';
 import { formatJalaliDate } from '@/shared/utils/date';
-import { toBillions } from '@/shared/utils/num';
+import { formatRial } from '@/shared/utils/num';
 import type { RiskListItemDto } from '../types';
 import { STRATEGY_LABEL } from './riskView';
 
@@ -34,8 +34,8 @@ export function exportRisks(fileName: string, rows: RiskListItemDto[], withProje
         value: (risk) => (risk.nextDueDate ? formatJalaliDate(risk.nextDueDate) : ''),
       },
       {
-        header: 'اثر هزینه (میلیارد ریال)',
-        value: (risk) => (risk.costImpact ? toBillions(risk.costImpact) : ''),
+        header: 'اثر هزینه (ریال)',
+        value: (risk) => (risk.costImpact ? formatRial(risk.costImpact, { unit: false }) : ''),
       },
       { header: 'اثر زمانی (روز)', value: (risk) => risk.scheduleImpactDays },
       { header: 'مرتبط با', value: (risk) => risk.linkSummary.text },

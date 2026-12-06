@@ -4,8 +4,9 @@ import { Alert } from '@/shared/components/ui/Alert';
 import { AppButton } from '@/shared/components/ui/AppButton';
 import { Modal } from '@/shared/components/ui/Modal';
 import { Select, type SelectOption } from '@/shared/components/ui/Select';
+import { MoneyInput } from '@/shared/components/ui/MoneyInput';
 import { TextArea, TextInput } from '@/shared/components/ui/TextInput';
-import { formatQuantity, toEnDigits, toFaDigits } from '@/shared/utils/num';
+import { formatQuantity, toEnDigits } from '@/shared/utils/num';
 import type { EntityId } from '@/shared/types/api';
 import { useCreateBudgetRevisionRequestMutation, useGetCbsItemQuery } from '../api/cbsApi';
 import type { BudgetRevisionRequestDto, CbsItemDetailDto, RevisionField } from '../types';
@@ -127,17 +128,28 @@ export function RevisionRequestDialog({ projectId, detail, onClose }: RevisionRe
             <label className="lbl" htmlFor="revision-value">
               مقدار تازه {isMoney ? '(ریال)' : item.unit ? `(${item.unit})` : ''}
             </label>
-            <TextInput
-              id="revision-value"
-              inputMode="numeric"
-              dir="ltr"
-              value={value}
-              onChange={(event) => setValue(event.target.value)}
-              onBlur={() => value && setTouched(true)}
-              placeholder={isMoney ? 'مثلاً 102000000' : undefined}
-              aria-invalid={valueError ? true : undefined}
-            />
-            {valueError ? <span className="hint err">{valueError}</span> : digits && isMoney ? <span className="hint">{toFaDigits(Number(digits).toLocaleString('en-US'))} ریال</span> : null}
+            {isMoney ? (
+              <MoneyInput
+                id="revision-value"
+                value={value || null}
+                onValueChange={(next) => setValue(next ?? '')}
+                onBlur={() => value && setTouched(true)}
+                placeholder="مثلاً ۱۰۲٬۰۰۰٬۰۰۰"
+                suffix="ریال"
+                invalid={Boolean(valueError)}
+              />
+            ) : (
+              <TextInput
+                id="revision-value"
+                inputMode="numeric"
+                dir="ltr"
+                value={value}
+                onChange={(event) => setValue(event.target.value)}
+                onBlur={() => value && setTouched(true)}
+                aria-invalid={valueError ? true : undefined}
+              />
+            )}
+            {valueError ? <span className="hint err">{valueError}</span> : null}
           </div>
         </div>
         <div className="fg">

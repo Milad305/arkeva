@@ -65,9 +65,15 @@ export class CostCharts {
           : (found[0]?.severity ?? null);
     };
 
+    const shiftedEntries = posted.filter((row) => row.periodShifted);
+    const periodShiftedCount = shiftedEntries.length;
+    const periodShiftedAmount = shiftedEntries.reduce((sum, row) => sum + row.amount, 0n).toString();
+
     return {
       ...meta,
       range,
+      periodShiftedCount,
+      periodShiftedAmount,
       kpis: {
         bac: bac.toString(),
         ac: ac.toString(),

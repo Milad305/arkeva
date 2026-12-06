@@ -86,13 +86,13 @@ export function CbsTree({
       list.push(
         {
           key: 'rate',
-          header: 'نرخ واحد',
-          min: 92,
-          minWidth: 92,
+          header: 'نرخ واحد (ریال)',
+          min: 112,
+          minWidth: 112,
           render: (node) => (node.unitRate ? <Money value={node.unitRate} short /> : <span className="tx5">—</span>),
         },
-        { key: 'budget', header: 'بودجه', min: 92, minWidth: 92, emphasized: true, render: (node) => <Money value={node.budget} short /> },
-        { key: 'ac', header: 'هزینهٔ واقعی', min: 92, minWidth: 92, render: (node) => <Money value={node.progress?.ac ?? null} short /> },
+        { key: 'budget', header: 'بودجه (ریال)', min: 116, minWidth: 116, emphasized: true, render: (node) => <Money value={node.budget} short /> },
+        { key: 'ac', header: 'هزینهٔ واقعی (ریال)', min: 116, minWidth: 116, render: (node) => <Money value={node.progress?.ac ?? null} short /> },
       );
     }
 

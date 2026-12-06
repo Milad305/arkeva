@@ -1,14 +1,14 @@
 // ignore_for_file: unreachable_from_main — WorkmanagerScheduler با injectable ثبت می‌شود
 import 'package:flutter/widgets.dart';
 import 'package:injectable/injectable.dart';
-import 'package:projeyar_field/app/di/injection.dart';
-import 'package:projeyar_field/core/database/meta_store.dart';
-import 'package:projeyar_field/core/device/schedulers.dart';
-import 'package:projeyar_field/core/time/clock.dart';
-import 'package:projeyar_field/features/activities/domain/entities/activity_entities.dart';
-import 'package:projeyar_field/features/activities/domain/repositories/activities_repository.dart';
-import 'package:projeyar_field/features/queue/domain/usecases/run_sync_cycle.dart';
-import 'package:projeyar_field/features/reports/domain/repositories/reports_repository.dart';
+import 'package:arcban/app/di/injection.dart';
+import 'package:arcban/core/database/meta_store.dart';
+import 'package:arcban/core/device/schedulers.dart';
+import 'package:arcban/core/time/clock.dart';
+import 'package:arcban/features/activities/domain/entities/activity_entities.dart';
+import 'package:arcban/features/activities/domain/repositories/activities_repository.dart';
+import 'package:arcban/features/queue/domain/usecases/run_sync_cycle.dart';
+import 'package:arcban/features/reports/domain/repositories/reports_repository.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:workmanager/workmanager.dart';
 
@@ -26,11 +26,18 @@ void backgroundDispatcher() {
       if (!getIt.isRegistered<RunSyncCycle>()) await configureDependencies();
       await getIt<RunSyncCycle>()();
       final today = TehranTime.today(getIt<Clock>().now());
-      final has = await getIt<ReportsRepository>().watchHasReportOn(today).first;
+      final has = await getIt<ReportsRepository>()
+          .watchHasReportOn(today)
+          .first;
       await getIt<ReminderScheduler>().refresh(
         hasReportToday: has,
-        enabled: await getIt<MetaStore>().readBool(MetaKeys.reminderEnabled, fallback: true),
-        time: DailyReminder.earliest(await getIt<ActivitiesRepository>().watchProjects().first),
+        enabled: await getIt<MetaStore>().readBool(
+          MetaKeys.reminderEnabled,
+          fallback: true,
+        ),
+        time: DailyReminder.earliest(
+          await getIt<ActivitiesRepository>().watchProjects().first,
+        ),
       );
       return true;
     } on Object {
@@ -39,7 +46,6 @@ void backgroundDispatcher() {
     }
   });
 }
-
 
 @LazySingleton(as: BackgroundScheduler)
 class WorkmanagerScheduler implements BackgroundScheduler {

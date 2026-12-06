@@ -36,6 +36,12 @@ class Activities extends Table {
   TextColumn get code => text()();
   TextColumn get title => text()();
 
+  /// زنجیرهٔ والدین WBS از ریشه تا والد مستقیم (`[{id,code,title}]`)؛ از نسخهٔ ۳ پایگاه داده.
+  TextColumn get ancestorsJson => text().withDefault(const Constant('[]'))();
+
+  /// ترتیب عمقی درخت WBS در پروژه برای مرتب‌سازی طبیعی (`1.1.2` پیش از `1.1.10`)؛ از نسخهٔ ۳ پایگاه داده.
+  IntColumn get sortIndex => integer().withDefault(const Constant(0))();
+
   /// quantity | percent | steps
   TextColumn get method => text()();
   TextColumn get unit => text().nullable()();

@@ -6,11 +6,12 @@ import { WBS_DEEP_LINKS } from '@/config/routes';
 import { AppButton } from '@/shared/components/ui/AppButton';
 import { Avatar } from '@/shared/components/ui/Avatar';
 import { Badge } from '@/shared/components/ui/Badge';
+import { DatePickerInput } from '@/shared/components/ui/DatePickerInput';
 import { Icon } from '@/shared/components/ui/Icon';
 import { Checkbox } from '@/shared/components/ui/SelectionControls';
 import { SegmentedControl } from '@/shared/components/ui/Tabs';
 import { TextInput } from '@/shared/components/ui/TextInput';
-import { formatJalaliDate, jalaliToIso } from '@/shared/utils/date';
+import { formatJalaliDate } from '@/shared/utils/date';
 import { formatPercentAuto, toFaDigits } from '@/shared/utils/num';
 import type { EntityId } from '@/shared/types/api';
 import { CommitInput, Field, Lock } from '@/modules/plan/components/EditFields';
@@ -354,30 +355,18 @@ function newStepKey(): string {
 
 /** تاریخ شمسی «۱۴۰۴/۰۱/۲۲» ← ISO؛ خطای قالب درجا گفته می‌شود. */
 function DateInput({ value, onCommit, disabled }: { value: string; onCommit: (date: string | null) => void; disabled?: boolean }) {
-  const initial = value ? formatJalaliDate(value) : '';
-  const [text, setText] = useState(initial);
   const [error, setError] = useState<string | null>(null);
   return (
     <>
-      <TextInput
+      <DatePickerInput
         size="sm"
-        icon="calendar"
-        value={text}
+        commitOnBlur
+        value={value || null}
         placeholder="۱۴۰۴/۰۱/۲۲"
         disabled={disabled}
         invalid={Boolean(error)}
-        onChange={(event) => {
-          setText(event.target.value);
-          setError(null);
-        }}
-        onBlur={() => {
-          if (text === initial) return;
-          if (text.trim() === '') return onCommit(null);
-          const iso = jalaliToIso(text);
-          if (!iso) return setError('تاریخ را به شکل ۱۴۰۴/۰۱/۲۲ بنویسید.');
-          onCommit(iso);
-        }}
-        onKeyDown={(event) => event.key === 'Enter' && (event.target as HTMLInputElement).blur()}
+        onInvalidChange={(bad) => setError(bad ? 'تاریخ را به شکل ۱۴۰۴/۰۱/۲۲ بنویسید.' : null)}
+        onChange={onCommit}
       />
       {error && <span className="hint err">{error}</span>}
     </>

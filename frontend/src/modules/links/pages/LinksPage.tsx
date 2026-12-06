@@ -196,12 +196,18 @@ function LinksEditor({ project }: { project: ProjectDetailDto }) {
         onOp={editor.apply}
         touchedIds={touchedOf(editor.ops)}
         onImport={dirty ? undefined : () => setImporting(true)}
+        onAutoMatch={dirty ? undefined : () => navigate(ROUTES.linksAutoMatch(project.id))}
       />
 
       {importing && (
         <LinkImportDialog
           projectId={project.id}
-          draftRevision={view.draftRevision}
+          onFileSelected={(chosen) => {
+            setImporting(false);
+            navigate(ROUTES.cbsImport(project.id), {
+              state: { initialFile: chosen, returnTo: 'links' },
+            });
+          }}
           onClose={() => setImporting(false)}
         />
       )}
@@ -269,12 +275,14 @@ function LinksWorkspace({
   onOp,
   touchedIds = NO_TOUCHED,
   onImport,
+  onAutoMatch,
 }: {
   view: LinksViewDto;
   canEdit: boolean;
   onOp?: (op: LinkOp) => void;
   touchedIds?: ReadonlySet<EntityId>;
   onImport?: () => void;
+  onAutoMatch?: () => void;
 }) {
   const { project } = useProjectContext();
   const canViewAmounts = useHasPermission('cbs.view_amounts');
@@ -372,7 +380,7 @@ function LinksWorkspace({
           />
         }
       >
-        <LinksToolbar view={view} canEdit={canEdit} onImport={onImport} />
+        <LinksToolbar view={view} canEdit={canEdit} onImport={onImport} onAutoMatch={onAutoMatch} />
         <div style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', background: '#FAFAFA' }}>
           {selected ? (
             <LeafLinksPanel
@@ -386,6 +394,7 @@ function LinksWorkspace({
               onOp={(op) => onOp?.(op)}
               onCopy={() => setCopying(selected)}
               onShowUnlinked={() => setFilter('unlinked')}
+              onAutoMatch={onAutoMatch}
             />
           ) : (
             <EmptyState
@@ -414,10 +423,12 @@ function LinksToolbar({
   view,
   canEdit,
   onImport,
+  onAutoMatch,
 }: {
   view: LinksViewDto;
   canEdit: boolean;
   onImport?: () => void;
+  onAutoMatch?: () => void;
 }) {
   const { layout, openToolbar } = useWorkspace();
   const { imbalancedCount } = view.summary;
@@ -442,16 +453,28 @@ function LinksToolbar({
         )}
       </span>
       {canEdit && (
-        <AppButton
-          variant="ghost"
-          size="sm"
-          icon="file-spreadsheet"
-          disabled={!onImport}
-          title={onImport ? undefined : 'اول تغییرهای این نشست را ذخیره کنید'}
-          onClick={onImport}
-        >
-          ورود از Excel
-        </AppButton>
+        <span className="row g6">
+          <AppButton
+            variant="outline"
+            size="sm"
+            icon="git-compare-arrows"
+            disabled={!onAutoMatch}
+            title={onAutoMatch ? 'پیشنهاد خودکار اتصال WBS به CBS و تطبیق دستی' : 'اول تغییرهای این نشست را ذخیره کنید'}
+            onClick={onAutoMatch}
+          >
+            اتصال خودکار
+          </AppButton>
+          <AppButton
+            variant="ghost"
+            size="sm"
+            icon="file-spreadsheet"
+            disabled={!onImport}
+            title={onImport ? undefined : 'اول تغییرهای این نشست را ذخیره کنید'}
+            onClick={onImport}
+          >
+            ورود از Excel
+          </AppButton>
+        </span>
       )}
     </WorkspaceToolbar>
   );

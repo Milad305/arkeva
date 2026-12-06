@@ -31,6 +31,12 @@ export const CBS_AMOUNT_KEYS = [
   'lump',
   'previousRate',
   'projectBac',
+  'linkedBudgetTotal',
+  'fileBudget',
+  'linkAmount',
+  'projectedBac',
+  'cbsBudgetTotal',
+  'unallocatedTotal',
 ] as const;
 
 export interface CbsItemView {

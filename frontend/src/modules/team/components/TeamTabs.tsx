@@ -2,14 +2,14 @@ import { ROUTES } from '@/config/routes';
 import { SegmentedControl } from '@/shared/components/ui/Tabs';
 import type { EntityId } from '@/shared/types/api';
 
-/** سوئیچ «اعضا / تخصیص فعالیت‌ها» بالای W16 و W17 (بوم). */
+/** سوئیچ «اعضا / تخصیص فعالیت‌ها / حوزه‌های نظارت» بالای صفحات بخش تیم پروژه. */
 export function TeamTabs({
   projectId,
   active,
   showAssignment,
 }: {
   projectId: EntityId;
-  active: 'members' | 'assignment';
+  active: 'members' | 'assignment' | 'approval-routes';
   showAssignment: boolean;
 }) {
   return (
@@ -29,9 +29,15 @@ export function TeamTabs({
                 },
               ]
             : []),
+          {
+            key: 'approval-routes',
+            label: 'حوزه‌های نظارت',
+            icon: 'user-check',
+            to: ROUTES.approvalRoutes(projectId),
+          },
         ]}
       />
-      <span className="t-12 tx5">مدیریت دسترسی‌ها و سپردن بخش‌های WBS به سرپرستان کارگاه</span>
+      <span className="t-12 tx5">مدیریت اعضا، سپردن فعالیت‌ها به سرپرستان و تعیین ناظران حوزه‌ها</span>
     </div>
   );
 }

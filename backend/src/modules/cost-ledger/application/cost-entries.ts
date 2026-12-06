@@ -200,11 +200,11 @@ export class CostEntries {
   async postedFacts(
     projectId: string,
     em: EntityManager = this.em,
-  ): Promise<{ readonly cbsItemId: string; readonly costDate: string; readonly amount: bigint; readonly quantity: number | null }[]> {
+  ): Promise<{ readonly cbsItemId: string; readonly costDate: string; readonly amount: bigint; readonly quantity: number | null; readonly periodShifted: boolean }[]> {
     const rows = await em.find(
       CostEntry,
       { projectId, status: 'posted' },
-      { fields: ['id', 'cbsItemId', 'costDate', 'amount', 'quantity', 'reversesEntryId'] },
+      { fields: ['id', 'cbsItemId', 'costDate', 'amount', 'quantity', 'reversesEntryId', 'periodShifted'] },
     );
     // ردیف برگشتی مقدار ندارد (cost-ledger.md ۵.۳)؛ مقدار ردیف برگشت‌خورده دیگر مصرف شمرده نمی‌شود
     const reversed = new Set(rows.map((row) => row.reversesEntryId).filter((id): id is string => !!id));
@@ -213,6 +213,7 @@ export class CostEntries {
       costDate: row.costDate,
       amount: BigInt(row.amount),
       quantity: row.quantity === null || row.quantity === undefined || reversed.has(row.id) ? null : Number(row.quantity),
+      periodShifted: row.periodShifted,
     }));
   }
 

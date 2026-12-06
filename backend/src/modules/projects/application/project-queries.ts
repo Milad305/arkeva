@@ -8,6 +8,7 @@ import { projectsWith } from '../../../platform/security/access.js';
 import { IdentityService, type PersonRef } from '../../identity/index.js';
 import { type MemberSummary, TeamService } from '../../team/index.js';
 import { Project, ProjectType } from '../domain/project.entity.js';
+import { ProjectImages } from './project-images.js';
 import { WizardDrafts } from './wizard-drafts.js';
 
 export interface ProjectListFilter {
@@ -36,6 +37,8 @@ export interface ProjectListItemView {
   /** ب24: انحراف ≤ −۱۵ یا CPI < ۰٫۹، فقط پروژهٔ فعال — وضعیت نیست. */
   readonly atRisk: boolean;
   readonly wizardIncomplete: boolean;
+  readonly imageKey: string | null;
+  readonly imageUrl: string | null;
 }
 
 const UNKNOWN_PERSON: PersonRef = { id: '', fullName: '—', avatarTone: 'a1' };
@@ -54,6 +57,7 @@ export class ProjectQueries {
     private readonly identity: IdentityService,
     private readonly drafts: WizardDrafts,
     private readonly progress: ProgressReads,
+    private readonly images: ProjectImages,
   ) {}
 
   async list(filter: ProjectListFilter): Promise<ProjectListItemView[]> {
@@ -69,11 +73,13 @@ export class ProjectQueries {
 
     const [projects, types] = await Promise.all([this.em.find(Project, where, { orderBy: { status: 'asc', code: 'desc' } }), this.em.find(ProjectType, {})]);
     const typeNames = new Map(types.map((type) => [type.key, type.name]));
-    const [summaries, managers, progress] = await Promise.all([
+    const [summaries, managers, progress, imageUrls] = await Promise.all([
       this.team.memberSummaries(projects),
       this.identity.personRefs(projects.map((project) => project.managerUserId)),
       this.progress.projects(projects.map((project) => project.id)),
+      Promise.all(projects.map(async (project) => [project.id, await this.images.signedUrlFor(project.imageKey)] as const)),
     ]);
+    const imageMap = new Map(imageUrls);
 
     const rows = projects.map((project) =>
       listItemOf(project, {
@@ -82,6 +88,7 @@ export class ProjectQueries {
         manager: managers.get(project.managerUserId),
         progress: progress.get(project.id),
         canViewAmounts: access.isOrgAdmin || (access.projects.get(project.id)?.has('cbs.view_amounts') ?? false),
+        imageUrl: imageMap.get(project.id) ?? null,
       }),
     );
     // پیش‌نویس‌های ناتمام ویزارد فقط برای سازنده، با برچسب «ناتمام» (F02 ۵.۵)
@@ -99,6 +106,7 @@ export function listItemOf(
     readonly manager?: PersonRef;
     readonly progress?: ProjectProgressView;
     readonly canViewAmounts: boolean;
+    readonly imageUrl?: string | null;
   },
 ): ProjectListItemView {
   const progress = extra.progress ?? null;
@@ -120,6 +128,8 @@ export function listItemOf(
     ...(progress && extra.canViewAmounts && bac > 0 ? { budgetConsumedPercent: Math.round((Number(progress.ac) / bac) * 1_000_000) / 10_000 } : {}),
     atRisk: project.status === 'active' && !!progress && (progress.deviation <= -15 || (progress.cpi !== null && progress.cpi < 0.9)),
     wizardIncomplete: false,
+    imageKey: project.imageKey ?? null,
+    imageUrl: extra.imageUrl ?? null,
   };
 }
 

@@ -44,11 +44,19 @@ export class ApprovalRoutes {
     const byId = new Map(items.map((item) => [item.id, item]));
     const reviewers = roster.filter((entry) => entry.roles.includes('reviewer') || entry.roles.includes('project_manager'));
     const people = await this.identity.personRefs([
-      ...reviewers.map((entry) => entry.userId),
+      ...roster.map((entry) => entry.userId),
       ...routes.flatMap((route) => (route.reviewerUserId ? [route.reviewerUserId] : [])),
     ]);
     const live = routes.map((route) => ({ ...route, rootItemIds: route.rootItemIds.filter((id) => byId.has(id)) }));
     const depthOf = (item: TeamPlanItem): number => (item.parentId && byId.get(item.parentId) ? 1 + depthOf(byId.get(item.parentId) as TeamPlanItem) : 1);
+    const reportableLeaves = items.filter((item) => item.isLeaf && !item.isMilestone);
+    const coveredByRoute = new Map<string, number>();
+    let unroutedLeafCount = 0;
+    for (const leaf of reportableLeaves) {
+      const matched = routeOf(items, live, leaf.id);
+      if (matched) coveredByRoute.set(matched.id, (coveredByRoute.get(matched.id) ?? 0) + 1);
+      else unroutedLeafCount += 1;
+    }
     return {
       areas: live.map((route) => ({
         id: route.id,
@@ -57,17 +65,33 @@ export class ApprovalRoutes {
         rootCodes: route.rootItemIds.map((id) => byId.get(id)?.code ?? ''),
         reviewerUserId: route.reviewerUserId ?? null,
         reviewerName: route.reviewerUserId ? (people.get(route.reviewerUserId)?.fullName ?? null) : null,
+        coveredLeafCount: coveredByRoute.get(route.id) ?? 0,
       })),
       fallbackApproverId: project.alternateReviewerUserId ?? project.managerUserId,
-      unroutedLeafCount: items.filter((item) => item.isLeaf && !item.isMilestone && !routeOf(items, live, item.id)).length,
+      totalLeafCount: reportableLeaves.length,
+      unroutedLeafCount,
       wbsRoots: items
         .map((item) => ({ item, depth: depthOf(item) }))
         .filter(({ depth }) => depth <= 2)
         .map(({ item, depth }) => ({ id: item.id, code: item.code, title: item.title, depth })),
+      wbsItems: items.map((item) => ({
+        id: item.id,
+        parentId: item.parentId,
+        code: item.code,
+        title: item.title,
+        isLeaf: item.isLeaf,
+        isMilestone: item.isMilestone,
+        depth: depthOf(item),
+      })),
       reviewers: reviewers.map((entry) => ({
         userId: entry.userId,
         fullName: people.get(entry.userId)?.fullName ?? '',
         avatarTone: people.get(entry.userId)?.avatarTone ?? 'a1',
+        isManager: entry.userId === project.managerUserId,
+      })),
+      members: roster.map((entry) => ({
+        userId: entry.userId,
+        fullName: people.get(entry.userId)?.fullName ?? '',
         isManager: entry.userId === project.managerUserId,
       })),
     };

@@ -18,6 +18,13 @@ import type {
 
 // ویزارد ساخت پروژه (F02 ۵، ۱۲) — همه با `project.create`.
 
+/** بدنهٔ `WizardDraftRequest` سرور: همان پیش‌نویس بدون `id`، `updatedAt` و `imageUrl` (فیلدهای خروجی). */
+function toDraftPayload(draft: ProjectWizardDraft) {
+  const { id: _id, updatedAt: _updatedAt, basic, ...rest } = draft;
+  const { imageUrl: _imageUrl, ...basicPayload } = basic;
+  return { ...rest, basic: basicPayload };
+}
+
 export const wizardApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
     getWizardOptions: build.query<WizardOptionsDto, void>({
@@ -62,18 +69,19 @@ export const wizardApi = baseApi.injectEndpoints({
       })),
     }),
     getWizardSummary: build.query<WizardSummaryDto, ProjectWizardDraft>({
-      queryFn: serverQuery((body) => ({
+      queryFn: serverQuery((draft) => ({
         url: ENDPOINTS.PROJECT_DRAFT_SUMMARY,
         method: 'POST',
-        body,
+        body: toDraftPayload(draft),
       })),
     }),
     saveWizardDraft: build.mutation<ProjectWizardDraft, ProjectWizardDraft>({
-      queryFn: serverQuery((draft) =>
-        draft.id
-          ? { url: ENDPOINTS.PROJECT_DRAFT(draft.id), method: 'PUT', body: draft }
-          : { url: ENDPOINTS.PROJECT_DRAFTS, method: 'POST', body: draft },
-      ),
+      queryFn: serverQuery((draft) => {
+        const body = toDraftPayload(draft);
+        return draft.id
+          ? { url: ENDPOINTS.PROJECT_DRAFT(draft.id), method: 'PUT', body }
+          : { url: ENDPOINTS.PROJECT_DRAFTS, method: 'POST', body };
+      }),
       invalidatesTags: (result) => [
         { type: 'Project', id: LIST_ID },
         ...(result ? [{ type: 'Project' as const, id: `draft:${result.id}` }] : []),
@@ -83,11 +91,33 @@ export const wizardApi = baseApi.injectEndpoints({
       queryFn: serverQuery((id) => ({ url: ENDPOINTS.PROJECT_DRAFT(id), method: 'DELETE' })),
       invalidatesTags: [{ type: 'Project', id: LIST_ID }],
     }),
+    uploadWizardDraftImage: build.mutation<
+      { imageKey: string | null; imageName: string | null; imageUrl: string | null },
+      { draftId: EntityId; file: File }
+    >({
+      queryFn: serverQuery(({ draftId, file }) => {
+        const body = new FormData();
+        body.append('file', file);
+        return { url: ENDPOINTS.PROJECT_DRAFT_IMAGE(draftId), method: 'POST', body };
+      }),
+      invalidatesTags: (_result, error, { draftId }) =>
+        error ? [] : [{ type: 'Project', id: `draft:${draftId}` }, { type: 'Project', id: LIST_ID }],
+    }),
+    deleteWizardDraftImage: build.mutation<
+      { imageKey: string | null; imageName: string | null; imageUrl: string | null },
+      EntityId
+    >({
+      queryFn: serverQuery((draftId) => ({
+        url: ENDPOINTS.PROJECT_DRAFT_IMAGE(draftId),
+        method: 'DELETE',
+      })),
+      invalidatesTags: (_result, error, draftId) =>
+        error ? [] : [{ type: 'Project', id: `draft:${draftId}` }, { type: 'Project', id: LIST_ID }],
+    }),
     createProject: build.mutation<CreateProjectResultDto, ProjectWizardDraft>({
       queryFn: serverQuery((draft) => ({
-        url: ENDPOINTS.PROJECT_DRAFT_CREATE(draft.id || 'new'),
+        url: ENDPOINTS.PROJECT_DRAFT_CREATE(draft.id),
         method: 'POST',
-        body: draft,
         headers: { 'Idempotency-Key': crypto.randomUUID() },
       })),
       invalidatesTags: (_result, error) =>
@@ -114,6 +144,8 @@ export const {
   useGetWizardSummaryQuery,
   useSaveWizardDraftMutation,
   useDeleteWizardDraftMutation,
+  useUploadWizardDraftImageMutation,
+  useDeleteWizardDraftImageMutation,
   useCreateProjectMutation,
 } = wizardApi;
 
@@ -128,5 +160,7 @@ registerApiBehavior({
   getWizardSummary: { showErrorToast: false },
   saveWizardDraft: { showErrorToast: true },
   deleteWizardDraft: { showSuccessToast: true, successMessage: 'پیش‌نویس پاک شد.' },
+  uploadWizardDraftImage: { showErrorToast: true },
+  deleteWizardDraftImage: { showErrorToast: true },
   createProject: { showErrorToast: false },
 });

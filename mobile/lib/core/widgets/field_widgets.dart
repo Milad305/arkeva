@@ -1,12 +1,18 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:projeyar_field/core/l10n/fa_num.dart';
-import 'package:projeyar_field/core/theme/app_tokens.dart';
+import 'package:arcban/core/l10n/fa_num.dart';
+import 'package:arcban/core/theme/app_tokens.dart';
 
 /// کارت بخش با عنوان کوچک.
 class SectionCard extends StatelessWidget {
-  const SectionCard({required this.child, super.key, this.title, this.trailing, this.padding = const EdgeInsetsDirectional.all(AppSpace.s16)});
+  const SectionCard({
+    required this.child,
+    super.key,
+    this.title,
+    this.trailing,
+    this.padding = const EdgeInsetsDirectional.all(AppSpace.s16),
+  });
 
   final String? title;
   final Widget? trailing;
@@ -39,7 +45,12 @@ class SectionCard extends StatelessWidget {
 
 /// نوار پیشرفت تأییدشده با نشانگر برنامه. نوار زمانی است ولی درصد؛ جهت با متن (راست‌به‌چپ).
 class ProgressMeter extends StatelessWidget {
-  const ProgressMeter({required this.approved, super.key, this.planned, this.pending});
+  const ProgressMeter({
+    required this.approved,
+    super.key,
+    this.planned,
+    this.pending,
+  });
 
   final double approved;
   final double? planned;
@@ -55,7 +66,10 @@ class ProgressMeter extends StatelessWidget {
         child: Stack(
           children: [
             Container(
-              decoration: BoxDecoration(color: AppColors.gray200, borderRadius: BorderRadius.circular(AppRadius.full)),
+              decoration: BoxDecoration(
+                color: AppColors.gray200,
+                borderRadius: BorderRadius.circular(AppRadius.full),
+              ),
             ),
             if (pending != null && pending! > approved)
               PositionedDirectional(
@@ -64,7 +78,10 @@ class ProgressMeter extends StatelessWidget {
                 bottom: 0,
                 width: x(pending!),
                 child: Container(
-                  decoration: BoxDecoration(color: AppColors.primary300, borderRadius: BorderRadius.circular(AppRadius.full)),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary300,
+                    borderRadius: BorderRadius.circular(AppRadius.full),
+                  ),
                 ),
               ),
             PositionedDirectional(
@@ -73,7 +90,10 @@ class ProgressMeter extends StatelessWidget {
               bottom: 0,
               width: x(approved),
               child: Container(
-                decoration: BoxDecoration(color: AppColors.primary700, borderRadius: BorderRadius.circular(AppRadius.full)),
+                decoration: BoxDecoration(
+                  color: AppColors.primary700,
+                  borderRadius: BorderRadius.circular(AppRadius.full),
+                ),
               ),
             ),
             if (planned != null)
@@ -103,15 +123,26 @@ class DeviationText extends StatelessWidget {
     if (d == null) return const SizedBox.shrink();
     final behind = d < -0.05;
     final ahead = d > 0.05;
-    final text = behind ? '${faPercent(-d)} عقب' : (ahead ? '${faPercent(d)} جلو' : 'طبق برنامه');
-    final color = behind ? (d < -10 ? AppColors.error700 : AppColors.warning700) : AppColors.success700;
+    final text = behind
+        ? '${faPercent(-d)} عقب'
+        : (ahead ? '${faPercent(d)} جلو' : 'طبق برنامه');
+    final color = behind
+        ? (d < -10 ? AppColors.error700 : AppColors.warning700)
+        : AppColors.success700;
     return Text(text, style: AppText.label.copyWith(color: color));
   }
 }
 
 /// عکس رمزنگاری‌شده با بارگذاری تنبل از `loader`.
 class EncryptedThumb extends StatelessWidget {
-  const EncryptedThumb({required this.photoId, required this.loader, super.key, this.size = 76, this.onDelete, this.badge});
+  const EncryptedThumb({
+    required this.photoId,
+    required this.loader,
+    super.key,
+    this.size = 76,
+    this.onDelete,
+    this.badge,
+  });
 
   final String photoId;
   final Future<Uint8List?> Function(String id) loader;
@@ -135,12 +166,19 @@ class EncryptedThumb extends StatelessWidget {
                   return ColoredBox(
                     color: AppColors.gray100,
                     child: Icon(
-                      snap.connectionState == ConnectionState.done ? Icons.cloud_done_outlined : Icons.image_outlined,
+                      snap.connectionState == ConnectionState.done
+                          ? Icons.cloud_done_outlined
+                          : Icons.image_outlined,
                       color: AppColors.gray400,
                     ),
                   );
                 }
-                return Image.memory(bytes, fit: BoxFit.cover, cacheWidth: (size * 2).round(), gaplessPlayback: true);
+                return Image.memory(
+                  bytes,
+                  fit: BoxFit.cover,
+                  cacheWidth: (size * 2).round(),
+                  gaplessPlayback: true,
+                );
               },
             ),
           ),
@@ -150,9 +188,14 @@ class EncryptedThumb extends StatelessWidget {
             start: 4,
             bottom: 4,
             child: Container(
-              padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSpace.s4),
+              padding: const EdgeInsetsDirectional.symmetric(
+                horizontal: AppSpace.s4,
+              ),
               color: AppColors.error700,
-              child: Text(badge!, style: AppText.label.copyWith(color: AppColors.gray0)),
+              child: Text(
+                badge!,
+                style: AppText.label.copyWith(color: AppColors.gray0),
+              ),
             ),
           ),
         if (onDelete != null)
@@ -165,7 +208,10 @@ class EncryptedThumb extends StatelessWidget {
               child: InkWell(
                 customBorder: const CircleBorder(),
                 onTap: onDelete,
-                child: const Padding(padding: EdgeInsets.all(AppSpace.s4), child: Icon(Icons.close, size: 16, color: AppColors.gray0)),
+                child: const Padding(
+                  padding: EdgeInsets.all(AppSpace.s4),
+                  child: Icon(Icons.close, size: 16, color: AppColors.gray0),
+                ),
               ),
             ),
           ),
@@ -201,31 +247,52 @@ class PhotoStrip extends StatelessWidget {
     final full = maximum != null && count >= maximum!;
     final caption = minimum > 0
         ? '${toFaDigits(count)} از حداقل ${toFaDigits(minimum)}'
-        : (maximum != null ? '${toFaDigits(count)} از حداکثر ${toFaDigits(maximum)}' : '${toFaDigits(count)} عکس');
+        : (maximum != null
+              ? '${toFaDigits(count)} از حداکثر ${toFaDigits(maximum)}'
+              : '${toFaDigits(count)} عکس');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(caption, style: AppText.caption.copyWith(color: count < minimum ? AppColors.warning700 : AppColors.gray600)),
+        Text(
+          caption,
+          style: AppText.caption.copyWith(
+            color: count < minimum ? AppColors.warning700 : AppColors.gray600,
+          ),
+        ),
         const SizedBox(height: AppSpace.s8),
         Wrap(
           spacing: AppSpace.s8,
           runSpacing: AppSpace.s8,
           children: [
-            for (final id in photoIds) EncryptedThumb(photoId: id, loader: loader, onDelete: onDelete == null ? null : () => onDelete!(id)),
+            for (final id in photoIds)
+              EncryptedThumb(
+                photoId: id,
+                loader: loader,
+                onDelete: onDelete == null ? null : () => onDelete!(id),
+              ),
             if (!full && onAdd != null)
               SizedBox.square(
                 dimension: 76,
                 child: OutlinedButton(
-                  style: OutlinedButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size.square(76)),
+                  style: OutlinedButton.styleFrom(
+                    padding: EdgeInsets.zero,
+                    minimumSize: const Size.square(76),
+                  ),
                   onPressed: onAdd,
-                  child: const Icon(Icons.photo_camera_outlined, size: AppSize.iconLg),
+                  child: const Icon(
+                    Icons.photo_camera_outlined,
+                    size: AppSize.iconLg,
+                  ),
                 ),
               ),
           ],
         ),
         if (error != null) ...[
           const SizedBox(height: AppSpace.s4),
-          Text(error!, style: AppText.caption.copyWith(color: AppColors.error700)),
+          Text(
+            error!,
+            style: AppText.caption.copyWith(color: AppColors.error700),
+          ),
         ],
       ],
     );
@@ -234,7 +301,13 @@ class PhotoStrip extends StatelessWidget {
 
 /// نوار وضعیت اتصال و صف (M03).
 class ConnectionBanner extends StatelessWidget {
-  const ConnectionBanner({required this.online, required this.queued, super.key, this.onTap, this.wifiHeld = false});
+  const ConnectionBanner({
+    required this.online,
+    required this.queued,
+    super.key,
+    this.onTap,
+    this.wifiHeld = false,
+  });
 
   final bool online;
   final int queued;
@@ -249,14 +322,23 @@ class ConnectionBanner extends StatelessWidget {
                   AppColors.info700,
                   AppColors.info50,
                   Icons.cloud_upload_outlined,
-                  wifiHeld ? '${toFaDigits(queued)} مورد در صف · عکس‌ها منتظر Wi‑Fi' : '${toFaDigits(queued)} مورد در صف ارسال',
+                  wifiHeld
+                      ? '${toFaDigits(queued)} مورد در صف · عکس‌ها منتظر Wi‑Fi'
+                      : '${toFaDigits(queued)} مورد در صف ارسال',
                 )
-              : (AppColors.success700, AppColors.success50, Icons.cloud_done_outlined, 'متصل · همه چیز ارسال شده')
+              : (
+                  AppColors.success700,
+                  AppColors.success50,
+                  Icons.cloud_done_outlined,
+                  'متصل · همه چیز ارسال شده',
+                )
         : (
             AppColors.warning700,
             AppColors.warning50,
             Icons.cloud_off_outlined,
-            queued > 0 ? 'آفلاین · ${toFaDigits(queued)} مورد در گوشی می‌ماند' : 'آفلاین · ثبت گزارش ممکن است',
+            queued > 0
+                ? 'آفلاین · ${toFaDigits(queued)} مورد در گوشی می‌ماند'
+                : 'آفلاین · ثبت گزارش ممکن است',
           );
     return Material(
       color: bg,
@@ -265,13 +347,19 @@ class ConnectionBanner extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.md),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSpace.s12, vertical: AppSpace.s10),
+          padding: const EdgeInsetsDirectional.symmetric(
+            horizontal: AppSpace.s12,
+            vertical: AppSpace.s10,
+          ),
           child: Row(
             children: [
               Icon(icon, color: fg, size: AppSize.icon),
               const SizedBox(width: AppSpace.s8),
-              Expanded(child: Text(text, style: AppText.ui.copyWith(color: fg))),
-              if (onTap != null) Icon(Icons.chevron_right, color: fg, size: AppSize.icon),
+              Expanded(
+                child: Text(text, style: AppText.ui.copyWith(color: fg)),
+              ),
+              if (onTap != null)
+                Icon(Icons.chevron_right, color: fg, size: AppSize.icon),
             ],
           ),
         ),

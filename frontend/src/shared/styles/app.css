@@ -1,4 +1,4 @@
-/* پروژه‌یار — تنظیمات سراسری بیرون از kit
+/* آرکبان — تنظیمات سراسری بیرون از kit
    این فایل فقط چیزهایی را دارد که آرت‌بوردهای بوم در <helmet> خودشان داشتند
    و در kit.css نیستند، به‌علاوهٔ تنظیمات سطح سند. */
 
@@ -36,7 +36,87 @@ body {
     height: 100vh;
     max-height: 100vh;
     overflow-y: auto;
+    overflow-x: hidden;
+    transition: flex-basis 0.18s ease, width 0.18s ease, max-width 0.18s ease;
   }
+
+  .pj.app > .sb-slot.is-collapsed {
+    flex: 0 0 64px;
+    width: 64px;
+    max-width: 64px;
+  }
+}
+
+/* دکمهٔ جمع/باز کردن نوار کناری و حالت جمع‌شده (ریل آیکن ۶۴px) */
+.pj .sb-toggle {
+  margin-inline-start: auto;
+}
+
+@media (max-width: 784px) {
+  .pj .sb-toggle {
+    display: none;
+  }
+}
+
+.pj .sb.is-collapsed .sb-brand {
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 8px;
+}
+
+.pj .sb.is-collapsed .sb-toggle {
+  margin-inline-start: 0;
+}
+
+.pj .sb.is-collapsed .sb-org {
+  margin: 10px 8px 4px;
+  padding: 8px;
+  justify-content: center;
+}
+
+.pj .sb.is-collapsed .sb-sec {
+  height: 1px;
+  margin: 10px 12px;
+  background: var(--gray-100);
+  overflow: hidden;
+}
+
+.pj .sb.is-collapsed .sb-nav {
+  padding: 0 8px;
+  align-items: center;
+}
+
+.pj .sb.is-collapsed .nav-a {
+  width: 44px;
+  height: 38px;
+  padding: 0;
+  justify-content: center;
+  position: relative;
+}
+
+.pj .sb.is-collapsed .nav-a .cnt {
+  position: absolute;
+  top: 2px;
+  inset-inline-end: 2px;
+  margin-inline-start: 0;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  font-size: 9.5px;
+  line-height: 16px;
+  border-radius: 999px;
+}
+
+.pj .sb.is-collapsed .sb-user {
+  margin: auto 8px 0;
+  padding: 6px;
+  justify-content: center;
+  border-color: transparent;
+}
+
+.pj .sb.is-collapsed .sb-user:hover {
+  background: var(--gray-100);
 }
 
 /* اسپینر — در بوم داخل <helmet> صفحهٔ W46 تعریف شده بود */
@@ -393,3 +473,76 @@ tr.row-warn td { background: #FEF8F8; }
 .chart-tip-note { color: #71717A; font-size: 11px; }
 .chart-sr-table { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media print { .chart-tip { display: none; } }
+
+/* ── انتخابگر تاریخ شمسی/میلادی (DatePickerInput) منطبق با توکن‌های بوم ── */
+.pj-datepicker.rmdp-wrapper {
+  background: var(--gray-0);
+  border: 1px solid var(--gray-200) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--shadow-menu) !important;
+  font-family: var(--font-sans, 'Vazirmatn', system-ui, sans-serif);
+  padding: 4px;
+}
+.pj-datepicker .rmdp-top-class { border-bottom: 1px solid var(--gray-100); }
+.pj-datepicker .rmdp-header { font-size: 13px; font-weight: 700; color: var(--gray-900); margin-top: 2px; }
+.pj-datepicker .rmdp-header-values { color: var(--gray-900); display: inline-flex; gap: 6px; }
+.pj-datepicker .rmdp-header-values span:hover { color: var(--primary-700); }
+.pj-datepicker .rmdp-arrow { border-color: var(--gray-600); margin: 0; }
+.pj-datepicker .rmdp-arrow-container:hover { background: var(--gray-100); box-shadow: none; }
+.pj-datepicker .rmdp-arrow-container:hover .rmdp-arrow { border-color: var(--gray-900); }
+.pj-datepicker .rmdp-week-day { color: var(--gray-500); font-size: 11.5px; font-weight: 600; }
+.pj-datepicker .rmdp-day, .pj-datepicker .rmdp-week-day { width: 34px; height: 34px; }
+.pj-datepicker .rmdp-day span { border-radius: 8px; font-size: 12.5px; font-variant-numeric: tabular-nums; color: var(--gray-800); }
+.pj-datepicker .rmdp-day:not(.rmdp-disabled):not(.rmdp-day-hidden) span:hover { background: var(--primary-100); color: var(--primary-900); }
+.pj-datepicker .rmdp-day.rmdp-today:not(.rmdp-selected) span { background: transparent; border: 1.5px solid var(--primary-500); color: var(--primary-700); font-weight: 700; }
+.pj-datepicker .rmdp-day.rmdp-selected span:not(.highlight) { background: var(--primary-700) !important; color: var(--gray-0) !important; box-shadow: none; font-weight: 700; }
+.pj-datepicker .rmdp-day.pj-dp-holiday:not(.rmdp-selected):not(.rmdp-disabled) span { color: var(--error-700); font-weight: 600; }
+.pj-datepicker .rmdp-day.pj-dp-official:not(.rmdp-selected):not(.rmdp-day-hidden) span::after {
+  content: '';
+  position: absolute;
+  inset-block-end: 3px;
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--error-500);
+}
+.pj-datepicker .rmdp-month-picker, .pj-datepicker .rmdp-year-picker { background: var(--gray-0); border-radius: 10px; }
+.pj-dp-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px 6px;
+  border-top: 1px solid var(--gray-100);
+  max-width: 256px;
+}
+.pj-dp-holiday-note { font-size: 11px; color: var(--error-700); min-width: 0; flex: 1 1 auto; }
+.pj-dp-btn {
+  border: 1px solid var(--gray-200);
+  background: var(--gray-50);
+  color: var(--gray-700);
+  border-radius: 6px;
+  padding: 3px 8px;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pj-dp-btn:hover { background: var(--gray-100); color: var(--gray-900); }
+.pj-dp-btn.pri { background: var(--primary-100); border-color: transparent; color: var(--primary-700); }
+.pj-dp-btn.pri:hover { background: var(--primary-700); color: var(--gray-0); }
+.pj-dp-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  color: var(--gray-400);
+  padding: 2px;
+  border-radius: 4px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.pj-dp-clear:hover { background: var(--gray-100); color: var(--gray-700); }

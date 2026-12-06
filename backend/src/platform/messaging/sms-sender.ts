@@ -2,11 +2,18 @@ import { Injectable, Logger } from '@nestjs/common';
 
 // ارائه‌دهندهٔ پیامک پشت رابط (D12؛ F20 ۸: SmsSender). تعویض فقط با env (AC-PL-13).
 
+export type SmsTemplatePayload =
+  | { readonly kind: 'org_invite'; readonly fullName: string; readonly orgName: string }
+  | { readonly kind: 'project_invite'; readonly role: string; readonly projectName: string; readonly orgName: string }
+  | { readonly kind: 'supervisor_invite'; readonly projectName: string; readonly orgName: string; readonly code: string };
+
 export interface SmsMessage {
   readonly to: string;
   readonly text: string;
   /** کد یک‌بارمصرف لاتین (۵ رقم اپ یا ۶ رقم وب) برای درگاه‌های قالب‌محور مثل sms.ir. */
   readonly otpCode?: string;
+  /** دادهٔ ساخت‌یافته برای قالب‌های پیامک دعوت در درگاه‌های قالب‌محور مثل sms.ir. */
+  readonly template?: SmsTemplatePayload;
 }
 
 export abstract class SmsSender {
@@ -31,7 +38,11 @@ export class ConsoleSmsSender extends SmsSender {
     // کد (۵ رقم اپ، ۶ رقم وب؛ ارقام لاتین) جدا و برجسته تا در کنسول توسعه پیدا شود
     const code = message.otpCode ?? /(?<!\d)\d{5,6}(?!\d)/.exec(message.text)?.[0];
     if (code) this.logger.warn(`OTP ${code}  (to ${to})`);
-    this.logger.log(`to ${to}: ${message.text.replace(/\n/g, ' | ')}`);
+    if (message.template?.kind === 'supervisor_invite') {
+      this.logger.warn(`INVITE CODE ${message.template.code}  (to ${to})`);
+    }
+    const kind = message.template ? ` [${message.template.kind}]` : '';
+    this.logger.log(`to ${to}${kind}: ${message.text.replace(/\n/g, ' | ')}`);
     return Promise.resolve();
   }
 }

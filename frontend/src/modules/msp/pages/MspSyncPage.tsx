@@ -138,7 +138,7 @@ export default function MspSyncPage() {
     { key: 'field', header: 'فیلد', minWidth: 110, render: (change) => <span className="t-12 tx6">{change.field}</span> },
     {
       key: 'current',
-      header: 'فعلی در پروژه‌یار',
+      header: 'فعلی در آرکبان',
       minWidth: 140,
       render: (change) => (
         <span className="t-12 tx6" style={{ textDecoration: change.current === '—' ? 'none' : 'line-through' }}>
@@ -290,7 +290,7 @@ export default function MspSyncPage() {
                         onChange={() => void updateChange({ sessionId: data.id, changeId: conflict.id, resolution: 'keep_projeyar' as ConflictResolution })}
                         label={
                           <span className="col">
-                            <span className="t">نگه‌داشتن پروژه‌یار</span>
+                            <span className="t">نگه‌داشتن آرکبان</span>
                             <span className="d">{conflict.current}</span>
                           </span>
                         }
@@ -356,13 +356,13 @@ export default function MspSyncPage() {
                   </span>
                   {exportPreview.data && exportPreview.data.proposals.length > 0 && (
                     <Alert tone="wrn">
-                      {`${toFaDigits(exportPreview.data.proposals.length)} آیتم در پروژه‌یار ساخته شده و در فایل UID ندارد؛ این‌ها در فایل نوشته نمی‌شوند و باید در MSP دستی اضافه شوند.`}
+                      {`${toFaDigits(exportPreview.data.proposals.length)} آیتم در آرکبان ساخته شده و در فایل UID ندارد؛ این‌ها در فایل نوشته نمی‌شوند و باید در MSP دستی اضافه شوند.`}
                     </Alert>
                   )}
                   <Checkbox
                     checked={replaceCalendar}
                     onChange={(event) => setReplaceCalendar(event.target.checked)}
-                    label="جایگزینی تقویم پروژه‌یار در فایل خروجی"
+                    label="جایگزینی تقویم آرکبان در فایل خروجی"
                   />
                   <AppButton
                     size="sm"

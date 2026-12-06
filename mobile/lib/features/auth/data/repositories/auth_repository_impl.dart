@@ -1,14 +1,14 @@
 import 'dart:convert';
 
 import 'package:injectable/injectable.dart';
-import 'package:projeyar_field/core/error/error_mapper.dart';
-import 'package:projeyar_field/core/network/token_store.dart';
-import 'package:projeyar_field/core/result/result.dart';
-import 'package:projeyar_field/core/security/secure_store.dart';
-import 'package:projeyar_field/features/auth/data/datasources/auth_remote_data_source.dart';
-import 'package:projeyar_field/features/auth/data/models/auth_models.dart';
-import 'package:projeyar_field/features/auth/domain/entities/auth_entities.dart';
-import 'package:projeyar_field/features/auth/domain/repositories/auth_repository.dart';
+import 'package:arcban/core/error/error_mapper.dart';
+import 'package:arcban/core/network/token_store.dart';
+import 'package:arcban/core/result/result.dart';
+import 'package:arcban/core/security/secure_store.dart';
+import 'package:arcban/features/auth/data/datasources/auth_remote_data_source.dart';
+import 'package:arcban/features/auth/data/models/auth_models.dart';
+import 'package:arcban/features/auth/domain/entities/auth_entities.dart';
+import 'package:arcban/features/auth/domain/repositories/auth_repository.dart';
 
 @LazySingleton(as: AuthRepository)
 class AuthRepositoryImpl implements AuthRepository {
@@ -37,7 +37,10 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
-  Future<Result<AppUser>> verify({required String otpToken, required String code}) async {
+  Future<Result<AppUser>> verify({
+    required String otpToken,
+    required String code,
+  }) async {
     try {
       final dto = await _remote.verify(otpToken: otpToken, code: code);
       await _tokens.save(
@@ -47,7 +50,9 @@ class AuthRepositoryImpl implements AuthRepository {
         refreshExpiresAt: dto.refreshExpiresAt,
       );
       final user = dto.toUser();
-      await _secure.writeProfileJson(jsonEncode(StoredUserDto.fromEntity(user).toJson()));
+      await _secure.writeProfileJson(
+        jsonEncode(StoredUserDto.fromEntity(user).toJson()),
+      );
       return Ok(user);
     } on Object catch (e) {
       return Err(ErrorMapper.map(e));
@@ -78,5 +83,6 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
-  Stream<void> get sessionExpired => _tokens.signals.where((s) => s == SessionSignal.expired);
+  Stream<void> get sessionExpired =>
+      _tokens.signals.where((s) => s == SessionSignal.expired);
 }

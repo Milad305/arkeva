@@ -5,7 +5,7 @@ import type { IconName } from '@/shared/components/ui/Icon';
 
 // F15 — یکپارچه‌سازی MS Project (W34، W35، W49، W36).
 // مالکیت فیلدها طبق جدول ۶ (OD-03): ساختار و تاریخ از MSP، وزن و روش و اتصال CBS و
-// پیشرفت از پروژه‌یار. تحلیل فایل کار «سرور» است؛ React فقط نتیجه را نشان می‌دهد.
+// پیشرفت از آرکبان. تحلیل فایل کار «سرور» است؛ React فقط نتیجه را نشان می‌دهد.
 
 /** منبع تحلیل: فایل واقعی MSPDI یا نمونهٔ آماده وقتی فایل خوانده نشد (MPP). */
 export type AnalysisSource = 'xml' | 'sample';
@@ -54,7 +54,7 @@ export interface MappingRowDto {
   /** نام ستون در فایل MSP. */
   mspField: string;
   mspHint: string;
-  /** فیلد پروژه‌یار؛ `skip` یعنی وارد نمی‌شود. */
+  /** فیلد آرکبان؛ `skip` یعنی وارد نمی‌شود. */
   target: string;
   sample: string;
   status: MappingStatus;
@@ -101,7 +101,7 @@ export interface ImportSessionDto {
   rollbackUntil: IsoInstant | null;
 }
 
-/** گزینه‌های فهرست‌های تطبیق — فیلدهای پروژه‌یار و کاربران سازمان. */
+/** گزینه‌های فهرست‌های تطبیق — فیلدهای آرکبان و کاربران سازمان. */
 export interface MappingOptionsDto {
   targets: Array<{ value: string; label: string; hint: string }>;
   users: Array<{ id: EntityId; fullName: string; initials: string; avatarTone: string }>;
@@ -236,7 +236,7 @@ export interface ProgressExportRowDto {
   asOfDate: IsoDate;
   actualStart: IsoDate | null;
   actualFinish: IsoDate | null;
-  /** برگ ساخته‌شده در پروژه‌یار بدون UID — به پیشنهاد ساختاری می‌رود. */
+  /** برگ ساخته‌شده در آرکبان بدون UID — به پیشنهاد ساختاری می‌رود. */
   withoutUid: boolean;
 }
 
@@ -247,7 +247,7 @@ export interface ExportPreviewDto {
   /** پیشنهادهای تغییر ساختاری که در فایل نوشته نمی‌شوند (۷.۴). */
   proposals: Array<{ id: string; code: string; title: string; text: string }>;
   sinceLabel: string;
-  /** جایگزینی تقویم پروژه‌یار در فایل، فقط با تیک. */
+  /** جایگزینی تقویم آرکبان در فایل، فقط با تیک. */
   calendarReplaceable: boolean;
 }
 

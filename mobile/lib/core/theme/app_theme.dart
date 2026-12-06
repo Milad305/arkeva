@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:projeyar_field/core/theme/app_tokens.dart';
+import 'package:arcban/core/theme/app_tokens.dart';
 
 /// تم روشن اپ. رنگ اقدام فقط primary-700؛ تأیید success-700 (CLAUDE.md ۵).
 abstract final class AppTheme {
@@ -55,17 +55,31 @@ abstract final class AppTheme {
         elevation: 0,
         scrolledUnderElevation: 1,
         centerTitle: false,
-        titleTextStyle: TextStyle(fontFamily: AppFonts.sans, fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.gray900),
+        titleTextStyle: TextStyle(
+          fontFamily: AppFonts.sans,
+          fontSize: 17,
+          fontWeight: FontWeight.w700,
+          color: AppColors.gray900,
+        ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: AppColors.gray0,
-        contentPadding: const EdgeInsetsDirectional.symmetric(horizontal: AppSpace.s12, vertical: AppSpace.s12),
+        contentPadding: const EdgeInsetsDirectional.symmetric(
+          horizontal: AppSpace.s12,
+          vertical: AppSpace.s12,
+        ),
         border: border,
         enabledBorder: border,
-        focusedBorder: border.copyWith(borderSide: const BorderSide(color: AppColors.primary500, width: 1.5)),
-        errorBorder: border.copyWith(borderSide: const BorderSide(color: AppColors.error500)),
-        focusedErrorBorder: border.copyWith(borderSide: const BorderSide(color: AppColors.error500, width: 1.5)),
+        focusedBorder: border.copyWith(
+          borderSide: const BorderSide(color: AppColors.primary500, width: 1.5),
+        ),
+        errorBorder: border.copyWith(
+          borderSide: const BorderSide(color: AppColors.error500),
+        ),
+        focusedErrorBorder: border.copyWith(
+          borderSide: const BorderSide(color: AppColors.error500, width: 1.5),
+        ),
         labelStyle: AppText.ui.copyWith(color: AppColors.gray600),
         floatingLabelStyle: AppText.ui.copyWith(color: AppColors.primary700),
         helperStyle: AppText.caption.copyWith(color: AppColors.gray500),
@@ -79,8 +93,13 @@ abstract final class AppTheme {
           disabledBackgroundColor: AppColors.gray200,
           disabledForegroundColor: AppColors.gray500,
           minimumSize: const Size.fromHeight(AppSize.control),
-          textStyle: AppText.ui.copyWith(fontWeight: FontWeight.w600, fontSize: 15),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
+          textStyle: AppText.ui.copyWith(
+            fontWeight: FontWeight.w600,
+            fontSize: 15,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.md),
+          ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -88,12 +107,20 @@ abstract final class AppTheme {
           foregroundColor: AppColors.primary700,
           minimumSize: const Size.fromHeight(AppSize.control),
           side: const BorderSide(color: AppColors.gray300),
-          textStyle: AppText.ui.copyWith(fontWeight: FontWeight.w600, fontSize: 15),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
+          textStyle: AppText.ui.copyWith(
+            fontWeight: FontWeight.w600,
+            fontSize: 15,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.md),
+          ),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(foregroundColor: AppColors.primary700, textStyle: AppText.ui.copyWith(fontWeight: FontWeight.w600)),
+        style: TextButton.styleFrom(
+          foregroundColor: AppColors.primary700,
+          textStyle: AppText.ui.copyWith(fontWeight: FontWeight.w600),
+        ),
       ),
       cardTheme: CardThemeData(
         color: AppColors.gray0,
@@ -104,22 +131,35 @@ abstract final class AppTheme {
           side: const BorderSide(color: AppColors.gray200),
         ),
       ),
-      dividerTheme: const DividerThemeData(color: AppColors.gray200, space: 1, thickness: 1),
+      dividerTheme: const DividerThemeData(
+        color: AppColors.gray200,
+        space: 1,
+        thickness: 1,
+      ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         backgroundColor: AppColors.gray900,
         contentTextStyle: AppText.bodySm.copyWith(color: AppColors.gray0),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+        ),
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: AppColors.gray0,
         indicatorColor: AppColors.primary100,
-        labelTextStyle: WidgetStatePropertyAll(AppText.caption.copyWith(fontWeight: FontWeight.w600)),
+        labelTextStyle: WidgetStatePropertyAll(
+          AppText.caption.copyWith(fontWeight: FontWeight.w600),
+        ),
       ),
       checkboxTheme: CheckboxThemeData(
-        fillColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? AppColors.primary700 : null),
+        fillColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? AppColors.primary700 : null,
+        ),
       ),
-      sliderTheme: const SliderThemeData(activeTrackColor: AppColors.primary700, thumbColor: AppColors.primary700),
+      sliderTheme: const SliderThemeData(
+        activeTrackColor: AppColors.primary700,
+        thumbColor: AppColors.primary700,
+      ),
     );
   }
 }

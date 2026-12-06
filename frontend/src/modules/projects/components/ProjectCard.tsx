@@ -9,7 +9,7 @@ import { Icon } from '@/shared/components/ui/Icon';
 import { ProgressBar } from '@/shared/components/ui/ProgressBar';
 import { formatJalaliDate } from '@/shared/utils/date';
 import { progressColor } from '@/shared/utils/deviation';
-import { formatPercent, toBillions, toFaDigits } from '@/shared/utils/num';
+import { formatPercent, formatRial, toFaDigits } from '@/shared/utils/num';
 import type { ProjectListItemDto } from '../types';
 import type { ProjectActions, ProjectPermissions } from '../hooks/useProjectActions';
 import { deviationBadge } from '../services/presentation';
@@ -39,7 +39,9 @@ export function ProjectCard({ project, can, actions }: ProjectCardProps) {
           width: '100%',
           height: 96,
           borderRadius: 0,
-          background: visual.tint,
+          background: project.imageUrl
+            ? `linear-gradient(180deg, rgba(15, 23, 42, 0.42), rgba(15, 23, 42, 0.22)), url("${project.imageUrl}") center / cover no-repeat`
+            : visual.tint,
           alignItems: 'flex-start',
           justifyContent: 'space-between',
           padding: 12,
@@ -117,11 +119,11 @@ export function ProjectCard({ project, can, actions }: ProjectCardProps) {
 
         {can.viewAmounts && progress?.bac && (
           <div className="row between t-12 tx6">
-            <span className="row g6">
+            <span className="row g6 num">
               <span className="tx5" style={{ display: 'inline-flex' }}>
                 <Icon name="banknote" size={13} />
               </span>
-              {`${toBillions(progress.bac, 0)} میلیارد ریال`}
+              {formatRial(progress.bac)}
             </span>
             <span className="row g6">
               <span className="tx5" style={{ display: 'inline-flex' }}>

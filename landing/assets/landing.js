@@ -1,4 +1,4 @@
-/* پروژه‌یار — لندینگ: حرکت‌ها و تعامل‌ها
+/* آرکبان — لندینگ: حرکت‌ها و تعامل‌ها
    همه‌چیز بدون کتابخانه؛ با prefers-reduced-motion حرکت‌های پیوسته خاموش می‌شوند. */
 (() => {
   'use strict';
@@ -266,13 +266,16 @@
   function fitScreens() {
     $$('[data-screen]').forEach((sc) => {
       const app = $('.app', sc);
-      const s = sc.clientWidth / 1200;
+      const baseW = app.offsetWidth || 1200;
+      const baseH = app.offsetHeight || 740;
+      const s = sc.clientWidth / baseW;
       app.style.transform = `scale(${s})`;
-      sc.style.height = `${740 * s}px`;
+      sc.style.height = `${Math.ceil(baseH * s)}px`;
     });
   }
   fitScreens();
   window.addEventListener('resize', fitScreens);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitScreens);
 
   /* ───────── ظاهر شدن با ورود به دید ───────── */
   const io = new IntersectionObserver(
@@ -333,9 +336,12 @@
       return r.top <= navY && r.bottom >= navY;
     }));
 
-    // قهرمان: کوچک و کم‌رنگ شدن هم‌زمان با بالا آمدن لپ‌تاپ
+    // قهرمان: کوچک و کم‌رنگ شدن هم‌زمان با بالا آمدن لپ‌تاپ (فقط دسکتاپ)
+    const isMob = window.innerWidth <= 760;
     const hp = clamp(y / (vh * 0.85));
-    if (!reduced) {
+    if (isMob) {
+      goLive(app1);
+    } else if (!reduced) {
       heroCard.style.setProperty('--hero-s', (1 - hp * 0.035).toFixed(4));
       heroCard.style.setProperty('--hero-o', (1 - hp * 1.25).toFixed(3));
       heroCard.style.setProperty('--hero-y', `${(-hp * 50).toFixed(1)}px`);
@@ -352,7 +358,7 @@
     nights.forEach((n) => {
       const r = n.getBoundingClientRect();
       const t = clamp((vh - r.top) / (vh * 0.75));
-      n.style.setProperty('--np', reduced ? '0%' : `${((1 - t) * 5).toFixed(2)}%`);
+      n.style.setProperty('--np', reduced || isMob ? '0%' : `${((1 - t) * 5).toFixed(2)}%`);
     });
 
     // تیترهای روشن‌شونده
@@ -373,24 +379,22 @@
         active = Math.min(steps.length, 1 + Math.floor(p * steps.length * 0.999));
       } else {
         active = steps.length;
-        steps.forEach((s, i) => { if (s.getBoundingClientRect().top > vh * 0.85) active = Math.min(active, i); });
-        active = Math.max(active, 1);
       }
-      steps.forEach((s, i) => { s.classList.toggle('on', i < active); s.classList.toggle('now', i === active - 1); });
+      steps.forEach((s, i) => { s.classList.toggle('on', i < active); s.classList.toggle('now', pinned && i === active - 1); });
       loopSec.style.setProperty('--lp', ((active - 1) / (steps.length - 1)).toFixed(3));
       if (loopN) loopN.textContent = fa(0) + fa(active);
     }
 
     // لپ‌تاپ مرکز فرمان
-    if (cmdLaptop && !reduced) {
+    if (cmdLaptop && !reduced && !isMob) {
       const r = cmdLaptop.getBoundingClientRect();
       const t = clamp((vh - r.top) / (vh * 0.85));
       cmdLaptop.style.setProperty('--cr', `${((1 - t) * 20).toFixed(2)}deg`);
       cmdLaptop.style.setProperty('--cs', (0.9 + t * 0.1).toFixed(4));
     }
 
-    // کارت‌های نقش: کارت زیرین با آمدن کارت بعدی کوچک و تیره می‌شود
-    if (!reduced) {
+    // کارت‌های نقش: کارت زیرین با آمدن کارت بعدی کوچک و تیره می‌شود (فقط دسکتاپ)
+    if (!reduced && !isMob) {
       const rects = roles.map((r) => r.getBoundingClientRect());
       roles.forEach((role, i) => {
         let s = 0;
@@ -412,11 +416,11 @@
   const tourFoot = $('#tourFoot');
   const cmdStage = $('#cmdStage');
   const TOUR = [
-    { k: '1', t: 'پیشرفت از گزارش‌های تأییدشده', p: 'پیشرفت فیزیکی واقعی <b>۴۹٫۲٪</b> در برابر <b>۵۵٪</b> برنامه‌ای است. انحراف −۵٫۸ واحد یعنی وضعیت «هشدار».', pos: 'low' },
-    { k: '2', t: 'شاخص عملکرد هزینه', p: 'CPI = EV ÷ AC = ۴۹۰ ÷ ۵۲۰ = <b>۰٫۹۴</b>. برای هر ریال کار انجام‌شده حدود ۱٫۰۶ ریال خرج شده است.', pos: 'low' },
-    { k: '3', t: 'پیش‌بینی هزینهٔ تمام‌شده', p: 'اگر روند فعلی ادامه یابد، پروژه <b>۱٬۰۶۱٫۲</b> میلیارد ریال تمام می‌شود؛ <b>۶۱٫۲</b> بیش از بودجه.', pos: 'low' },
-    { k: '4', t: 'منحنی S', p: 'برنامه، ارزش کسب‌شده و هزینهٔ واقعی تا امروز کنار هم؛ فاصلهٔ خط سبز تا آبی همان عقب‌ماندگی است.', pos: 'high' },
-    { k: '5', t: 'هشدار با راهنمای اقدام', p: 'هر هشدار می‌گوید چه باید کرد و با یک کلیک به صفحهٔ همان کار می‌برد.', pos: 'high' },
+    { k: '1', t: 'پیشرفت از گزارش‌های تأییدشده', p: 'پیشرفت فیزیکی واقعی <b>۴۹٫۲٪</b> در برابر <b>۵۵٪</b> برنامه‌ای است؛ با دکمهٔ «از کجا آمد؟» تا تک‌تک گزارش‌ها قابل ردیابی است.', pos: 'low' },
+    { k: '2', t: 'شاخص عملکرد هزینه تا تاریخ Cutoff', p: 'CPI = EV ÷ AC = ۴۹۰ ÷ ۵۲۰ = <b>۰٫۹۴</b>. فقط روی هزینه‌های قطعی تا تاریخ کامل‌بودن محاسبه می‌شود.', pos: 'low' },
+    { k: '3', t: 'پیش‌بینی هزینهٔ تمام‌شده (EAC)', p: 'اگر روند فعلی ادامه یابد، پروژه <b>۱٬۰۶۱٫۲</b> میلیارد ریال تمام می‌شود؛ <b>۶۱٫۲</b> میلیارد بیش از بودجهٔ مصوب.', pos: 'low' },
+    { k: '4', t: 'منحنی S و چهار بسته نمودار', p: 'برنامه، ارزش کسب‌شده و هزینهٔ واقعی کنار هم؛ در بخش نمودارها گانت فشرده، Burn Rate و Treemap هم در دسترس‌اند.', pos: 'high' },
+    { k: '5', t: 'هشدار با راهنمای اقدام', p: 'هر هشدار دقیقاً می‌گوید چه باید کرد و با یک کلیک شما را به صفحهٔ همان فعالیت، دفتر هزینه یا ثبت ریسک می‌برد.', pos: 'high' },
   ];
   let tourI = -1;
 
@@ -444,17 +448,17 @@
     if (tourI < 0) {
       app2.classList.add('touring');
       tourTitle.textContent = 'این داشبورد پروژهٔ شماست';
-      tourText.textContent = 'در پنج قدم ببینید اعداد از کجا می‌آیند. اعداد، مثال مرجع پروژه‌یارند.';
+      tourText.textContent = 'در پنج قدم ببینید اعداد از کجا می‌آیند. اعداد، مثال مرجع آرکبان‌اند.';
       tourFoot.appendChild(btn('شروع تور', 'pri', () => { tourI = 0; renderTour(); }));
       return;
     }
     if (tourI >= TOUR.length) {
       app2.classList.remove('touring');
-      tourTitle.textContent = 'همین را با دادهٔ پروژهٔ خودتان ببینید';
-      tourText.textContent = 'فایل MS Project یکی از پروژه‌هایتان را در جلسهٔ دمو بیاورید.';
+      tourTitle.textContent = 'همین نما را روی پروژه‌های خودتان بسازید';
+      tourText.textContent = 'حساب سازمانتان را بسازید و نخستین فایل MS Project یا اکسل بودجه را وارد کنید.';
       tourFoot.appendChild(btn('دوباره', '', () => { tourI = 0; renderTour(); }));
       const a = document.createElement('a');
-      a.href = '#demo'; a.className = 'tbtn pri'; a.textContent = 'درخواست دمو';
+      a.href = 'https://panel.arcban.ir/register'; a.className = 'tbtn pri'; a.textContent = 'ثبت‌نام سازمان';
       a.style.display = 'inline-grid'; a.style.placeItems = 'center';
       tourFoot.appendChild(a);
       return;
@@ -554,59 +558,4 @@
     navLinks.classList.remove('open');
     menuBtn.setAttribute('aria-expanded', 'false');
   }));
-
-  /* ───────── فرم دمو ───────── */
-  const form = $('#demoForm');
-  const note = $('#formNote');
-  const toLatin = (s) => s.replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
-  const rules = {
-    name: (v) => (v.trim().length >= 3 ? '' : 'نام و نام خانوادگی را بنویسید تا بدانیم با چه کسی هماهنگ کنیم.'),
-    company: (v) => (v.trim().length >= 2 ? '' : 'نام شرکت را بنویسید.'),
-    phone: (v) => (/^09\d{9}$/.test(toLatin(v).replace(/[\s-]/g, '')) ? '' : 'شمارهٔ همراه را ۱۱ رقمی و با ۰۹ بنویسید؛ مثل ۰۹۱۲۱۲۳۴۵۶۷.'),
-  };
-  const check = (input) => {
-    const rule = rules[input.name];
-    if (!rule) return true;
-    const msg = rule(input.value);
-    const f = input.closest('.field');
-    f.classList.toggle('bad', !!msg);
-    $('.err', f).textContent = msg;
-    input.setAttribute('aria-invalid', msg ? 'true' : 'false');
-    return !msg;
-  };
-  $$('input', form).forEach((inp) => {
-    inp.addEventListener('blur', () => { if (inp.value) check(inp); });
-    inp.addEventListener('input', () => {
-      const f = inp.closest('.field');
-      if (f.classList.contains('bad') && rules[inp.name] && !rules[inp.name](inp.value)) check(inp);
-    });
-  });
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const inputs = $$('input', form);
-    const ok = inputs.map(check).every(Boolean);
-    if (!ok) { inputs.find((i) => i.getAttribute('aria-invalid') === 'true')?.focus(); return; }
-    note.className = 'form-note';
-    const endpoint = form.dataset.endpoint;
-    if (!endpoint) {
-      note.textContent = 'ارسال این فرم هنوز به سرور وصل نشده است؛ این صفحه پیش‌نمایش است.';
-      return;
-    }
-    const data = Object.fromEntries(new FormData(form));
-    data.phone = toLatin(data.phone).replace(/[\s-]/g, '');
-    const submit = $('button[type="submit"]', form);
-    submit.disabled = true;
-    note.textContent = 'در حال ارسال…';
-    try {
-      const res = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
-      if (!res.ok) throw new Error(String(res.status));
-      note.className = 'form-note ok';
-      note.textContent = 'درخواست شما ثبت شد. برای هماهنگی جلسه با شما تماس می‌گیریم.';
-      form.reset();
-    } catch {
-      note.textContent = 'ارسال انجام نشد. اتصال اینترنت را بررسی کنید و دوباره «ثبت درخواست دمو» را بزنید.';
-    } finally {
-      submit.disabled = false;
-    }
-  });
 })();

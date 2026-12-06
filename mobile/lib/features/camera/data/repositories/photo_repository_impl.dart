@@ -1,15 +1,14 @@
-
 import 'package:drift/drift.dart';
 import 'package:injectable/injectable.dart';
-import 'package:projeyar_field/core/database/app_database.dart';
-import 'package:projeyar_field/core/device/location.dart';
-import 'package:projeyar_field/core/error/failure.dart';
-import 'package:projeyar_field/core/result/result.dart';
-import 'package:projeyar_field/core/security/file_cipher.dart';
-import 'package:projeyar_field/features/camera/data/datasources/photo_processor.dart';
-import 'package:projeyar_field/features/camera/domain/entities/photo_entities.dart';
-import 'package:projeyar_field/features/camera/domain/repositories/photo_repository.dart';
-import 'package:projeyar_field/features/camera/domain/services/stamp_text.dart';
+import 'package:arcban/core/database/app_database.dart';
+import 'package:arcban/core/device/location.dart';
+import 'package:arcban/core/error/failure.dart';
+import 'package:arcban/core/result/result.dart';
+import 'package:arcban/core/security/file_cipher.dart';
+import 'package:arcban/features/camera/data/datasources/photo_processor.dart';
+import 'package:arcban/features/camera/domain/entities/photo_entities.dart';
+import 'package:arcban/features/camera/domain/repositories/photo_repository.dart';
+import 'package:arcban/features/camera/domain/services/stamp_text.dart';
 import 'package:uuid/uuid.dart';
 
 /// `ownerKind` در `LocalPhotos`. عکس اصلاح: `reportId` = شناسهٔ ارسال دوباره، `itemId` = آیتم سرور؛ با همان PUT ثبت و بعد بارگذاری می‌شود.
@@ -38,7 +37,10 @@ class PhotoRepositoryImpl implements PhotoRepository {
     GeoFix? fix,
   }) async {
     try {
-      final processed = await _processor.process(rawJpeg, StampText.lines(stamp));
+      final processed = await _processor.process(
+        rawJpeg,
+        StampText.lines(stamp),
+      );
       final id = _uuid.v4();
       final file = await _cipher.writeEncrypted(id, processed.jpeg);
       final row = LocalPhotosCompanion.insert(
@@ -67,9 +69,20 @@ class PhotoRepositoryImpl implements PhotoRepository {
         mocked: Value(fix?.mocked ?? false),
       );
       await _db.into(_db.localPhotos).insert(row);
-      return Ok(_entity(await (_db.select(_db.localPhotos)..where((t) => t.id.equals(id))).getSingle()));
+      return Ok(
+        _entity(
+          await (_db.select(
+            _db.localPhotos,
+          )..where((t) => t.id.equals(id))).getSingle(),
+        ),
+      );
     } on FormatException {
-      return const Err(PermissionFailure(code: 'PHOTO_UNREADABLE', message: 'عکس خوانده نشد. دوباره عکس بگیرید.'));
+      return const Err(
+        PermissionFailure(
+          code: 'PHOTO_UNREADABLE',
+          message: 'عکس خوانده نشد. دوباره عکس بگیرید.',
+        ),
+      );
     } on Object {
       // نوشتن فایل یا پایگاه داده؛ پیام فضای گوشی
       return const Err(StorageFailure());
@@ -77,31 +90,51 @@ class PhotoRepositoryImpl implements PhotoRepository {
   }
 
   @override
-  Stream<List<StoredPhoto>> watchFor(PhotoTarget target) => _query(target).watch().map((rows) => rows.map(_entity).toList());
+  Stream<List<StoredPhoto>> watchFor(PhotoTarget target) =>
+      _query(target).watch().map((rows) => rows.map(_entity).toList());
 
   @override
-  Future<List<StoredPhoto>> photosFor(PhotoTarget target) async => (await _query(target).get()).map(_entity).toList();
+  Future<List<StoredPhoto>> photosFor(PhotoTarget target) async =>
+      (await _query(target).get()).map(_entity).toList();
 
   @override
-  Stream<List<StoredPhoto>> watchQuick(String workDate) => (_db.select(_db.localPhotos)
-        ..where((t) => t.ownerKind.equals(PhotoOwner.quick) & t.workDate.equals(workDate))
-        ..orderBy([(t) => OrderingTerm(expression: t.takenAt)]))
-      .watch()
-      .map((rows) => rows.map(_entity).toList());
+  Stream<List<StoredPhoto>> watchQuick(String workDate) =>
+      (_db.select(_db.localPhotos)
+            ..where(
+              (t) =>
+                  t.ownerKind.equals(PhotoOwner.quick) &
+                  t.workDate.equals(workDate),
+            )
+            ..orderBy([(t) => OrderingTerm(expression: t.takenAt)]))
+          .watch()
+          .map((rows) => rows.map(_entity).toList());
 
   @override
   Future<Result<Unit>> attachQuick(String photoId, PhotoTarget target) async {
     try {
-      final updated = await (_db.update(_db.localPhotos)..where((t) => t.id.equals(photoId) & t.ownerKind.equals(PhotoOwner.quick))).write(
-        LocalPhotosCompanion(
-          ownerKind: Value(_kindOf(target)),
-          projectId: Value(target.projectId),
-          reportId: Value(target is ReportItemTarget ? target.reportId : null),
-          itemId: Value(target is ReportItemTarget ? target.itemId : null),
-          issueId: Value(target is IssueTarget ? target.issueId : null),
-        ),
-      );
-      return updated == 0 ? const Err(NotFoundFailure(message: 'این عکس دیگر در عکس‌های امروز نیست.')) : const Ok(unit);
+      final updated =
+          await (_db.update(_db.localPhotos)..where(
+                (t) =>
+                    t.id.equals(photoId) & t.ownerKind.equals(PhotoOwner.quick),
+              ))
+              .write(
+                LocalPhotosCompanion(
+                  ownerKind: Value(_kindOf(target)),
+                  projectId: Value(target.projectId),
+                  reportId: Value(
+                    target is ReportItemTarget ? target.reportId : null,
+                  ),
+                  itemId: Value(
+                    target is ReportItemTarget ? target.itemId : null,
+                  ),
+                  issueId: Value(target is IssueTarget ? target.issueId : null),
+                ),
+              );
+      return updated == 0
+          ? const Err(
+              NotFoundFailure(message: 'این عکس دیگر در عکس‌های امروز نیست.'),
+            )
+          : const Ok(unit);
     } on Object {
       return const Err(StorageFailure());
     }
@@ -110,9 +143,13 @@ class PhotoRepositoryImpl implements PhotoRepository {
   @override
   Future<Result<Unit>> delete(String photoId) async {
     try {
-      final row = await (_db.select(_db.localPhotos)..where((t) => t.id.equals(photoId))).getSingleOrNull();
+      final row = await (_db.select(
+        _db.localPhotos,
+      )..where((t) => t.id.equals(photoId))).getSingleOrNull();
       if (row == null) return const Ok(unit);
-      await (_db.delete(_db.localPhotos)..where((t) => t.id.equals(photoId))).go();
+      await (_db.delete(
+        _db.localPhotos,
+      )..where((t) => t.id.equals(photoId))).go();
       await _cipher.delete(row.filePath);
       return const Ok(unit);
     } on Object {
@@ -123,7 +160,9 @@ class PhotoRepositoryImpl implements PhotoRepository {
   @override
   Future<Uint8List?> bytesOf(String photoId) async {
     try {
-      final row = await (_db.select(_db.localPhotos)..where((t) => t.id.equals(photoId))).getSingleOrNull();
+      final row = await (_db.select(
+        _db.localPhotos,
+      )..where((t) => t.id.equals(photoId))).getSingleOrNull();
       if (row == null || row.uploadState == 'uploaded') return null;
       return await _cipher.readDecrypted(row.filePath);
     } on Object {
@@ -131,15 +170,30 @@ class PhotoRepositoryImpl implements PhotoRepository {
     }
   }
 
-  SimpleSelectStatement<$LocalPhotosTable, LocalPhotoRow> _query(PhotoTarget target) {
-    final q = _db.select(_db.localPhotos)..orderBy([(t) => OrderingTerm(expression: t.takenAt)]);
+  SimpleSelectStatement<$LocalPhotosTable, LocalPhotoRow> _query(
+    PhotoTarget target,
+  ) {
+    final q = _db.select(_db.localPhotos)
+      ..orderBy([(t) => OrderingTerm(expression: t.takenAt)]);
     switch (target) {
       case ReportItemTarget(:final reportId, :final itemId):
-        q.where((t) => t.ownerKind.equals(PhotoOwner.report) & t.reportId.equals(reportId) & t.itemId.equals(itemId));
+        q.where(
+          (t) =>
+              t.ownerKind.equals(PhotoOwner.report) &
+              t.reportId.equals(reportId) &
+              t.itemId.equals(itemId),
+        );
       case IssueTarget(:final issueId):
-        q.where((t) => t.ownerKind.equals(PhotoOwner.issue) & t.issueId.equals(issueId));
+        q.where(
+          (t) =>
+              t.ownerKind.equals(PhotoOwner.issue) & t.issueId.equals(issueId),
+        );
       case RevisionTarget(:final resubmissionId):
-        q.where((t) => t.ownerKind.equals(PhotoOwner.revision) & t.reportId.equals(resubmissionId));
+        q.where(
+          (t) =>
+              t.ownerKind.equals(PhotoOwner.revision) &
+              t.reportId.equals(resubmissionId),
+        );
       case QuickTarget():
         q.where((t) => t.ownerKind.equals(PhotoOwner.quick));
     }

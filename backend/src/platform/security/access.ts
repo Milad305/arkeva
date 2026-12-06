@@ -6,14 +6,21 @@ import type { Actor } from '../context/app-context.js';
 
 export interface ResolvedAccess {
   readonly isOrgAdmin: boolean;
-  /** اجتماع کد نقش‌ها در همهٔ پروژه‌ها — فقط نمایشی («rolesInProject» نشست). */
+  /** اجتماع کد نقش‌ها در پروژه‌ها و سطح سازمان — فقط نمایشی («rolesInProject» نشست). */
   readonly roleCodes: ReadonlySet<string>;
-  /** پروژه ← کد ← دامنه. فقط عضویت‌های فعال. */
+  /** دسترسی‌های سطح سازمان (UserOrgRole؛ تصمیم کاربر 1405/09/12). */
+  readonly orgPermissions: ReadonlyMap<Permission, PermissionScope>;
+  /** پروژه ← کد ← دامنه. فقط عضویت‌های فعال و دسترسی‌های سازمانیِ جاری روی پروژه‌های سازمان. */
   readonly projects: ReadonlyMap<string, ReadonlyMap<Permission, PermissionScope>>;
 }
 
 export abstract class AccessResolver {
   abstract resolve(actor: Actor): Promise<ResolvedAccess>;
+}
+
+/** آیا کاربر این کد دسترسی را از طریق مدیر سازمان یا نقش سطح سازمان دارد. */
+export function hasOrgPermission(access: ResolvedAccess, code: Permission): boolean {
+  return access.isOrgAdmin || access.orgPermissions.has(code);
 }
 
 /** پروژه‌هایی که کاربر در آن‌ها این کد را دارد — برای فهرست‌های سطح سازمان. */

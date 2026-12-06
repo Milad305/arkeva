@@ -1762,9 +1762,278 @@ as double,
 
 
 /// @nodoc
+mixin _$SyncAncestorDto {
+
+ String get id; String get code; String get title;
+/// Create a copy of SyncAncestorDto
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$SyncAncestorDtoCopyWith<SyncAncestorDto> get copyWith => _$SyncAncestorDtoCopyWithImpl<SyncAncestorDto>(this as SyncAncestorDto, _$identity);
+
+  /// Serializes this SyncAncestorDto to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SyncAncestorDto&&(identical(other.id, id) || other.id == id)&&(identical(other.code, code) || other.code == code)&&(identical(other.title, title) || other.title == title));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,id,code,title);
+
+@override
+String toString() {
+  return 'SyncAncestorDto(id: $id, code: $code, title: $title)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $SyncAncestorDtoCopyWith<$Res>  {
+  factory $SyncAncestorDtoCopyWith(SyncAncestorDto value, $Res Function(SyncAncestorDto) _then) = _$SyncAncestorDtoCopyWithImpl;
+@useResult
+$Res call({
+ String id, String code, String title
+});
+
+
+
+
+}
+/// @nodoc
+class _$SyncAncestorDtoCopyWithImpl<$Res>
+    implements $SyncAncestorDtoCopyWith<$Res> {
+  _$SyncAncestorDtoCopyWithImpl(this._self, this._then);
+
+  final SyncAncestorDto _self;
+  final $Res Function(SyncAncestorDto) _then;
+
+/// Create a copy of SyncAncestorDto
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? code = null,Object? title = null,}) {
+  return _then(_self.copyWith(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,code: null == code ? _self.code : code // ignore: cast_nullable_to_non_nullable
+as String,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [SyncAncestorDto].
+extension SyncAncestorDtoPatterns on SyncAncestorDto {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _SyncAncestorDto value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _SyncAncestorDto() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _SyncAncestorDto value)  $default,){
+final _that = this;
+switch (_that) {
+case _SyncAncestorDto():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _SyncAncestorDto value)?  $default,){
+final _that = this;
+switch (_that) {
+case _SyncAncestorDto() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String code,  String title)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _SyncAncestorDto() when $default != null:
+return $default(_that.id,_that.code,_that.title);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String code,  String title)  $default,) {final _that = this;
+switch (_that) {
+case _SyncAncestorDto():
+return $default(_that.id,_that.code,_that.title);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String code,  String title)?  $default,) {final _that = this;
+switch (_that) {
+case _SyncAncestorDto() when $default != null:
+return $default(_that.id,_that.code,_that.title);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _SyncAncestorDto implements SyncAncestorDto {
+  const _SyncAncestorDto({required this.id, required this.code, required this.title});
+  factory _SyncAncestorDto.fromJson(Map<String, dynamic> json) => _$SyncAncestorDtoFromJson(json);
+
+@override final  String id;
+@override final  String code;
+@override final  String title;
+
+/// Create a copy of SyncAncestorDto
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$SyncAncestorDtoCopyWith<_SyncAncestorDto> get copyWith => __$SyncAncestorDtoCopyWithImpl<_SyncAncestorDto>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$SyncAncestorDtoToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SyncAncestorDto&&(identical(other.id, id) || other.id == id)&&(identical(other.code, code) || other.code == code)&&(identical(other.title, title) || other.title == title));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,id,code,title);
+
+@override
+String toString() {
+  return 'SyncAncestorDto(id: $id, code: $code, title: $title)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$SyncAncestorDtoCopyWith<$Res> implements $SyncAncestorDtoCopyWith<$Res> {
+  factory _$SyncAncestorDtoCopyWith(_SyncAncestorDto value, $Res Function(_SyncAncestorDto) _then) = __$SyncAncestorDtoCopyWithImpl;
+@override @useResult
+$Res call({
+ String id, String code, String title
+});
+
+
+
+
+}
+/// @nodoc
+class __$SyncAncestorDtoCopyWithImpl<$Res>
+    implements _$SyncAncestorDtoCopyWith<$Res> {
+  __$SyncAncestorDtoCopyWithImpl(this._self, this._then);
+
+  final _SyncAncestorDto _self;
+  final $Res Function(_SyncAncestorDto) _then;
+
+/// Create a copy of SyncAncestorDto
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? code = null,Object? title = null,}) {
+  return _then(_SyncAncestorDto(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,code: null == code ? _self.code : code // ignore: cast_nullable_to_non_nullable
+as String,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
 mixin _$SyncActivityDto {
 
- String get id; String get projectId; String get code; String get title; String get method; String? get parentId; String? get unit;@JsonKey(fromJson: readNum) double? get totalQuantity; List<SyncStepDto>? get steps; String? get plannedStart; String? get plannedFinish;@JsonKey(fromJson: readNumOr0) double get approvedPercent;@JsonKey(fromJson: readNum) double? get approvedQuantity;@JsonKey(fromJson: readNum) double? get lastPendingPercent; List<SyncPlanPointDto> get plan; String? get approverUserId; String? get approverName;
+ String get id; String get projectId; String get code; String get title; String get method; String? get parentId; List<SyncAncestorDto> get ancestors;@JsonKey(fromJson: readInt) int? get sortIndex; String? get unit;@JsonKey(fromJson: readNum) double? get totalQuantity; List<SyncStepDto>? get steps; String? get plannedStart; String? get plannedFinish;@JsonKey(fromJson: readNumOr0) double get approvedPercent;@JsonKey(fromJson: readNum) double? get approvedQuantity;@JsonKey(fromJson: readNum) double? get lastPendingPercent; List<SyncPlanPointDto> get plan; String? get approverUserId; String? get approverName;
 /// Create a copy of SyncActivityDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1777,16 +2046,16 @@ $SyncActivityDtoCopyWith<SyncActivityDto> get copyWith => _$SyncActivityDtoCopyW
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SyncActivityDto&&(identical(other.id, id) || other.id == id)&&(identical(other.projectId, projectId) || other.projectId == projectId)&&(identical(other.code, code) || other.code == code)&&(identical(other.title, title) || other.title == title)&&(identical(other.method, method) || other.method == method)&&(identical(other.parentId, parentId) || other.parentId == parentId)&&(identical(other.unit, unit) || other.unit == unit)&&(identical(other.totalQuantity, totalQuantity) || other.totalQuantity == totalQuantity)&&const DeepCollectionEquality().equals(other.steps, steps)&&(identical(other.plannedStart, plannedStart) || other.plannedStart == plannedStart)&&(identical(other.plannedFinish, plannedFinish) || other.plannedFinish == plannedFinish)&&(identical(other.approvedPercent, approvedPercent) || other.approvedPercent == approvedPercent)&&(identical(other.approvedQuantity, approvedQuantity) || other.approvedQuantity == approvedQuantity)&&(identical(other.lastPendingPercent, lastPendingPercent) || other.lastPendingPercent == lastPendingPercent)&&const DeepCollectionEquality().equals(other.plan, plan)&&(identical(other.approverUserId, approverUserId) || other.approverUserId == approverUserId)&&(identical(other.approverName, approverName) || other.approverName == approverName));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SyncActivityDto&&(identical(other.id, id) || other.id == id)&&(identical(other.projectId, projectId) || other.projectId == projectId)&&(identical(other.code, code) || other.code == code)&&(identical(other.title, title) || other.title == title)&&(identical(other.method, method) || other.method == method)&&(identical(other.parentId, parentId) || other.parentId == parentId)&&const DeepCollectionEquality().equals(other.ancestors, ancestors)&&(identical(other.sortIndex, sortIndex) || other.sortIndex == sortIndex)&&(identical(other.unit, unit) || other.unit == unit)&&(identical(other.totalQuantity, totalQuantity) || other.totalQuantity == totalQuantity)&&const DeepCollectionEquality().equals(other.steps, steps)&&(identical(other.plannedStart, plannedStart) || other.plannedStart == plannedStart)&&(identical(other.plannedFinish, plannedFinish) || other.plannedFinish == plannedFinish)&&(identical(other.approvedPercent, approvedPercent) || other.approvedPercent == approvedPercent)&&(identical(other.approvedQuantity, approvedQuantity) || other.approvedQuantity == approvedQuantity)&&(identical(other.lastPendingPercent, lastPendingPercent) || other.lastPendingPercent == lastPendingPercent)&&const DeepCollectionEquality().equals(other.plan, plan)&&(identical(other.approverUserId, approverUserId) || other.approverUserId == approverUserId)&&(identical(other.approverName, approverName) || other.approverName == approverName));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,projectId,code,title,method,parentId,unit,totalQuantity,const DeepCollectionEquality().hash(steps),plannedStart,plannedFinish,approvedPercent,approvedQuantity,lastPendingPercent,const DeepCollectionEquality().hash(plan),approverUserId,approverName);
+int get hashCode => Object.hashAll([runtimeType,id,projectId,code,title,method,parentId,const DeepCollectionEquality().hash(ancestors),sortIndex,unit,totalQuantity,const DeepCollectionEquality().hash(steps),plannedStart,plannedFinish,approvedPercent,approvedQuantity,lastPendingPercent,const DeepCollectionEquality().hash(plan),approverUserId,approverName]);
 
 @override
 String toString() {
-  return 'SyncActivityDto(id: $id, projectId: $projectId, code: $code, title: $title, method: $method, parentId: $parentId, unit: $unit, totalQuantity: $totalQuantity, steps: $steps, plannedStart: $plannedStart, plannedFinish: $plannedFinish, approvedPercent: $approvedPercent, approvedQuantity: $approvedQuantity, lastPendingPercent: $lastPendingPercent, plan: $plan, approverUserId: $approverUserId, approverName: $approverName)';
+  return 'SyncActivityDto(id: $id, projectId: $projectId, code: $code, title: $title, method: $method, parentId: $parentId, ancestors: $ancestors, sortIndex: $sortIndex, unit: $unit, totalQuantity: $totalQuantity, steps: $steps, plannedStart: $plannedStart, plannedFinish: $plannedFinish, approvedPercent: $approvedPercent, approvedQuantity: $approvedQuantity, lastPendingPercent: $lastPendingPercent, plan: $plan, approverUserId: $approverUserId, approverName: $approverName)';
 }
 
 
@@ -1797,7 +2066,7 @@ abstract mixin class $SyncActivityDtoCopyWith<$Res>  {
   factory $SyncActivityDtoCopyWith(SyncActivityDto value, $Res Function(SyncActivityDto) _then) = _$SyncActivityDtoCopyWithImpl;
 @useResult
 $Res call({
- String id, String projectId, String code, String title, String method, String? parentId, String? unit,@JsonKey(fromJson: readNum) double? totalQuantity, List<SyncStepDto>? steps, String? plannedStart, String? plannedFinish,@JsonKey(fromJson: readNumOr0) double approvedPercent,@JsonKey(fromJson: readNum) double? approvedQuantity,@JsonKey(fromJson: readNum) double? lastPendingPercent, List<SyncPlanPointDto> plan, String? approverUserId, String? approverName
+ String id, String projectId, String code, String title, String method, String? parentId, List<SyncAncestorDto> ancestors,@JsonKey(fromJson: readInt) int? sortIndex, String? unit,@JsonKey(fromJson: readNum) double? totalQuantity, List<SyncStepDto>? steps, String? plannedStart, String? plannedFinish,@JsonKey(fromJson: readNumOr0) double approvedPercent,@JsonKey(fromJson: readNum) double? approvedQuantity,@JsonKey(fromJson: readNum) double? lastPendingPercent, List<SyncPlanPointDto> plan, String? approverUserId, String? approverName
 });
 
 
@@ -1814,7 +2083,7 @@ class _$SyncActivityDtoCopyWithImpl<$Res>
 
 /// Create a copy of SyncActivityDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? projectId = null,Object? code = null,Object? title = null,Object? method = null,Object? parentId = freezed,Object? unit = freezed,Object? totalQuantity = freezed,Object? steps = freezed,Object? plannedStart = freezed,Object? plannedFinish = freezed,Object? approvedPercent = null,Object? approvedQuantity = freezed,Object? lastPendingPercent = freezed,Object? plan = null,Object? approverUserId = freezed,Object? approverName = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? projectId = null,Object? code = null,Object? title = null,Object? method = null,Object? parentId = freezed,Object? ancestors = null,Object? sortIndex = freezed,Object? unit = freezed,Object? totalQuantity = freezed,Object? steps = freezed,Object? plannedStart = freezed,Object? plannedFinish = freezed,Object? approvedPercent = null,Object? approvedQuantity = freezed,Object? lastPendingPercent = freezed,Object? plan = null,Object? approverUserId = freezed,Object? approverName = freezed,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,projectId: null == projectId ? _self.projectId : projectId // ignore: cast_nullable_to_non_nullable
@@ -1822,7 +2091,9 @@ as String,code: null == code ? _self.code : code // ignore: cast_nullable_to_non
 as String,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
 as String,method: null == method ? _self.method : method // ignore: cast_nullable_to_non_nullable
 as String,parentId: freezed == parentId ? _self.parentId : parentId // ignore: cast_nullable_to_non_nullable
-as String?,unit: freezed == unit ? _self.unit : unit // ignore: cast_nullable_to_non_nullable
+as String?,ancestors: null == ancestors ? _self.ancestors : ancestors // ignore: cast_nullable_to_non_nullable
+as List<SyncAncestorDto>,sortIndex: freezed == sortIndex ? _self.sortIndex : sortIndex // ignore: cast_nullable_to_non_nullable
+as int?,unit: freezed == unit ? _self.unit : unit // ignore: cast_nullable_to_non_nullable
 as String?,totalQuantity: freezed == totalQuantity ? _self.totalQuantity : totalQuantity // ignore: cast_nullable_to_non_nullable
 as double?,steps: freezed == steps ? _self.steps : steps // ignore: cast_nullable_to_non_nullable
 as List<SyncStepDto>?,plannedStart: freezed == plannedStart ? _self.plannedStart : plannedStart // ignore: cast_nullable_to_non_nullable
@@ -1918,10 +2189,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String projectId,  String code,  String title,  String method,  String? parentId,  String? unit, @JsonKey(fromJson: readNum)  double? totalQuantity,  List<SyncStepDto>? steps,  String? plannedStart,  String? plannedFinish, @JsonKey(fromJson: readNumOr0)  double approvedPercent, @JsonKey(fromJson: readNum)  double? approvedQuantity, @JsonKey(fromJson: readNum)  double? lastPendingPercent,  List<SyncPlanPointDto> plan,  String? approverUserId,  String? approverName)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String projectId,  String code,  String title,  String method,  String? parentId,  List<SyncAncestorDto> ancestors, @JsonKey(fromJson: readInt)  int? sortIndex,  String? unit, @JsonKey(fromJson: readNum)  double? totalQuantity,  List<SyncStepDto>? steps,  String? plannedStart,  String? plannedFinish, @JsonKey(fromJson: readNumOr0)  double approvedPercent, @JsonKey(fromJson: readNum)  double? approvedQuantity, @JsonKey(fromJson: readNum)  double? lastPendingPercent,  List<SyncPlanPointDto> plan,  String? approverUserId,  String? approverName)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _SyncActivityDto() when $default != null:
-return $default(_that.id,_that.projectId,_that.code,_that.title,_that.method,_that.parentId,_that.unit,_that.totalQuantity,_that.steps,_that.plannedStart,_that.plannedFinish,_that.approvedPercent,_that.approvedQuantity,_that.lastPendingPercent,_that.plan,_that.approverUserId,_that.approverName);case _:
+return $default(_that.id,_that.projectId,_that.code,_that.title,_that.method,_that.parentId,_that.ancestors,_that.sortIndex,_that.unit,_that.totalQuantity,_that.steps,_that.plannedStart,_that.plannedFinish,_that.approvedPercent,_that.approvedQuantity,_that.lastPendingPercent,_that.plan,_that.approverUserId,_that.approverName);case _:
   return orElse();
 
 }
@@ -1939,10 +2210,10 @@ return $default(_that.id,_that.projectId,_that.code,_that.title,_that.method,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String projectId,  String code,  String title,  String method,  String? parentId,  String? unit, @JsonKey(fromJson: readNum)  double? totalQuantity,  List<SyncStepDto>? steps,  String? plannedStart,  String? plannedFinish, @JsonKey(fromJson: readNumOr0)  double approvedPercent, @JsonKey(fromJson: readNum)  double? approvedQuantity, @JsonKey(fromJson: readNum)  double? lastPendingPercent,  List<SyncPlanPointDto> plan,  String? approverUserId,  String? approverName)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String projectId,  String code,  String title,  String method,  String? parentId,  List<SyncAncestorDto> ancestors, @JsonKey(fromJson: readInt)  int? sortIndex,  String? unit, @JsonKey(fromJson: readNum)  double? totalQuantity,  List<SyncStepDto>? steps,  String? plannedStart,  String? plannedFinish, @JsonKey(fromJson: readNumOr0)  double approvedPercent, @JsonKey(fromJson: readNum)  double? approvedQuantity, @JsonKey(fromJson: readNum)  double? lastPendingPercent,  List<SyncPlanPointDto> plan,  String? approverUserId,  String? approverName)  $default,) {final _that = this;
 switch (_that) {
 case _SyncActivityDto():
-return $default(_that.id,_that.projectId,_that.code,_that.title,_that.method,_that.parentId,_that.unit,_that.totalQuantity,_that.steps,_that.plannedStart,_that.plannedFinish,_that.approvedPercent,_that.approvedQuantity,_that.lastPendingPercent,_that.plan,_that.approverUserId,_that.approverName);case _:
+return $default(_that.id,_that.projectId,_that.code,_that.title,_that.method,_that.parentId,_that.ancestors,_that.sortIndex,_that.unit,_that.totalQuantity,_that.steps,_that.plannedStart,_that.plannedFinish,_that.approvedPercent,_that.approvedQuantity,_that.lastPendingPercent,_that.plan,_that.approverUserId,_that.approverName);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1959,10 +2230,10 @@ return $default(_that.id,_that.projectId,_that.code,_that.title,_that.method,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String projectId,  String code,  String title,  String method,  String? parentId,  String? unit, @JsonKey(fromJson: readNum)  double? totalQuantity,  List<SyncStepDto>? steps,  String? plannedStart,  String? plannedFinish, @JsonKey(fromJson: readNumOr0)  double approvedPercent, @JsonKey(fromJson: readNum)  double? approvedQuantity, @JsonKey(fromJson: readNum)  double? lastPendingPercent,  List<SyncPlanPointDto> plan,  String? approverUserId,  String? approverName)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String projectId,  String code,  String title,  String method,  String? parentId,  List<SyncAncestorDto> ancestors, @JsonKey(fromJson: readInt)  int? sortIndex,  String? unit, @JsonKey(fromJson: readNum)  double? totalQuantity,  List<SyncStepDto>? steps,  String? plannedStart,  String? plannedFinish, @JsonKey(fromJson: readNumOr0)  double approvedPercent, @JsonKey(fromJson: readNum)  double? approvedQuantity, @JsonKey(fromJson: readNum)  double? lastPendingPercent,  List<SyncPlanPointDto> plan,  String? approverUserId,  String? approverName)?  $default,) {final _that = this;
 switch (_that) {
 case _SyncActivityDto() when $default != null:
-return $default(_that.id,_that.projectId,_that.code,_that.title,_that.method,_that.parentId,_that.unit,_that.totalQuantity,_that.steps,_that.plannedStart,_that.plannedFinish,_that.approvedPercent,_that.approvedQuantity,_that.lastPendingPercent,_that.plan,_that.approverUserId,_that.approverName);case _:
+return $default(_that.id,_that.projectId,_that.code,_that.title,_that.method,_that.parentId,_that.ancestors,_that.sortIndex,_that.unit,_that.totalQuantity,_that.steps,_that.plannedStart,_that.plannedFinish,_that.approvedPercent,_that.approvedQuantity,_that.lastPendingPercent,_that.plan,_that.approverUserId,_that.approverName);case _:
   return null;
 
 }
@@ -1974,7 +2245,7 @@ return $default(_that.id,_that.projectId,_that.code,_that.title,_that.method,_th
 @JsonSerializable()
 
 class _SyncActivityDto implements SyncActivityDto {
-  const _SyncActivityDto({required this.id, required this.projectId, required this.code, required this.title, required this.method, this.parentId, this.unit, @JsonKey(fromJson: readNum) this.totalQuantity, final  List<SyncStepDto>? steps, this.plannedStart, this.plannedFinish, @JsonKey(fromJson: readNumOr0) this.approvedPercent = 0, @JsonKey(fromJson: readNum) this.approvedQuantity, @JsonKey(fromJson: readNum) this.lastPendingPercent, final  List<SyncPlanPointDto> plan = const [], this.approverUserId, this.approverName}): _steps = steps,_plan = plan;
+  const _SyncActivityDto({required this.id, required this.projectId, required this.code, required this.title, required this.method, this.parentId, final  List<SyncAncestorDto> ancestors = const [], @JsonKey(fromJson: readInt) this.sortIndex, this.unit, @JsonKey(fromJson: readNum) this.totalQuantity, final  List<SyncStepDto>? steps, this.plannedStart, this.plannedFinish, @JsonKey(fromJson: readNumOr0) this.approvedPercent = 0, @JsonKey(fromJson: readNum) this.approvedQuantity, @JsonKey(fromJson: readNum) this.lastPendingPercent, final  List<SyncPlanPointDto> plan = const [], this.approverUserId, this.approverName}): _ancestors = ancestors,_steps = steps,_plan = plan;
   factory _SyncActivityDto.fromJson(Map<String, dynamic> json) => _$SyncActivityDtoFromJson(json);
 
 @override final  String id;
@@ -1983,6 +2254,14 @@ class _SyncActivityDto implements SyncActivityDto {
 @override final  String title;
 @override final  String method;
 @override final  String? parentId;
+ final  List<SyncAncestorDto> _ancestors;
+@override@JsonKey() List<SyncAncestorDto> get ancestors {
+  if (_ancestors is EqualUnmodifiableListView) return _ancestors;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_ancestors);
+}
+
+@override@JsonKey(fromJson: readInt) final  int? sortIndex;
 @override final  String? unit;
 @override@JsonKey(fromJson: readNum) final  double? totalQuantity;
  final  List<SyncStepDto>? _steps;
@@ -2022,16 +2301,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SyncActivityDto&&(identical(other.id, id) || other.id == id)&&(identical(other.projectId, projectId) || other.projectId == projectId)&&(identical(other.code, code) || other.code == code)&&(identical(other.title, title) || other.title == title)&&(identical(other.method, method) || other.method == method)&&(identical(other.parentId, parentId) || other.parentId == parentId)&&(identical(other.unit, unit) || other.unit == unit)&&(identical(other.totalQuantity, totalQuantity) || other.totalQuantity == totalQuantity)&&const DeepCollectionEquality().equals(other._steps, _steps)&&(identical(other.plannedStart, plannedStart) || other.plannedStart == plannedStart)&&(identical(other.plannedFinish, plannedFinish) || other.plannedFinish == plannedFinish)&&(identical(other.approvedPercent, approvedPercent) || other.approvedPercent == approvedPercent)&&(identical(other.approvedQuantity, approvedQuantity) || other.approvedQuantity == approvedQuantity)&&(identical(other.lastPendingPercent, lastPendingPercent) || other.lastPendingPercent == lastPendingPercent)&&const DeepCollectionEquality().equals(other._plan, _plan)&&(identical(other.approverUserId, approverUserId) || other.approverUserId == approverUserId)&&(identical(other.approverName, approverName) || other.approverName == approverName));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SyncActivityDto&&(identical(other.id, id) || other.id == id)&&(identical(other.projectId, projectId) || other.projectId == projectId)&&(identical(other.code, code) || other.code == code)&&(identical(other.title, title) || other.title == title)&&(identical(other.method, method) || other.method == method)&&(identical(other.parentId, parentId) || other.parentId == parentId)&&const DeepCollectionEquality().equals(other._ancestors, _ancestors)&&(identical(other.sortIndex, sortIndex) || other.sortIndex == sortIndex)&&(identical(other.unit, unit) || other.unit == unit)&&(identical(other.totalQuantity, totalQuantity) || other.totalQuantity == totalQuantity)&&const DeepCollectionEquality().equals(other._steps, _steps)&&(identical(other.plannedStart, plannedStart) || other.plannedStart == plannedStart)&&(identical(other.plannedFinish, plannedFinish) || other.plannedFinish == plannedFinish)&&(identical(other.approvedPercent, approvedPercent) || other.approvedPercent == approvedPercent)&&(identical(other.approvedQuantity, approvedQuantity) || other.approvedQuantity == approvedQuantity)&&(identical(other.lastPendingPercent, lastPendingPercent) || other.lastPendingPercent == lastPendingPercent)&&const DeepCollectionEquality().equals(other._plan, _plan)&&(identical(other.approverUserId, approverUserId) || other.approverUserId == approverUserId)&&(identical(other.approverName, approverName) || other.approverName == approverName));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,projectId,code,title,method,parentId,unit,totalQuantity,const DeepCollectionEquality().hash(_steps),plannedStart,plannedFinish,approvedPercent,approvedQuantity,lastPendingPercent,const DeepCollectionEquality().hash(_plan),approverUserId,approverName);
+int get hashCode => Object.hashAll([runtimeType,id,projectId,code,title,method,parentId,const DeepCollectionEquality().hash(_ancestors),sortIndex,unit,totalQuantity,const DeepCollectionEquality().hash(_steps),plannedStart,plannedFinish,approvedPercent,approvedQuantity,lastPendingPercent,const DeepCollectionEquality().hash(_plan),approverUserId,approverName]);
 
 @override
 String toString() {
-  return 'SyncActivityDto(id: $id, projectId: $projectId, code: $code, title: $title, method: $method, parentId: $parentId, unit: $unit, totalQuantity: $totalQuantity, steps: $steps, plannedStart: $plannedStart, plannedFinish: $plannedFinish, approvedPercent: $approvedPercent, approvedQuantity: $approvedQuantity, lastPendingPercent: $lastPendingPercent, plan: $plan, approverUserId: $approverUserId, approverName: $approverName)';
+  return 'SyncActivityDto(id: $id, projectId: $projectId, code: $code, title: $title, method: $method, parentId: $parentId, ancestors: $ancestors, sortIndex: $sortIndex, unit: $unit, totalQuantity: $totalQuantity, steps: $steps, plannedStart: $plannedStart, plannedFinish: $plannedFinish, approvedPercent: $approvedPercent, approvedQuantity: $approvedQuantity, lastPendingPercent: $lastPendingPercent, plan: $plan, approverUserId: $approverUserId, approverName: $approverName)';
 }
 
 
@@ -2042,7 +2321,7 @@ abstract mixin class _$SyncActivityDtoCopyWith<$Res> implements $SyncActivityDto
   factory _$SyncActivityDtoCopyWith(_SyncActivityDto value, $Res Function(_SyncActivityDto) _then) = __$SyncActivityDtoCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String projectId, String code, String title, String method, String? parentId, String? unit,@JsonKey(fromJson: readNum) double? totalQuantity, List<SyncStepDto>? steps, String? plannedStart, String? plannedFinish,@JsonKey(fromJson: readNumOr0) double approvedPercent,@JsonKey(fromJson: readNum) double? approvedQuantity,@JsonKey(fromJson: readNum) double? lastPendingPercent, List<SyncPlanPointDto> plan, String? approverUserId, String? approverName
+ String id, String projectId, String code, String title, String method, String? parentId, List<SyncAncestorDto> ancestors,@JsonKey(fromJson: readInt) int? sortIndex, String? unit,@JsonKey(fromJson: readNum) double? totalQuantity, List<SyncStepDto>? steps, String? plannedStart, String? plannedFinish,@JsonKey(fromJson: readNumOr0) double approvedPercent,@JsonKey(fromJson: readNum) double? approvedQuantity,@JsonKey(fromJson: readNum) double? lastPendingPercent, List<SyncPlanPointDto> plan, String? approverUserId, String? approverName
 });
 
 
@@ -2059,7 +2338,7 @@ class __$SyncActivityDtoCopyWithImpl<$Res>
 
 /// Create a copy of SyncActivityDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? projectId = null,Object? code = null,Object? title = null,Object? method = null,Object? parentId = freezed,Object? unit = freezed,Object? totalQuantity = freezed,Object? steps = freezed,Object? plannedStart = freezed,Object? plannedFinish = freezed,Object? approvedPercent = null,Object? approvedQuantity = freezed,Object? lastPendingPercent = freezed,Object? plan = null,Object? approverUserId = freezed,Object? approverName = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? projectId = null,Object? code = null,Object? title = null,Object? method = null,Object? parentId = freezed,Object? ancestors = null,Object? sortIndex = freezed,Object? unit = freezed,Object? totalQuantity = freezed,Object? steps = freezed,Object? plannedStart = freezed,Object? plannedFinish = freezed,Object? approvedPercent = null,Object? approvedQuantity = freezed,Object? lastPendingPercent = freezed,Object? plan = null,Object? approverUserId = freezed,Object? approverName = freezed,}) {
   return _then(_SyncActivityDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,projectId: null == projectId ? _self.projectId : projectId // ignore: cast_nullable_to_non_nullable
@@ -2067,7 +2346,9 @@ as String,code: null == code ? _self.code : code // ignore: cast_nullable_to_non
 as String,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
 as String,method: null == method ? _self.method : method // ignore: cast_nullable_to_non_nullable
 as String,parentId: freezed == parentId ? _self.parentId : parentId // ignore: cast_nullable_to_non_nullable
-as String?,unit: freezed == unit ? _self.unit : unit // ignore: cast_nullable_to_non_nullable
+as String?,ancestors: null == ancestors ? _self._ancestors : ancestors // ignore: cast_nullable_to_non_nullable
+as List<SyncAncestorDto>,sortIndex: freezed == sortIndex ? _self.sortIndex : sortIndex // ignore: cast_nullable_to_non_nullable
+as int?,unit: freezed == unit ? _self.unit : unit // ignore: cast_nullable_to_non_nullable
 as String?,totalQuantity: freezed == totalQuantity ? _self.totalQuantity : totalQuantity // ignore: cast_nullable_to_non_nullable
 as double?,steps: freezed == steps ? _self._steps : steps // ignore: cast_nullable_to_non_nullable
 as List<SyncStepDto>?,plannedStart: freezed == plannedStart ? _self.plannedStart : plannedStart // ignore: cast_nullable_to_non_nullable

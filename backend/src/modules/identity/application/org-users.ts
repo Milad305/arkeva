@@ -8,6 +8,7 @@ import { projectsWith, type ResolvedAccess } from '../../../platform/security/ac
 import { AuthSession } from '../domain/auth-session.entity.js';
 import { Invitation } from '../domain/invitation.entity.js';
 import { Organization } from '../domain/organization.entity.js';
+import { Role, UserOrgRole } from '../domain/role.entity.js';
 import { User } from '../domain/user.entity.js';
 import { type Membership, MembershipPort, type ProjectBasics, ProjectCatalog } from './ports.js';
 
@@ -27,9 +28,16 @@ export interface Seats {
   readonly invited: number;
 }
 
+export interface OrgRoleRef {
+  readonly id: string;
+  readonly code: string;
+  readonly name: string;
+  readonly isSystem: boolean;
+}
+
 /** دیدن کاربران: همه یا فقط اعضای پروژه‌های دارای users.invite. */
 export function userScope(access: ResolvedAccess): { readonly canManage: boolean; readonly projectIds: ReadonlySet<string> | 'all' } {
-  const canManage = access.isOrgAdmin || projectsWith(access, 'users.manage').length > 0;
+  const canManage = access.isOrgAdmin || access.orgPermissions.has('users.manage') || projectsWith(access, 'users.manage').length > 0;
   return { canManage, projectIds: canManage ? 'all' : new Set(projectsWith(access, 'users.invite')) };
 }
 
@@ -62,7 +70,7 @@ export class OrgUsers {
     const scope = userScope(access);
     const now = this.clock.now();
 
-    const [org, users, invitations, memberships, projects, sessions, seats] = await Promise.all([
+    const [org, users, invitations, memberships, projects, sessions, seats, allRoles, userOrgRoles] = await Promise.all([
       this.em.findOneOrFail(Organization, { id: actor.orgId }),
       this.em.find(User, {}),
       this.em.find(Invitation, { status: { $in: ['pending', 'expired'] } }, { orderBy: { sentAt: 'desc' } }),
@@ -70,8 +78,18 @@ export class OrgUsers {
       this.projects.list(),
       this.em.find(AuthSession, { revokedAt: null }, { fields: ['userId', 'client', 'lastUsedAt'] }),
       this.seats(),
+      this.em.find(Role, {}),
+      this.em.find(UserOrgRole, {}),
     ]);
     const projectById = new Map(projects.map((project) => [project.id, project]));
+    const roleById = new Map<string, OrgRoleRef>(
+      allRoles.map((role) => [role.id, { id: role.id, code: role.code, name: role.name, isSystem: role.isSystem }]),
+    );
+    const orgRolesByUser = new Map<string, OrgRoleRef[]>();
+    for (const assignment of userOrgRoles) {
+      const ref = roleById.get(assignment.roleId);
+      if (ref) orgRolesByUser.set(assignment.userId, [...(orgRolesByUser.get(assignment.userId) ?? []), ref]);
+    }
     const byUser = new Map<string, Membership[]>();
     for (const entry of memberships) byUser.set(entry.userId, [...(byUser.get(entry.userId) ?? []), entry]);
     const androidUsers = new Set(sessions.filter((session) => session.client === 'android').map((session) => session.userId));
@@ -80,14 +98,24 @@ export class OrgUsers {
 
     const userRows = users
       .filter((user) => user.status !== 'invited' && visible(user.id))
-      .map((user) => this.userRow(user, actor.userId, byUser.get(user.id) ?? [], projectById, androidUsers.has(user.id), scope.canManage, now));
+      .map((user) =>
+        this.userRow(user, actor.userId, byUser.get(user.id) ?? [], orgRolesByUser.get(user.id) ?? [], projectById, androidUsers.has(user.id), scope.canManage, now),
+      );
     const invitationRows = invitations
-      .filter((invitation) => scope.projectIds === 'all' || scope.projectIds.has(invitation.projectId))
-      .map((invitation) => this.invitationRow(invitation, users, projectById, scope.canManage, now));
+      .filter((invitation) => scope.projectIds === 'all' || (invitation.projectId != null && scope.projectIds.has(invitation.projectId)))
+      .map((invitation) => this.invitationRow(invitation, users, orgRolesByUser.get(invitation.userId) ?? [], projectById, scope.canManage, now));
 
     const rows = [...userRows, ...invitationRows].sort((a, b) => Number(b.isMe) - Number(a.isMe) || rank(b) - rank(a));
     const accounts = rows.filter((row) => row.kind === 'user');
     const android = rows.filter((row) => row.roles.includes('supervisor')).length;
+    const availableOrgRoles: OrgRoleRef[] = allRoles
+      .filter((role) => !role.isSystem || WEB_PANEL_ROLES.includes(role.code as SystemRole))
+      .map((role) => ({ id: role.id, code: role.code, name: role.name, isSystem: role.isSystem }))
+      .sort((a, b) => {
+        if (a.isSystem !== b.isSystem) return a.isSystem ? 1 : -1;
+        if (a.isSystem && b.isSystem) return ROLE_ORDER.indexOf(a.code as SystemRole) - ROLE_ORDER.indexOf(b.code as SystemRole);
+        return a.name.localeCompare(b.name, 'fa');
+      });
     return {
       rows,
       summary: {
@@ -105,6 +133,7 @@ export class OrgUsers {
       seats,
       require2fa: org.require2fa,
       projects: projects.map(({ id, code, name, status }) => ({ id, code, name, status })),
+      availableOrgRoles,
     };
   }
 
@@ -112,14 +141,17 @@ export class OrgUsers {
     user: User,
     meId: string,
     memberships: readonly Membership[],
+    assignedOrgRoles: readonly OrgRoleRef[],
     projects: ReadonlyMap<string, ProjectBasics>,
     hasAndroid: boolean,
     canManage: boolean,
     now: Date,
   ) {
     const mine = user.status === 'disabled' ? [] : memberships;
+    const orgRoles = user.status === 'disabled' ? [] : [...assignedOrgRoles];
     const roles = sortRoles([...(user.isOrgAdmin ? (['org_admin'] as SystemRole[]) : []), ...mine.flatMap((entry) => entry.roles)]);
-    const mobileUser = appOnly(roles);
+    const hasWebOrgRole = orgRoles.some((role) => !role.isSystem || WEB_PANEL_ROLES.includes(role.code as SystemRole));
+    const mobileUser = !hasWebOrgRole && appOnly(roles);
     const locked = user.status === 'locked' || (user.lockedUntil != null && user.lockedUntil > now);
     return {
       rowId: user.id,
@@ -131,12 +163,13 @@ export class OrgUsers {
       isOrgAdmin: user.isOrgAdmin,
       isMe: user.id === meId,
       roles,
+      orgRoles,
       projects: mine.flatMap((entry) => {
         const project = projects.get(entry.projectId);
         return project ? [{ id: project.id, code: project.code, name: project.name, roles: sortRoles(entry.roles) }] : [];
       }),
       lastActiveAt: user.lastActiveAt?.toISOString() ?? null,
-      device: deviceOf(roles, hasAndroid),
+      device: deviceOf(roles, hasAndroid, hasWebOrgRole),
       security: mobileUser ? ('otp' as const) : user.twoFactorEnabled ? ('2fa' as const) : ('no2fa' as const),
       status: user.status === 'disabled' ? ('disabled' as const) : locked ? ('locked' as const) : ('active' as const),
       statusNote: user.status === 'disabled' ? 'دسترسی به همهٔ پروژه‌ها برداشته شد' : locked ? 'قفل خودکار پس از ورودهای ناموفق' : null,
@@ -144,9 +177,16 @@ export class OrgUsers {
     };
   }
 
-  private invitationRow(invitation: Invitation, users: readonly User[], projects: ReadonlyMap<string, ProjectBasics>, canManage: boolean, now: Date) {
+  private invitationRow(
+    invitation: Invitation,
+    users: readonly User[],
+    orgRoles: readonly OrgRoleRef[],
+    projects: ReadonlyMap<string, ProjectBasics>,
+    canManage: boolean,
+    now: Date,
+  ) {
     const user = users.find((entry) => entry.id === invitation.userId);
-    const project = projects.get(invitation.projectId);
+    const project = invitation.projectId ? projects.get(invitation.projectId) : undefined;
     const expires = invitation.expiresAt.getTime();
     const expired = invitation.status === 'expired' || expires <= now.getTime();
     const expiringSoon = !expired && expires - now.getTime() < DAY;
@@ -161,6 +201,7 @@ export class OrgUsers {
       isOrgAdmin: false,
       isMe: false,
       roles,
+      orgRoles: [...orgRoles],
       projects: project ? [{ id: project.id, code: project.code, name: project.name, roles }] : [],
       lastActiveAt: null,
       device: expired
@@ -173,7 +214,7 @@ export class OrgUsers {
       statusNote: null,
       invitation: {
         id: invitation.id,
-        projectId: invitation.projectId,
+        projectId: invitation.projectId ?? null,
         channel: invitation.channel,
         sentAt: invitation.sentAt.toISOString(),
         expiresAt: invitation.expiresAt.toISOString(),
@@ -191,11 +232,11 @@ export class OrgUsers {
 }
 
 /** «وب»، «اندروید»، «اپ هنوز نصب نشده» — نسخه و صف آفلاین با ضربان اپ (F08، برش ۱۱). */
-function deviceOf(roles: readonly SystemRole[], hasAndroid: boolean): { icon: string; text: string; warn: boolean } {
+function deviceOf(roles: readonly SystemRole[], hasAndroid: boolean, hasWebOrgRole = false): { icon: string; text: string; warn: boolean } {
   const app = roles.includes('supervisor');
   if (!app) return { icon: 'monitor', text: 'وب', warn: false };
   if (!hasAndroid) return { icon: 'smartphone', text: 'اپ هنوز نصب نشده', warn: true };
-  return { icon: 'smartphone', text: appOnly(roles) ? 'اندروید' : 'وب و اندروید', warn: false };
+  return { icon: 'smartphone', text: !hasWebOrgRole && appOnly(roles) ? 'اندروید' : 'وب و اندروید', warn: false };
 }
 
 function rank(row: { readonly lastActiveAt: string | null; readonly invitation: { readonly sentAt: string } | null }): number {

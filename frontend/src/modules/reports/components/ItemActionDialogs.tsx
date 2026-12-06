@@ -2,11 +2,12 @@ import { useState } from 'react';
 
 import { Alert } from '@/shared/components/ui/Alert';
 import { AppButton } from '@/shared/components/ui/AppButton';
+import { DatePickerInput } from '@/shared/components/ui/DatePickerInput';
 import { Modal } from '@/shared/components/ui/Modal';
 import { TextArea, TextInput } from '@/shared/components/ui/TextInput';
 import { SkeletonTable } from '@/shared/components/feedback/Skeleton';
 import { getApiErrorMessage } from '@/shared/utils/apiError';
-import { formatJalaliDate, jalaliToIso, todayIso } from '@/shared/utils/date';
+import { formatJalaliDate, todayIso } from '@/shared/utils/date';
 import { faNum, formatPercentAuto, formatQuantity, toEnDigits, toFaDigits } from '@/shared/utils/num';
 import type { EntityId } from '@/shared/types/api';
 import {
@@ -114,12 +115,17 @@ export function ManualEntryDialog({ projectId, wbsItemId, onClose, onCreated }: 
   const context = useGetLeafReportContextQuery({ projectId, wbsItemId });
   const [create, state] = useCreateManualReportMutation();
   const [draft, setDraft] = useState<ValuesDraft>(EMPTY_DRAFT);
-  const [date, setDate] = useState('');
+  const [date, setDate] = useState<string | null>(null);
+  const [dateBad, setDateBad] = useState(false);
   const [note, setNote] = useState('');
   const [touched, setTouched] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const workDate = date.trim() ? jalaliToIso(toEnDigits(date.trim())) : todayIso();
-  const dateError = date.trim() && !workDate ? 'تاریخ را شمسی مثل ۱۴۰۵/۰۸/۱۹ بنویسید.' : workDate && workDate > todayIso() ? 'تاریخ کار نمی‌تواند در آینده باشد.' : null;
+  const workDate = date ?? todayIso();
+  const dateError = dateBad
+    ? 'تاریخ را شمسی مثل ۱۴۰۵/۰۸/۱۹ بنویسید یا از تقویم انتخاب کنید.'
+    : workDate > todayIso()
+      ? 'تاریخ کار نمی‌تواند در آینده باشد.'
+      : null;
   const timeBased = context.data?.method === 'time_based';
 
   async function submit() {
@@ -169,7 +175,15 @@ export function ManualEntryDialog({ projectId, wbsItemId, onClose, onCreated }: 
             <label className="lbl" htmlFor="manual-date">
               تاریخ کار
             </label>
-            <TextInput id="manual-date" icon="calendar" ltr placeholder={formatJalaliDate(todayIso())} value={date} onChange={(event) => setDate(event.target.value)} invalid={Boolean(dateError)} />
+            <DatePickerInput
+              id="manual-date"
+              placeholder={formatJalaliDate(todayIso())}
+              maxDate={todayIso()}
+              value={date}
+              onChange={setDate}
+              onInvalidChange={setDateBad}
+              invalid={Boolean(dateError)}
+            />
             {dateError ? <span className="hint err">{dateError}</span> : <span className="hint">خالی بماند یعنی امروز ({formatJalaliDate(todayIso())}).</span>}
           </div>
           <ValuesFields context={context.data} draft={draft} onChange={setDraft} />

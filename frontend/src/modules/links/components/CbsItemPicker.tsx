@@ -14,6 +14,8 @@ export interface CbsItemPickerProps {
   disabled?: boolean;
 }
 
+const MAX_VISIBLE_OPTIONS = 60;
+
 const normalize = (value: string) =>
   value.trim().toLowerCase().replace(/ي/g, 'ی').replace(/ك/g, 'ک');
 
@@ -45,6 +47,8 @@ export function CbsItemPicker({
           option.code.toLowerCase().includes(term)),
     );
   }, [options, excludedIds, query]);
+
+  const visible = useMemo(() => filtered.slice(0, MAX_VISIBLE_OPTIONS), [filtered]);
 
   function choose(option: LinkCbsOptionDto) {
     onChange(option.id);
@@ -79,13 +83,13 @@ export function CbsItemPicker({
           onKeyDown={(event) => {
             if (event.key === 'ArrowDown') {
               event.preventDefault();
-              setActive((index) => Math.min(index + 1, filtered.length - 1));
+              setActive((index) => Math.min(index + 1, visible.length - 1));
             } else if (event.key === 'ArrowUp') {
               event.preventDefault();
               setActive((index) => Math.max(index - 1, 0));
-            } else if (event.key === 'Enter' && open && filtered[active]) {
+            } else if (event.key === 'Enter' && open && visible[active]) {
               event.preventDefault();
-              choose(filtered[active]!);
+              choose(visible[active]!);
             } else if (event.key === 'Escape') {
               setOpen(false);
             }
@@ -107,32 +111,39 @@ export function CbsItemPicker({
             overflowY: 'auto',
           }}
         >
-          {filtered.length === 0 ? (
+          {visible.length === 0 ? (
             <span className="t-12 tx6" style={{ padding: 10 }}>
               قلمی پیدا نشد. قلم تازه را در حالت ویرایش CBS بسازید.
             </span>
           ) : (
-            filtered.map((option, index) => (
-              <button
-                key={option.id}
-                type="button"
-                role="option"
-                aria-selected={index === active}
-                className="mi"
-                style={{ background: index === active ? 'var(--gray-100)' : undefined }}
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => choose(option)}
-              >
-                <CostTypeTag type={option.costType} compact />
-                <span className="mono t-xs tx5" dir="ltr">
-                  {option.code}
+            <>
+              {visible.map((option, index) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  role="option"
+                  aria-selected={index === active}
+                  className="mi"
+                  style={{ background: index === active ? 'var(--gray-100)' : undefined }}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => choose(option)}
+                >
+                  <CostTypeTag type={option.costType} compact />
+                  <span className="mono t-xs tx5" dir="ltr">
+                    {option.code}
+                  </span>
+                  <span className="grow trunc">{option.title}</span>
+                  <span className="t-xs tx5">
+                    {option.pricingMode === 'lump_sum' ? 'مقطوع' : (option.unit ?? '')}
+                  </span>
+                </button>
+              ))}
+              {filtered.length > MAX_VISIBLE_OPTIONS && (
+                <span className="t-xs tx5" style={{ padding: '6px 10px', display: 'block', borderTop: '1px solid #F4F4F5' }}>
+                  نمایش ۶۰ مورد اول — برای یافتن دقیق‌تر، کد یا عنوان قلم را بنویسید.
                 </span>
-                <span className="grow trunc">{option.title}</span>
-                <span className="t-xs tx5">
-                  {option.pricingMode === 'lump_sum' ? 'مقطوع' : (option.unit ?? '')}
-                </span>
-              </button>
-            ))
+              )}
+            </>
           )}
         </div>
       )}

@@ -1,11 +1,11 @@
 import 'dart:async';
 
 import 'package:drift/native.dart';
-import 'package:projeyar_field/core/database/app_database.dart';
-import 'package:projeyar_field/core/device/app_info.dart';
-import 'package:projeyar_field/core/network/network_info.dart';
-import 'package:projeyar_field/core/time/clock.dart';
-import 'package:projeyar_field/features/activities/domain/entities/activity_entities.dart';
+import 'package:arcban/core/database/app_database.dart';
+import 'package:arcban/core/device/app_info.dart';
+import 'package:arcban/core/network/network_info.dart';
+import 'package:arcban/core/time/clock.dart';
+import 'package:arcban/features/activities/domain/entities/activity_entities.dart';
 
 /// ساعت قابل تنظیم.
 class FakeClock extends Clock {
@@ -47,7 +47,11 @@ const pipeProject = Project(
   id: 'p1',
   name: 'پروژهٔ نمونه',
   site: SiteArea(lat: 35.7, lng: 51.4, radiusM: 200),
-  rules: ReportRules(minPhotos: 2, maxJumpPct: 20, approvalMode: 'single_stage'),
+  rules: ReportRules(
+    minPhotos: 2,
+    maxJumpPct: 20,
+    approvalMode: 'single_stage',
+  ),
 );
 
 const pipeActivity = Activity(

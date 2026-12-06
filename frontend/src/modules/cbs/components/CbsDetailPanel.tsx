@@ -22,6 +22,8 @@ export interface CbsDetailPanelProps {
   projectId: EntityId;
   itemId: EntityId | null;
   can: CbsPermissions;
+  canViewCosts?: boolean;
+  canCreateCost?: boolean;
   onSelect: (itemId: EntityId) => void;
   onRequestRevision: (detail: CbsItemDetailDto) => void;
 }
@@ -35,7 +37,7 @@ const SECTION = { padding: '12px 16px', borderBottom: '1px solid #F4F4F5' } as c
  * پنل جزئیات W14 (cbs.md ۱۲): نرخ، برآورد، مصرف‌شده، پیش‌بینی، تأمین‌کننده، فعالیت‌های
  * WBS متصل و تاریخچهٔ نرخ. همهٔ اعداد از `CbsItemProgress` سرور (۸).
  */
-export function CbsDetailPanel({ projectId, itemId, can, onSelect, onRequestRevision }: CbsDetailPanelProps) {
+export function CbsDetailPanel({ projectId, itemId, can, canViewCosts = false, canCreateCost = false, onSelect, onRequestRevision }: CbsDetailPanelProps) {
   const { data, isFetching, isError, error, refetch } = useGetCbsItemQuery({ projectId, itemId: itemId ?? '' }, { skip: !itemId });
 
   if (!itemId) {
@@ -77,19 +79,23 @@ export function CbsDetailPanel({ projectId, itemId, can, onSelect, onRequestRevi
     );
   }
 
-  return <DetailBody key={data.item.id} projectId={projectId} detail={data} can={can} onSelect={onSelect} onRequestRevision={onRequestRevision} />;
+  return <DetailBody key={data.item.id} projectId={projectId} detail={data} can={can} canViewCosts={canViewCosts} canCreateCost={canCreateCost} onSelect={onSelect} onRequestRevision={onRequestRevision} />;
 }
 
 function DetailBody({
   projectId,
   detail,
   can,
+  canViewCosts,
+  canCreateCost,
   onSelect,
   onRequestRevision,
 }: {
   projectId: EntityId;
   detail: CbsItemDetailDto;
   can: CbsPermissions;
+  canViewCosts: boolean;
+  canCreateCost: boolean;
   onSelect: (itemId: EntityId) => void;
   onRequestRevision: (detail: CbsItemDetailDto) => void;
 }) {
@@ -221,18 +227,28 @@ function DetailBody({
       {/* ── اقدامات ── */}
       {item.isLeaf && (
         <div className="col g6" style={{ padding: '12px 16px', marginTop: 'auto' }}>
+          {canCreateCost && (
+            <LinkButton to={CBS_DEEP_LINKS.newCostEntry(projectId, item.id)} variant="primary" size="sm" block icon="plus">
+              ثبت هزینهٔ واقعی
+            </LinkButton>
+          )}
+          {canViewCosts && (
+            <LinkButton to={CBS_DEEP_LINKS.costLedger(projectId, item.id)} variant="outline" size="sm" block icon="wallet">
+              دفتر هزینه‌های این قلم
+            </LinkButton>
+          )}
           {can.viewCharts && progress && (
             <LinkButton to={CBS_DEEP_LINKS.costTrend(projectId, item.id)} variant="outline" size="sm" block icon="line-chart">
               روند مصرف
             </LinkButton>
           )}
           {can.reviseBudget && (
-            <LinkButton to={ROUTES.cbsEdit(projectId, item.id)} variant="primary" size="sm" block icon="pencil">
+            <LinkButton to={ROUTES.cbsEdit(projectId, item.id)} variant="outline" size="sm" block icon="pencil">
               بازنگری بودجه
             </LinkButton>
           )}
           {can.requestRevision && (
-            <AppButton variant="primary" size="sm" block icon="file-pen-line" onClick={() => onRequestRevision(detail)}>
+            <AppButton variant="outline" size="sm" block icon="file-pen-line" onClick={() => onRequestRevision(detail)}>
               درخواست بازنگری بودجه
             </AppButton>
           )}

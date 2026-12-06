@@ -16,6 +16,7 @@ import type {
   GeneralSettingsInput,
   ProgressSettingsDto,
   ProgressSettingsInput,
+  ProjectImageResultDto,
   ProjectSettingsDto,
   WorkflowSettingsDto,
   WorkflowSettingsInput,
@@ -65,6 +66,26 @@ export const settingsApi = baseApi.injectEndpoints({
       })),
       invalidatesTags: (_result, error, { projectId }) =>
         error ? [] : [...AFTER(projectId), { type: 'Project', id: 'LIST' }],
+    }),
+    uploadProjectImage: build.mutation<
+      ProjectImageResultDto,
+      { projectId: EntityId; file: File }
+    >({
+      queryFn: serverQuery(({ projectId, file }) => {
+        const body = new FormData();
+        body.append('file', file);
+        return { url: ENDPOINTS.PROJECT_IMAGE(projectId), method: 'POST', body };
+      }),
+      invalidatesTags: (_result, error, { projectId }) =>
+        error ? [] : [...TAGS(projectId), { type: 'Project', id: projectId }, { type: 'Project', id: 'LIST' }],
+    }),
+    deleteProjectImage: build.mutation<ProjectImageResultDto, EntityId>({
+      queryFn: serverQuery((projectId) => ({
+        url: ENDPOINTS.PROJECT_IMAGE(projectId),
+        method: 'DELETE',
+      })),
+      invalidatesTags: (_result, error, projectId) =>
+        error ? [] : [...TAGS(projectId), { type: 'Project', id: projectId }, { type: 'Project', id: 'LIST' }],
     }),
     saveCalendar: build.mutation<
       CalendarDto,
@@ -247,6 +268,8 @@ export const settingsApi = baseApi.injectEndpoints({
 export const {
   useGetProjectSettingsQuery,
   useSaveGeneralMutation,
+  useUploadProjectImageMutation,
+  useDeleteProjectImageMutation,
   useSaveCalendarMutation,
   useAddOfficialHolidaysMutation,
   useSaveProgressMutation,
@@ -274,6 +297,8 @@ registerApiBehavior({
     showSuccessToast: true,
     successMessage: 'تغییرات ذخیره شد.',
   },
+  uploadProjectImage: { showErrorToast: false },
+  deleteProjectImage: { showErrorToast: false },
   saveCalendar: {
     showErrorToast: false,
     showSuccessToast: true,

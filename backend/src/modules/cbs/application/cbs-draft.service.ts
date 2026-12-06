@@ -4,7 +4,7 @@ import { newId } from '../../../platform/database/ids.js';
 import { DomainError } from '../../../platform/http/errors.js';
 import { type DraftState, PlanningService } from '../../planning/index.js';
 import { WbsDraftService } from '../../wbs/index.js';
-import { bacTotal, CBS_FIELD_LABELS, cbsBudgetTotal, diffCbs } from '../domain/cbs-checks.js';
+import { bacTotal, CBS_FIELD_LABELS, cbsBudgetTotal, diffCbs, validateCbs } from '../domain/cbs-checks.js';
 import { CostEntries } from '../../cost-ledger/index.js';
 import {
   applyCbsOps,
@@ -16,6 +16,7 @@ import {
   HAS_COST_UNIT,
   NEEDS_REVISE_BUDGET,
 } from '../domain/cbs-ops.js';
+import { applyLinkOps, type LinkOp, type LinkOpError } from '../domain/link-ops.js';
 import { toCbsForest, toCbsNodes, walkCbs } from '../domain/cbs-tree.js';
 import { cbsItemViews } from './cbs-view.js';
 
@@ -57,6 +58,28 @@ export class CbsDraftService {
 
   /** اجرای عملیات و ذخیره در نسخهٔ کاری؛ شناسهٔ موقت ← شناسهٔ واقعی. مشترک با ورود فایل. */
   async commit(state: DraftState, ops: readonly CbsOp[], revision: number, reject: (error: CbsOpError) => never = rejectOp): Promise<Record<string, string>> {
+    return this.commitWithLinks(state, ops, [], revision, reject);
+  }
+
+  /** شبیه‌سازی کامل اعمال CBS و اتصالات بی‌نوشتن برای چک‌لیست سلامت پیش‌نمایش ورود اکسل. */
+  async simulateWithLinks(state: DraftState, cbsOps: readonly CbsOp[], linkOps: readonly LinkOp[]) {
+    const forest = toCbsForest(state.cbs);
+    const ctx = this.opsContext(state, await this.costFacts(state.project.id));
+    const cbsErrors = applyCbsOps(forest, cbsOps, ctx);
+    const cbsNodes = toCbsNodes(forest);
+    const linkResult = linkOps.length > 0 ? applyLinkOps(ctx.links, linkOps, state.nodes, cbsNodes) : { links: ctx.links, errors: [] as LinkOpError[] };
+    const validation = validateCbs(forest, linkResult.links, isLive(state));
+    return { cbsErrors, linkErrors: linkResult.errors, validation, cbsNodes, links: linkResult.links };
+  }
+
+  /** اجرای اتمیک عملیات CBS و اتصالات در یک ذخیرهٔ نسخهٔ کاری (شناسهٔ موقت ← شناسهٔ واقعی در هر دو). */
+  async commitWithLinks(
+    state: DraftState,
+    ops: readonly CbsOp[],
+    linkOps: readonly LinkOp[],
+    revision: number,
+    reject: (error: CbsOpError | LinkOpError) => never = rejectOp,
+  ): Promise<Record<string, string>> {
     const temps = new Set(
       ops.flatMap((op) => (op.type === 'add' ? [op.tempId] : op.type === 'split' ? [op.parentTempId, ...op.parts.map((part) => part.tempId)] : [])),
     );
@@ -71,8 +94,18 @@ export class CbsDraftService {
         node.id = idMap[node.id] as string;
       }
     });
-    const next: DraftState = { ...state, cbs: toCbsNodes(forest), links: ctx.links };
-    const assessed = this.wbs.assess(next, ops.length);
+    const cbsNodes = toCbsNodes(forest);
+    let finalLinks = ctx.links;
+    if (linkOps.length > 0) {
+      const resolvedLinkOps: LinkOp[] = linkOps.map((op) =>
+        'cbsItemId' in op && idMap[op.cbsItemId] ? { ...op, cbsItemId: idMap[op.cbsItemId] as string } : op,
+      );
+      const linkResult = applyLinkOps(finalLinks, resolvedLinkOps, state.nodes, cbsNodes);
+      if (linkResult.errors[0]) reject(linkResult.errors[0]);
+      finalLinks = linkResult.links;
+    }
+    const next: DraftState = { ...state, cbs: cbsNodes, links: finalLinks };
+    const assessed = this.wbs.assess(next, ops.length + linkOps.length);
     await this.planning.saveDraft(state.project.id, {
       expectedRevision: revision,
       cbs: assessed.content.cbs,

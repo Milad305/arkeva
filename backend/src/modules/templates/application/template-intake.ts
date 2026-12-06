@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { AppContext } from '../../../platform/context/app-context.js';
 import { NotFoundError } from '../../../platform/http/errors.js';
+import { SpreadsheetError, spreadsheetToCsvText } from '../../../platform/spreadsheet/index.js';
 import { PlanningService } from '../../planning/index.js';
 import { ProjectBasicsCatalog, ProjectRules } from '../../projects/index.js';
 import { ApprovalRoutes } from '../../team/index.js';
@@ -24,11 +25,13 @@ export class TemplateIntake {
 
   private text(file: UploadedCsv | undefined, label: string): string | null {
     if (!file) return null;
-    if (/\.xlsx?$/i.test(file.originalname)) {
-      throw templateInvalid(`فایل Excel مستقیم خوانده نمی‌شود. «دانلود قالب» را بزنید، در Excel پر کنید و برگهٔ ${label} را با قالب «CSV UTF-8» ذخیره کنید.`);
-    }
     if (file.size > IMPORT_MAX_BYTES) throw templateInvalid('حجم فایل بیش از ۲۰ مگابایت است. فایل را کوچک‌تر کنید.');
-    return file.buffer.toString('utf8');
+    try {
+      return spreadsheetToCsvText(file);
+    } catch (error) {
+      if (error instanceof SpreadsheetError) throw templateInvalid(`برگهٔ ${label}: ${error.message}`);
+      throw error;
+    }
   }
 
   /** `POST /templates/import?commit=` — پیش‌نمایش؛ با commit قالب پیش‌نویس ساخته می‌شود. */

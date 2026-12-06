@@ -84,10 +84,30 @@ export const cbsApi = baseApi.injectEndpoints({
                 { type: 'Chart', id: projectId },
               ],
     }),
+    /** تعیین تاریخ کامل بودن هزینه‌ها — `cost.set_cutoff` (OD-19). */
+    setCostsCompleteThrough: build.mutation<
+      { costsCompleteThrough: string | null },
+      { projectId: EntityId; date: string | null; reason?: string | null }
+    >({
+      queryFn: serverQuery(({ projectId, date, reason }) => ({
+        url: ENDPOINTS.COSTS_COMPLETE_THROUGH(projectId),
+        method: 'PUT',
+        body: { date, reason: reason ?? null },
+      })),
+      invalidatesTags: (_result, error, { projectId }) =>
+        error
+          ? []
+          : [
+              'CbsItem',
+              { type: 'CostEntry', id: projectId },
+              { type: 'Project', id: projectId },
+              { type: 'Chart', id: projectId },
+            ],
+    }),
   }),
 });
 
-export const { useDecideBudgetRevisionMutation } = cbsApi;
+export const { useDecideBudgetRevisionMutation, useSetCostsCompleteThroughMutation } = cbsApi;
 export const {
   useGetCbsTreeQuery,
   useGetCbsItemQuery,

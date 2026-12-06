@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
-import 'package:projeyar_field/core/network/network_info.dart';
+import 'package:arcban/core/network/network_info.dart';
 
 /// وضعیت اتصال سراسری (rules ۶.۱)؛ در `app.dart` فراهم می‌شود.
 @lazySingleton

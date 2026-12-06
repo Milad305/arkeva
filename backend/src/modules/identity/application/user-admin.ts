@@ -1,12 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { EntityManager, LockMode } from '@mikro-orm/postgresql';
-import type { ErrorCode, ProjectRoleCode, SystemRole } from '@projeyar/shared';
+import { type ErrorCode, type ProjectRoleCode, type SystemRole, WEB_PANEL_ROLES } from '@projeyar/shared';
 import { Audit } from '../../../platform/audit/audit.js';
 import { Clock } from '../../../platform/clock/clock.js';
 import { AppContext } from '../../../platform/context/app-context.js';
 import { ConflictError, DomainError, NotFoundError, UnauthorizedError, ValidationFailedError } from '../../../platform/http/errors.js';
 import { AuthSession } from '../domain/auth-session.entity.js';
 import { Organization } from '../domain/organization.entity.js';
+import { Role, UserOrgRole } from '../domain/role.entity.js';
 import { User } from '../domain/user.entity.js';
 import { Invitations } from './invitations.js';
 import { type OrgUserRow, OrgUsers } from './org-users.js';
@@ -118,6 +119,7 @@ export class UserAdmin {
       const before = { status: user.status };
       user.status = 'disabled';
       for (const entry of memberships) await this.memberships.removeMember(tx, { projectId: entry.projectId, userId });
+      await tx.nativeDelete(UserOrgRole, { userId });
       const sessions = await tx.find(AuthSession, { userId, revokedAt: null });
       for (const session of sessions) session.revoke('user_disabled', now);
       await this.devices.revokeAll(tx, userId, now);
@@ -148,27 +150,69 @@ export class UserAdmin {
     return { ok: true };
   }
 
-  /** `PATCH /users/:id { isOrgAdmin }` — AC-AC-12: آخرین مدیر سازمان برداشته نمی‌شود. */
-  async setOrgAdmin(userId: string, isOrgAdmin: boolean): Promise<{ ok: true }> {
+  /** `PATCH /users/:id { isOrgAdmin?, orgRoleIds? }` — AC-AC-12، AC-AC-14. */
+  async update(userId: string, input: { readonly isOrgAdmin?: boolean; readonly orgRoleIds?: readonly string[] }): Promise<{ ok: true }> {
+    if (input.isOrgAdmin === undefined && input.orgRoleIds === undefined) {
+      throw new ValidationFailedError([{ field: 'orgRoleIds', message: 'تغییری برای ذخیره ارسال نشده است.' }]);
+    }
     const actor = this.actor();
+    const now = this.clock.now();
     await this.em.transactional(async (tx) => {
       const user = await this.lockUser(tx, userId);
-      if (user.status === 'disabled' || user.status === 'invited') throw new ConflictError('USER_STATE_CONFLICT', { status: user.status });
-      if (user.isOrgAdmin === isOrgAdmin) return;
-      if (!isOrgAdmin) {
-        if (user.id === actor.userId) throw new ConflictError('SELF_ACTION_NOT_ALLOWED');
-        if ((await this.adminCount(tx)) <= 1) throw new ConflictError('LAST_ORG_ADMIN');
-      }
-      user.isOrgAdmin = isOrgAdmin;
-      this.audit.record(tx, {
-        action: isOrgAdmin ? 'user.org_admin_granted' : 'user.org_admin_revoked',
-        entityType: 'User',
-        entityId: user.id,
-        before: { isOrgAdmin: !isOrgAdmin },
-        after: { isOrgAdmin },
-      });
+      if (input.isOrgAdmin !== undefined) await this.applyOrgAdmin(tx, user, input.isOrgAdmin, actor.userId);
+      if (input.orgRoleIds !== undefined) await this.applyOrgRoles(tx, user, input.orgRoleIds, now);
     });
     return { ok: true };
+  }
+
+  private async applyOrgAdmin(tx: EntityManager, user: User, isOrgAdmin: boolean, actorUserId: string): Promise<void> {
+    if (user.status === 'disabled' || user.status === 'invited') throw new ConflictError('USER_STATE_CONFLICT', { status: user.status });
+    if (user.isOrgAdmin === isOrgAdmin) return;
+    if (!isOrgAdmin) {
+      if (user.id === actorUserId) throw new ConflictError('SELF_ACTION_NOT_ALLOWED');
+      if ((await this.adminCount(tx)) <= 1) throw new ConflictError('LAST_ORG_ADMIN');
+    }
+    user.isOrgAdmin = isOrgAdmin;
+    this.audit.record(tx, {
+      action: isOrgAdmin ? 'user.org_admin_granted' : 'user.org_admin_revoked',
+      entityType: 'User',
+      entityId: user.id,
+      before: { isOrgAdmin: !isOrgAdmin },
+      after: { isOrgAdmin },
+    });
+  }
+
+  private async applyOrgRoles(tx: EntityManager, user: User, orgRoleIds: readonly string[], now: Date): Promise<void> {
+    if (user.status === 'disabled') throw new ConflictError('USER_STATE_CONFLICT', { status: user.status });
+    const nextIds = [...new Set(orgRoleIds)];
+    const roles = nextIds.length > 0 ? await tx.find(Role, { id: { $in: nextIds } }) : [];
+    if (roles.length !== nextIds.length) {
+      throw new ValidationFailedError([{ field: 'orgRoleIds', message: 'یکی از نقش‌های سطح سازمان انتخاب‌شده پیدا نشد.' }]);
+    }
+    const appOnlyRole = roles.find((role) => role.isSystem && !WEB_PANEL_ROLES.includes(role.code as SystemRole));
+    if (appOnlyRole) {
+      throw new ValidationFailedError([
+        { field: 'orgRoleIds', message: `نقش «${appOnlyRole.name}» مخصوص اپ کارگاه است و فقط در سطح پروژه تخصیص می‌گیرد.` },
+      ]);
+    }
+    const existing = await tx.find(UserOrgRole, { userId: user.id });
+    const beforeIds = existing.map((row) => row.roleId).sort();
+    const afterIds = [...nextIds].sort();
+    if (beforeIds.join(',') === afterIds.join(',')) return;
+    await tx.nativeDelete(UserOrgRole, { userId: user.id });
+    for (const roleId of nextIds) tx.create(UserOrgRole, { orgId: user.orgId, userId: user.id, roleId, createdAt: now });
+    this.audit.record(tx, {
+      action: 'user.org_roles_updated',
+      entityType: 'User',
+      entityId: user.id,
+      before: { orgRoleIds: beforeIds },
+      after: { orgRoleIds: afterIds, roleNames: roles.map((role) => role.name) },
+    });
+  }
+
+  /** `PATCH /users/:id { isOrgAdmin }` — سازگاری عقب‌رو. */
+  async setOrgAdmin(userId: string, isOrgAdmin: boolean): Promise<{ ok: true }> {
+    return this.update(userId, { isOrgAdmin });
   }
 
   /** `PATCH /org/security { require2fa }` — org.settings. */
@@ -223,7 +267,13 @@ export class UserAdmin {
       return null;
     }
     const userId = row.userId;
-    if (row.kind !== 'user' || !userId || !project) return 'هنوز دعوت را نپذیرفته است';
+    if (!userId || !project) return 'هنوز دعوت را نپذیرفته است';
+    if (row.status === 'invited') {
+      if (action !== 'add_to_project') return 'هنوز دعوت را نپذیرفته است';
+      await this.invitations.inviteExistingUser(userId, project.id, roles);
+      return null;
+    }
+    if (row.kind !== 'user') return 'هنوز دعوت را نپذیرفته است';
     if (row.status === 'disabled') return 'حساب غیرفعال است';
     const member = row.projects.some((entry) => entry.id === project.id);
     if (action === 'set_roles') {

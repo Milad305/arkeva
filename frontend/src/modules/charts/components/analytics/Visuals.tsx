@@ -50,7 +50,15 @@ export function Donut({ slices, centerTop, centerValue, centerBottom, label }: {
       <text x={95} y={86} textAnchor="middle" fontSize={11} fill="#71717A" fontFamily="Vazirmatn">
         {centerTop}
       </text>
-      <text x={95} y={108} textAnchor="middle" fontSize={20} fontWeight={700} fill="#18181B" fontFamily="Vazirmatn">
+      <text
+        x={95}
+        y={107}
+        textAnchor="middle"
+        fontSize={centerValue.length > 14 ? 10 : centerValue.length > 10 ? 12 : centerValue.length > 7 ? 15 : 20}
+        fontWeight={700}
+        fill="#18181B"
+        fontFamily="Vazirmatn"
+      >
         {centerValue}
       </text>
       <text x={95} y={124} textAnchor="middle" fontSize={10.5} fill="#71717A" fontFamily="Vazirmatn">

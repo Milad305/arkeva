@@ -15,6 +15,7 @@ import { ProjectCalendar, ProjectSettings } from '../domain/project-settings.ent
 import { Project, ProjectType } from '../domain/project.entity.js';
 import { calendarErrors, type CalendarInput, mergeOfficial, missingOfficialYears } from '../domain/rules/calendar.js';
 import { OfficialHolidays } from './official-holidays.js';
+import { imageNameFromKey, ProjectImages } from './project-images.js';
 import {
   type FieldPatch,
   fieldView,
@@ -59,6 +60,7 @@ export class ProjectSettingsService {
     private readonly notificationMatrix: ProjectNotificationMatrix,
     private readonly integrationCards: ProjectIntegrationCards,
     private readonly backupsView: ProjectBackupsView,
+    private readonly images: ProjectImages,
   ) {}
 
   /** `GET /projects/:pid/settings` — بخش‌های F02 و دوره‌های گزارش (F10، خواندنی)؛ حوزه‌ها، اعلان و هشدار با ماژول خودشان. */
@@ -268,8 +270,15 @@ export class ProjectSettingsService {
     const access = this.context.access;
     if (!access) throw new UnauthorizedError();
     const canViewAmounts = access.isOrgAdmin || (access.projects.get(project.id)?.has('cbs.view_amounts') ?? false);
-    const manager = (await this.identity.personRefs([project.managerUserId])).get(project.managerUserId);
-    return generalView(project, manager ?? { id: project.managerUserId, fullName: '—', avatarTone: 'a1' }, canViewAmounts);
+    const [managers, imageUrl] = await Promise.all([
+      this.identity.personRefs([project.managerUserId]),
+      this.images.signedUrlFor(project.imageKey),
+    ]);
+    const manager = managers.get(project.managerUserId);
+    return generalView(project, manager ?? { id: project.managerUserId, fullName: '—', avatarTone: 'a1' }, canViewAmounts, {
+      imageName: imageNameFromKey(project.imageKey ?? null),
+      imageUrl,
+    });
   }
 
   private calendarView({ project, calendar }: Loaded) {

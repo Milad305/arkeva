@@ -124,6 +124,9 @@ export interface ProjectListItemDto {
   atRisk: boolean;
   /** پیش‌نویس ویزاردِ تمام‌نشده؛ فقط برای سازنده دیده می‌شود (F02 ۵.۵). */
   wizardIncomplete: boolean;
+  /** کلید و لینک امضاشدهٔ تصویر پروژه (F20 ۷). */
+  imageKey?: string | null;
+  imageUrl?: string | null;
 }
 
 /** شاخص‌های پرتفوی برای نوار آمار W07 (ب24). */
@@ -226,7 +229,7 @@ export interface ActivationCheckItem {
   /** توضیح وقتی رد شده: کدام گروه، چند برگ. */
   detail: string | null;
   /** زبانه‌ای که مشکل آنجا رفع می‌شود. */
-  fixAt: 'wbs' | 'cbs' | 'links' | 'members' | 'assignment' | 'settings' | 'calendar' | null;
+  fixAt: 'wbs' | 'cbs' | 'costs' | 'links' | 'members' | 'assignment' | 'approval_routes' | 'settings' | 'calendar' | null;
 }
 
 /** `GET /projects/:pid/activation-check` — F02 ۸.۱ و ۱۲. */

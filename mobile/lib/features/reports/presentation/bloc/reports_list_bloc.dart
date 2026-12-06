@@ -2,11 +2,11 @@ import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:injectable/injectable.dart';
-import 'package:projeyar_field/core/util/streams.dart';
-import 'package:projeyar_field/features/activities/domain/entities/activity_entities.dart';
-import 'package:projeyar_field/features/activities/domain/repositories/activities_repository.dart';
-import 'package:projeyar_field/features/reports/domain/entities/report_entities.dart';
-import 'package:projeyar_field/features/reports/domain/repositories/reports_repository.dart';
+import 'package:arcban/core/util/streams.dart';
+import 'package:arcban/features/activities/domain/entities/activity_entities.dart';
+import 'package:arcban/features/activities/domain/repositories/activities_repository.dart';
+import 'package:arcban/features/reports/domain/entities/report_entities.dart';
+import 'package:arcban/features/reports/domain/repositories/reports_repository.dart';
 
 part 'reports_list_bloc.freezed.dart';
 
@@ -31,19 +31,29 @@ abstract class ReportsListState with _$ReportsListState {
   const ReportsListState._();
 
   /// «N گزارش هنوز در گوشی است» (M10).
-  int get onDevice => local.where((r) => r.state == LocalReportState.queued || r.state == LocalReportState.rejected).length;
+  int get onDevice => local
+      .where(
+        (r) =>
+            r.state == LocalReportState.queued ||
+            r.state == LocalReportState.rejected,
+      )
+      .length;
 
-  List<ServerItem> get pending => server.where((i) => i.status.isPending).toList();
+  List<ServerItem> get pending =>
+      server.where((i) => i.status.isPending).toList();
 
-  List<ServerItem> get revisions => server.where((i) => i.status == ItemStatus.needsRevision).toList();
+  List<ServerItem> get revisions =>
+      server.where((i) => i.status == ItemStatus.needsRevision).toList();
 
-  List<ServerItem> get decided => server.where((i) => i.status.isDecided).toList();
+  List<ServerItem> get decided =>
+      server.where((i) => i.status.isDecided).toList();
 }
 
 /// M10 گزارش‌های من.
 @injectable
 class ReportsListBloc extends Bloc<ReportsListEvent, ReportsListState> {
-  ReportsListBloc(this._reports, this._activities) : super(const ReportsListState()) {
+  ReportsListBloc(this._reports, this._activities)
+    : super(const ReportsListState()) {
     on<ReportsListStarted>(
       (event, emit) => emit.forEach<List<Object?>>(
         combineLatestList([

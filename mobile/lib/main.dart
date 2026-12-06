@@ -1,3 +1,3 @@
-import 'package:projeyar_field/app/bootstrap.dart';
+import 'package:arcban/app/bootstrap.dart';
 
 Future<void> main() => bootstrap();

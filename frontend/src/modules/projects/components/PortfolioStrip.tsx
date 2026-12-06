@@ -2,7 +2,7 @@ import { PROJECT_STATUS, type ProjectStatus } from '@/config/constants';
 import { Delta } from '@/shared/components/ui/Badge';
 import { Stat, StatStrip } from '@/shared/components/ui/KpiCard';
 import { Skeleton } from '@/shared/components/feedback/Skeleton';
-import { faNum, formatPercent, toBillions, toFaDigits } from '@/shared/utils/num';
+import { faNum, formatPercent, formatRial, toFaDigits } from '@/shared/utils/num';
 import type { PortfolioSummaryDto } from '../types';
 
 /** ترتیب نمایش وضعیت‌ها در خلاصهٔ «۸ فعال · ۲ متوقف · …». */
@@ -72,11 +72,11 @@ export function PortfolioStrip({ summary, isLoading, showAmounts }: PortfolioStr
           icon="banknote"
           iconClassName="tx-acc"
           label="بودجهٔ کل"
-          value={toBillions(summary.totalBac, 0)}
-          unit="میلیارد ریال"
+          value={formatRial(summary.totalBac, { unit: false })}
+          unit="ریال"
           hint={
             summary.totalAc
-              ? `مصرف‌شده: ${toBillions(summary.totalAc, 0)} میلیارد (${formatPercent(summary.totalAcPercent ?? 0)})`
+              ? `مصرف‌شده: ${formatRial(summary.totalAc)} (${formatPercent(summary.totalAcPercent ?? 0)})`
               : undefined
           }
         />

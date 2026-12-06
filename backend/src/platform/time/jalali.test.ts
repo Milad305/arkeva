@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { baseIranHolidays } from './iran-holidays.js';
 import { eachDay, formatJalali, fromJalali, toJalali, weekdayIndex } from './jalali.js';
 
 // تبدیل تاریخ (C03) با جفت‌های شناخته‌شده؛ مثال F02 ۵.۲ (۱۴۰۴/۰۴/۰۱ تا ۱۴۰۵/۱۲/۲۰).
@@ -27,5 +28,17 @@ describe('C03 — تبدیل شمسی و میلادی', () => {
     expect(weekdayIndex('2026-11-14')).toBe(0); // شنبه
     expect(weekdayIndex('2026-11-20')).toBe(6); // جمعه
     expect(eachDay('2026-11-14', '2026-11-16')).toEqual(['2026-11-14', '2026-11-15', '2026-11-16']);
+  });
+
+  it('F02 ۶ — تعطیلات رسمی خورشیدی و قمری ایران برای سال‌های منتشرشده و خارج از بازه', () => {
+    const h1405 = baseIranHolidays(1405);
+    expect(h1405.length).toBeGreaterThanOrEqual(25);
+    expect(h1405.some((item) => item.date === fromJalali(1405, 1, 1))).toBe(true);
+    expect(h1405.some((item) => item.category === 'lunar' && item.title.includes('عاشورا'))).toBe(true);
+
+    const h1407 = baseIranHolidays(1407);
+    expect(h1407.length).toBeGreaterThanOrEqual(22);
+    expect(h1407.some((item) => item.category === 'solar' && item.date === fromJalali(1407, 11, 22))).toBe(true);
+    expect(h1407.some((item) => item.category === 'lunar' && item.tentative)).toBe(true);
   });
 });

@@ -1,0 +1,232 @@
+/* آرکبان — استایل اختصاصی صفحهٔ دانلود اپ (/app)
+   تکمیل‌کنندهٔ /assets/landing.css با همان توکن‌ها و زبان بصری */
+
+/* ───────── قهرمان دانلود اپ ───────── */
+.app-hero .hero-card { min-height: min(82vh, 760px); display: flex; align-items: center; }
+.app-hero-grid {
+  position: relative; z-index: 2; width: 100%; max-width: var(--maxw); margin-inline: auto;
+  padding: clamp(92px, 11vh, 130px) clamp(24px, 5vw, 68px) clamp(44px, 6vh, 70px);
+  display: grid; grid-template-columns: 1.15fr 0.85fr; gap: clamp(28px, 5vw, 64px); align-items: center;
+}
+.app-hero-copy .tag { margin-bottom: 20px; }
+.app-hero-copy h1 { margin-bottom: 18px; font-size: clamp(32px, 4.6vw, 62px); }
+.app-hero-copy .lead { color: var(--txt-d2); max-width: 540px; margin-bottom: 28px; }
+.app-meta-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+.app-meta-pills span {
+  font-size: 12.5px; color: var(--primary-300); padding: 4px 12px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line-d);
+}
+.app-dl-feedback {
+  margin: 14px 0 0; min-height: 1.5em; font-size: 13.5px; color: var(--accent-300);
+}
+.app-dl-feedback.ok { color: #86efac; }
+
+/* پیش‌نمایش گوشی‌های قهرمان */
+.app-hero-visual {
+  position: relative; display: flex; justify-content: center; align-items: center; min-height: 470px;
+}
+.real-phone {
+  width: 248px; border-radius: 38px; padding: 9px;
+  background: linear-gradient(155deg, #343b49 0%, #11151d 65%, #1d2330 100%);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.09) inset, 0 42px 84px -26px rgba(0, 0, 0, 0.72);
+  position: relative;
+}
+.real-phone-sc {
+  border-radius: 30px; overflow: hidden; background: #fff; aspect-ratio: 460 / 1024;
+  position: relative;
+}
+.real-phone-sc img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.app-hero-visual .phone-main { z-index: 2; transform: rotate(2deg); }
+.app-hero-visual .phone-back {
+  position: absolute; inset-inline-end: calc(50% - 215px); top: 44px; z-index: 1;
+  width: 214px; opacity: 0.84; transform: rotate(-8deg) scale(0.92);
+  filter: brightness(0.88);
+}
+
+/* ───────── کارت‌های دانلود دو نسخه ───────── */
+.dl-head {
+  display: flex; align-items: end; justify-content: space-between; gap: 24px; flex-wrap: wrap;
+  margin-bottom: 36px;
+}
+.dl-head .lead { color: var(--gray-600); max-width: 500px; }
+.dl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.dl-card {
+  background: #fff; border: 1px solid var(--frame-2); border-radius: var(--r-lg);
+  padding: clamp(22px, 3vw, 32px); display: flex; flex-direction: column; gap: 16px;
+  position: relative; overflow: hidden;
+  box-shadow: 0 18px 42px -32px rgba(14, 30, 56, 0.25);
+  transition: transform 0.35s var(--ease), box-shadow 0.35s var(--ease);
+}
+.dl-card:hover { transform: translateY(-3px); box-shadow: 0 26px 50px -30px rgba(14, 30, 56, 0.32); }
+.dl-card.rec { border-color: rgba(26, 51, 84, 0.32); }
+.dl-card.rec::before {
+  content: ''; position: absolute; inset-inline: 0; top: 0; height: 4px;
+  background: linear-gradient(270deg, var(--primary-700), var(--accent-500));
+}
+.dl-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.dl-ic {
+  width: 46px; height: 46px; border-radius: 13px; display: grid; place-items: center; flex-shrink: 0;
+  background: var(--primary-100); color: var(--primary-700);
+}
+.dl-card:not(.rec) .dl-ic { background: var(--lav); color: var(--primary-500); }
+.dl-ic svg { width: 22px; height: 22px; }
+.dl-badge {
+  font-size: 11.5px; font-weight: 600; padding: 3px 11px; border-radius: 999px;
+  background: var(--accent-100); color: var(--accent-700);
+}
+.dl-badge.sec { background: var(--lav); color: var(--primary-500); border: 1px solid var(--frame-2); }
+.dl-card h3 { margin: 0; font-size: clamp(20px, 2vw, 24px); font-weight: 700; color: var(--gray-900); }
+.dl-spec {
+  display: inline-flex; align-items: center; gap: 8px; width: fit-content;
+  font-size: 12px; color: var(--primary-700); background: var(--lav);
+  padding: 4px 11px; border-radius: 8px; font-family: var(--mono); direction: ltr;
+}
+.dl-desc { margin: 0; font-size: 14.5px; color: var(--gray-600); line-height: 1.9; }
+.dl-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.dl-list li {
+  display: flex; align-items: center; gap: 10px; font-size: 13.5px; color: var(--gray-700);
+}
+.dl-list li svg { width: 16px; height: 16px; color: var(--success-700); flex-shrink: 0; }
+.dl-act { margin-top: auto; padding-top: 8px; display: grid; gap: 8px; }
+.dl-act .btn { width: 100%; justify-content: space-between; }
+.btn-outline {
+  background: #fff; color: var(--primary-700); border: 1.5px solid rgba(26, 51, 84, 0.28);
+}
+.btn-outline:hover { background: var(--lav); border-color: var(--primary-700); }
+.btn-outline .arrow { background: var(--primary-100); color: var(--primary-700); }
+.dl-note { margin: 0; font-size: 12.5px; color: var(--warning-700); min-height: 1.4em; }
+.dl-note.ok { color: var(--success-700); }
+.dl-file { font-size: 11.5px; color: var(--gray-500); display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+
+.dl-tip {
+  margin-top: 18px; padding: 14px 18px; border-radius: var(--r-md);
+  background: #fff; border: 1px dashed rgba(26, 51, 84, 0.22);
+  display: flex; align-items: center; gap: 12px; font-size: 13.5px; color: var(--gray-700); line-height: 1.8;
+}
+.dl-tip svg { width: 20px; height: 20px; color: var(--primary-500); flex-shrink: 0; }
+
+/* ───────── گالری ۵ اسکرین‌شات واقعی ───────── */
+.gallery-head {
+  display: flex; align-items: end; justify-content: space-between; gap: 24px; flex-wrap: wrap;
+  margin-bottom: 42px;
+}
+.gallery-stage {
+  display: grid; grid-template-columns: 1.1fr 0.9fr; gap: clamp(24px, 5vw, 64px); align-items: center;
+}
+.shot-list { display: grid; gap: 10px; }
+.shot-btn {
+  width: 100%; text-align: start; display: grid; grid-template-columns: 38px 1fr; gap: 14px; align-items: start;
+  padding: 16px 18px; border-radius: 16px; border: 1px solid var(--line-d);
+  background: rgba(255, 255, 255, 0.025); color: var(--txt-d);
+  transition: background 0.25s var(--ease), border-color 0.25s, transform 0.25s var(--ease);
+}
+.shot-btn:hover { background: rgba(255, 255, 255, 0.05); border-color: var(--line-d2); }
+.shot-btn[aria-selected='true'] {
+  background: rgba(44, 74, 115, 0.34); border-color: var(--accent-300);
+  box-shadow: 0 14px 36px -22px rgba(0, 0, 0, 0.65);
+}
+.shot-num {
+  width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center;
+  font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--primary-300);
+  background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line-d);
+}
+.shot-btn[aria-selected='true'] .shot-num {
+  background: var(--accent-500); color: #fff; border-color: var(--accent-500);
+}
+.shot-btn strong { display: block; font-size: 15.5px; font-weight: 650; margin-bottom: 4px; }
+.shot-btn p { margin: 0; font-size: 13.5px; line-height: 1.8; color: var(--txt-d2); }
+
+.shot-preview { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.shot-phone { width: 286px; }
+.shot-phone .real-phone-sc img { transition: opacity 0.25s ease; }
+.shot-phone .real-phone-sc img.fading { opacity: 0.2; }
+.shot-cap { text-align: center; max-width: 320px; }
+.shot-cap strong { display: block; font-size: 15px; color: var(--txt-d); }
+.shot-cap span { font-size: 12.5px; color: var(--primary-300); }
+.shot-ctrls { display: flex; align-items: center; gap: 10px; }
+.shot-nav-btn {
+  width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center;
+  border: 1px solid var(--line-d2); background: rgba(255, 255, 255, 0.05); color: var(--txt-d);
+  transition: background 0.2s, border-color 0.2s;
+}
+.shot-nav-btn:hover { background: rgba(255, 255, 255, 0.12); border-color: var(--primary-300); }
+.shot-dots { display: flex; gap: 6px; }
+.shot-dots i { width: 7px; height: 7px; border-radius: 99px; background: var(--line-d2); transition: all 0.25s; }
+.shot-dots i.on { width: 22px; background: var(--accent-500); }
+
+/* نوار افقی اسکرین‌شات‌ها فقط در موبایل */
+.shot-mobile-rail { display: none; }
+
+/* ───────── امکانات کلیدی (روی پس‌زمینهٔ روشن) ───────── */
+.cap-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 36px; }
+.cap-card {
+  background: #fff; border: 1px solid var(--frame-2); border-radius: var(--r-md);
+  padding: 24px 22px; display: flex; flex-direction: column; gap: 10px;
+  transition: transform 0.35s var(--ease), border-color 0.25s;
+}
+.cap-card:hover { transform: translateY(-4px); border-color: rgba(26, 51, 84, 0.25); }
+.cap-ic {
+  width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center;
+  background: var(--lav); color: var(--primary-700); margin-bottom: 4px;
+}
+.cap-ic svg { width: 20px; height: 20px; }
+.cap-card h3 { margin: 0; font-size: 16.5px; font-weight: 650; color: var(--gray-900); }
+.cap-card p { margin: 0; font-size: 14px; line-height: 1.85; color: var(--gray-600); }
+
+/* ───────── واکنش‌گرا ───────── */
+@media (max-width: 1080px) {
+  .app-hero-grid { grid-template-columns: 1fr; text-align: start; }
+  .app-hero-visual { min-height: 400px; }
+  .app-hero-visual .phone-back { inset-inline-end: calc(50% - 200px); }
+  .dl-grid { grid-template-columns: 1fr; }
+  .gallery-stage { grid-template-columns: 1fr; }
+  .cap-grid { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 760px) {
+  .app-hero .hero-card { min-height: auto; }
+  .app-hero-grid { padding: 36px 20px 28px; gap: 24px; }
+  .app-hero-copy h1 { font-size: clamp(27px, 7.6vw, 36px); }
+  .app-hero-copy .lead { font-size: 14.5px; margin-bottom: 20px; }
+  .app-hero-visual { min-height: 0; }
+  .app-hero-visual .phone-back { display: none; }
+  .app-hero-visual .phone-main { transform: none; width: 210px; padding: 7px; border-radius: 30px; }
+  .app-hero-visual .real-phone-sc { border-radius: 23px; }
+  .app-meta-pills { margin-top: 14px; gap: 6px; }
+  .app-meta-pills span { font-size: 11.5px; padding: 3px 9px; }
+
+  .dl-head { margin-bottom: 22px; gap: 10px; }
+  .dl-card { padding: 20px 16px; gap: 12px; }
+  .dl-desc { font-size: 13.5px; }
+  .dl-tip { font-size: 12.5px; padding: 12px 14px; align-items: flex-start; }
+
+  /* گالری موبایل: ۵ گوشی با سوایپ افقی */
+  .gallery-head { margin-bottom: 22px; gap: 10px; }
+  .gallery-stage { display: none; }
+  .shot-mobile-rail {
+    display: flex; overflow-x: auto; gap: 14px;
+    scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; scrollbar-width: none;
+    margin-inline: calc(var(--gutter) * -1); padding: 4px var(--gutter) 12px;
+  }
+  .shot-mobile-rail::-webkit-scrollbar { display: none; }
+  .shot-m-card {
+    flex: 0 0 248px; scroll-snap-align: center;
+    background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line-d); border-radius: 22px;
+    padding: 14px; display: flex; flex-direction: column; align-items: center; gap: 12px;
+  }
+  .shot-m-card .real-phone { width: 100%; padding: 6px; border-radius: 26px; box-shadow: 0 18px 34px -18px rgba(0, 0, 0, 0.65); }
+  .shot-m-card .real-phone-sc { border-radius: 20px; }
+  .shot-m-info { width: 100%; }
+  .shot-m-info strong { display: block; font-size: 14.5px; color: var(--txt-d); margin-bottom: 3px; }
+  .shot-m-info p { margin: 0; font-size: 12.5px; line-height: 1.75; color: var(--txt-d2); }
+
+  /* امکانات کلیدی در موبایل: سوایپ افقی کارتی */
+  .cap-grid {
+    display: flex; overflow-x: auto; gap: 12px; margin-top: 22px;
+    scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; scrollbar-width: none;
+    margin-inline: calc(var(--gutter) * -1); padding: 2px var(--gutter) 8px;
+  }
+  .cap-grid::-webkit-scrollbar { display: none; }
+  .cap-card { flex: 0 0 80%; scroll-snap-align: start; padding: 18px 16px; }
+  .cap-card h3 { font-size: 15.5px; }
+  .cap-card p { font-size: 13px; }
+}

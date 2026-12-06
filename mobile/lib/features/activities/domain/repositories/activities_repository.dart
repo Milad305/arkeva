@@ -1,4 +1,4 @@
-import 'package:projeyar_field/features/activities/domain/entities/activity_entities.dart';
+import 'package:arcban/features/activities/domain/entities/activity_entities.dart';
 
 /// فهرست پروژه‌ها و برگ‌های تخصیص‌یافته از پایگاه دادهٔ محلی (آینهٔ sync). فقط خواندنی.
 abstract interface class ActivitiesRepository {

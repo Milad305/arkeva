@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:projeyar_field/core/l10n/fa_num.dart';
-import 'package:projeyar_field/core/network/network_info.dart';
-import 'package:projeyar_field/core/theme/app_tokens.dart';
-import 'package:projeyar_field/core/time/clock.dart';
-import 'package:projeyar_field/core/widgets/app_widgets.dart';
-import 'package:projeyar_field/core/widgets/field_widgets.dart';
-import 'package:projeyar_field/features/queue/domain/entities/queue_entities.dart';
-import 'package:projeyar_field/features/queue/presentation/bloc/queue_bloc.dart';
+import 'package:arcban/core/l10n/fa_num.dart';
+import 'package:arcban/core/network/network_info.dart';
+import 'package:arcban/core/theme/app_tokens.dart';
+import 'package:arcban/core/time/clock.dart';
+import 'package:arcban/core/widgets/app_widgets.dart';
+import 'package:arcban/core/widgets/field_widgets.dart';
+import 'package:arcban/features/queue/domain/entities/queue_entities.dart';
+import 'package:arcban/features/queue/presentation/bloc/queue_bloc.dart';
 
 /// M09 صف ارسال: تعداد و حجم، «رمزنگاری‌شده در گوشی»، وضعیت Wi‑Fi، هشدار حذف اپ (F08 ۹).
 class QueuePage extends StatelessWidget {
@@ -23,7 +23,12 @@ class QueuePage extends StatelessWidget {
       listenWhen: (a, b) => a.lastSent != b.lastSent && b.lastSent != null,
       listener: (context, state) {
         final sent = state.lastSent ?? 0;
-        showAppSnack(context, sent > 0 ? '${toFaDigits(sent)} مورد ارسال شد.' : 'موردی آمادهٔ ارسال نبود.');
+        showAppSnack(
+          context,
+          sent > 0
+              ? '${toFaDigits(sent)} مورد ارسال شد.'
+              : 'موردی آمادهٔ ارسال نبود.',
+        );
       },
       builder: (context, state) {
         final s = state.summary;
@@ -43,13 +48,26 @@ class QueuePage extends StatelessWidget {
                   ),
                   const SizedBox(height: AppSpace.s12),
                   Text('حجم: ${faBytes(s.bytes)}', style: AppText.bodySm),
-                  if (s.oldestQueuedAt != null) Text('قدیمی‌ترین: ${JalaliFormat.moment(s.oldestQueuedAt!)}', style: AppText.bodySm),
+                  if (s.oldestQueuedAt != null)
+                    Text(
+                      'قدیمی‌ترین: ${JalaliFormat.moment(s.oldestQueuedAt!)}',
+                      style: AppText.bodySm,
+                    ),
                   const SizedBox(height: AppSpace.s8),
                   Row(
                     children: [
-                      const Icon(Icons.lock_outline, size: 16, color: AppColors.success700),
+                      const Icon(
+                        Icons.lock_outline,
+                        size: 16,
+                        color: AppColors.success700,
+                      ),
                       const SizedBox(width: AppSpace.s4),
-                      Text('رمزنگاری‌شده در گوشی', style: AppText.caption.copyWith(color: AppColors.success700)),
+                      Text(
+                        'رمزنگاری‌شده در گوشی',
+                        style: AppText.caption.copyWith(
+                          color: AppColors.success700,
+                        ),
+                      ),
                     ],
                   ),
                 ],
@@ -58,20 +76,33 @@ class QueuePage extends StatelessWidget {
             if (s.bytes > _largeQueueBytes)
               const Padding(
                 padding: EdgeInsetsDirectional.only(bottom: AppSpace.s12),
-                child: _Notice(text: 'صف بزرگ شده است. برای خالی شدن فضای گوشی به Wi‑Fi وصل شوید.', warning: true),
+                child: _Notice(
+                  text:
+                      'صف بزرگ شده است. برای خالی شدن فضای گوشی به Wi‑Fi وصل شوید.',
+                  warning: true,
+                ),
               ),
             if (!s.isEmpty)
               const Padding(
                 padding: EdgeInsetsDirectional.only(bottom: AppSpace.s12),
-                child: _Notice(text: 'تا همه ارسال نشده، اپ را حذف نکنید و از حساب خارج نشوید.', warning: true),
+                child: _Notice(
+                  text:
+                      'تا همه ارسال نشده، اپ را حذف نکنید و از حساب خارج نشوید.',
+                  warning: true,
+                ),
               ),
             SectionCard(
               child: SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('ارسال عکس فقط با Wi‑Fi'),
-                subtitle: Text(_networkText(state.network), style: AppText.caption),
+                subtitle: Text(
+                  _networkText(state.network),
+                  style: AppText.caption,
+                ),
                 value: state.wifiOnly,
-                onChanged: (v) => context.read<QueueBloc>().add(QueueWifiOnlyToggled(value: v)),
+                onChanged: (v) => context.read<QueueBloc>().add(
+                  QueueWifiOnlyToggled(value: v),
+                ),
               ),
             ),
             if (state.failure != null) ...[
@@ -82,13 +113,25 @@ class QueuePage extends StatelessWidget {
               label: 'ارسال الان',
               icon: Icons.cloud_upload_outlined,
               loading: state.status == QueueViewStatus.sending,
-              onPressed: state.network.isOnline ? () => context.read<QueueBloc>().add(const QueueSendNow()) : null,
+              onPressed: state.network.isOnline
+                  ? () => context.read<QueueBloc>().add(const QueueSendNow())
+                  : null,
             ),
             const SizedBox(height: AppSpace.s16),
-            if (state.entries.isEmpty && state.status != QueueViewStatus.initial)
-              const EmptyState(title: 'صف خالی است', message: 'همهٔ گزارش‌ها و عکس‌ها به سرور رسیده‌اند.', icon: Icons.cloud_done_outlined)
+            if (state.entries.isEmpty &&
+                state.status != QueueViewStatus.initial)
+              const EmptyState(
+                title: 'صف خالی است',
+                message: 'همهٔ گزارش‌ها و عکس‌ها به سرور رسیده‌اند.',
+                icon: Icons.cloud_done_outlined,
+              )
             else
-              for (final e in state.entries) _EntryTile(entry: e, wifiHeld: state.wifiOnly && state.network == NetworkKind.mobile),
+              for (final e in state.entries)
+                _EntryTile(
+                  entry: e,
+                  wifiHeld:
+                      state.wifiOnly && state.network == NetworkKind.mobile,
+                ),
           ],
         );
       },
@@ -97,7 +140,8 @@ class QueuePage extends StatelessWidget {
 
   static String _networkText(NetworkKind kind) => switch (kind) {
     NetworkKind.wifi => 'اکنون به Wi‑Fi وصل هستید.',
-    NetworkKind.mobile => 'اکنون با دادهٔ همراه وصل هستید؛ گزارش‌ها ارسال می‌شوند.',
+    NetworkKind.mobile =>
+      'اکنون با دادهٔ همراه وصل هستید؛ گزارش‌ها ارسال می‌شوند.',
     NetworkKind.none => 'اکنون اتصال ندارید.',
   };
 }
@@ -128,12 +172,26 @@ class _Notice extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsetsDirectional.all(AppSpace.s12),
-    decoration: BoxDecoration(color: warning ? AppColors.warning50 : AppColors.info50, borderRadius: BorderRadius.circular(AppRadius.md)),
+    decoration: BoxDecoration(
+      color: warning ? AppColors.warning50 : AppColors.info50,
+      borderRadius: BorderRadius.circular(AppRadius.md),
+    ),
     child: Row(
       children: [
-        Icon(Icons.info_outline, size: AppSize.icon, color: warning ? AppColors.warning700 : AppColors.info700),
+        Icon(
+          Icons.info_outline,
+          size: AppSize.icon,
+          color: warning ? AppColors.warning700 : AppColors.info700,
+        ),
         const SizedBox(width: AppSpace.s8),
-        Expanded(child: Text(text, style: AppText.bodySm.copyWith(color: warning ? AppColors.warning700 : AppColors.info700))),
+        Expanded(
+          child: Text(
+            text,
+            style: AppText.bodySm.copyWith(
+              color: warning ? AppColors.warning700 : AppColors.info700,
+            ),
+          ),
+        ),
       ],
     ),
   );
@@ -154,19 +212,38 @@ class _EntryTile extends StatelessWidget {
       OutboxKind.photo => 'عکس · ${faBytes(entry.bytes)}',
     };
     final (status, color) = switch (entry.state) {
-      OutboxState.rejected => ('پذیرفته نشد: ${entry.lastErrorMessage ?? ''}', AppColors.error700),
-      OutboxState.retry => ('تلاش دوباره ${entry.nextAttemptAt == null ? 'به‌زودی' : JalaliFormat.moment(entry.nextAttemptAt!)}', AppColors.warning700),
+      OutboxState.rejected => (
+        'پذیرفته نشد: ${entry.lastErrorMessage ?? ''}',
+        AppColors.error700,
+      ),
+      OutboxState.retry => (
+        'تلاش دوباره ${entry.nextAttemptAt == null ? 'به‌زودی' : JalaliFormat.moment(entry.nextAttemptAt!)}',
+        AppColors.warning700,
+      ),
       OutboxState.sending => ('در حال ارسال', AppColors.info700),
-      _ when entry.kind == OutboxKind.photo && !entry.parentSent => ('پس از رسیدن گزارش ارسال می‌شود', AppColors.gray600),
-      _ when entry.kind == OutboxKind.photo && wifiHeld => ('منتظر Wi‑Fi', AppColors.gray600),
+      _ when entry.kind == OutboxKind.photo && !entry.parentSent => (
+        'پس از رسیدن گزارش ارسال می‌شود',
+        AppColors.gray600,
+      ),
+      _ when entry.kind == OutboxKind.photo && wifiHeld => (
+        'منتظر Wi‑Fi',
+        AppColors.gray600,
+      ),
       _ => ('در انتظار', AppColors.gray600),
     };
     return Card(
       margin: const EdgeInsetsDirectional.only(bottom: AppSpace.s8),
       child: ListTile(
-        leading: Icon(entry.kind == OutboxKind.photo ? Icons.image_outlined : Icons.description_outlined),
+        leading: Icon(
+          entry.kind == OutboxKind.photo
+              ? Icons.image_outlined
+              : Icons.description_outlined,
+        ),
         title: Text(title, style: AppText.ui),
-        subtitle: Text('${JalaliFormat.moment(entry.createdAt)} · $status', style: AppText.caption.copyWith(color: color)),
+        subtitle: Text(
+          '${JalaliFormat.moment(entry.createdAt)} · $status',
+          style: AppText.caption.copyWith(color: color),
+        ),
         trailing: entry.state == OutboxState.rejected
             ? IconButton(
                 tooltip: 'حذف از گوشی',
@@ -184,10 +261,18 @@ class _EntryTile extends StatelessWidget {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('حذف از گوشی'),
-        content: const Text('این مورد را سرور نپذیرفت. با حذف، داده و عکس‌هایش از گوشی پاک می‌شود و برنمی‌گردد.'),
+        content: const Text(
+          'این مورد را سرور نپذیرفت. با حذف، داده و عکس‌هایش از گوشی پاک می‌شود و برنمی‌گردد.',
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('نگه داشتن')),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('حذف از گوشی')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('نگه داشتن'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('حذف از گوشی'),
+          ),
         ],
       ),
     );

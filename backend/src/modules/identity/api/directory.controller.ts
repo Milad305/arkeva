@@ -4,6 +4,7 @@ import { IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
 import { ApiEnvelopedOk, ApiStandardResponses, FreeformResponse } from '../../../platform/http/swagger.decorators.js';
 import { Permission } from '../../../platform/security/decorators.js';
 import { IdentityService } from '../application/identity.service.js';
+import { Invitations } from '../application/invitations.js';
 import { MembershipPort } from '../application/ports.js';
 
 class DirectoryQuery {
@@ -27,6 +28,7 @@ export class DirectoryController {
   constructor(
     private readonly identity: IdentityService,
     private readonly memberships: MembershipPort,
+    private readonly invitations: Invitations,
   ) {}
 
   @Get('search')
@@ -34,19 +36,25 @@ export class DirectoryController {
   @ApiOperation({
     summary: 'جستجوی کاربران سازمان',
     operationId: 'searchOrgUsers',
-    description: 'حداکثر ۸ نفر؛ هر ردیف mobile و alreadyMember (در پروژهٔ projectId) هم دارد',
+    description: 'برای پروژه (projectId) کاربران دعوت‌شدهٔ در انتظار فعال‌سازی هم همراه alreadyMember و alreadyInvited برمی‌گردند',
   })
   @ApiEnvelopedOk(FreeformResponse, { isArray: true })
   @ApiStandardResponses()
   async search(@Query() query: DirectoryQuery) {
-    const users = await this.identity.directory(query.q ?? '');
-    const members = query.projectId
-      ? new Set(
-          (await this.memberships.memberships(users.map((user) => user.userId)))
-            .filter((entry) => entry.projectId === query.projectId)
-            .map((entry) => entry.userId),
-        )
-      : new Set<string>();
-    return users.map((user) => ({ ...user, mobile: user.contact, alreadyMember: members.has(user.userId) }));
+    const forProject = Boolean(query.projectId);
+    const users = await this.identity.directory(query.q ?? '', forProject ? 20 : 8, forProject);
+    const userIds = users.map((user) => user.userId);
+    const [members, invited] = query.projectId
+      ? await Promise.all([
+          this.memberships.memberships(userIds).then((rows) => new Set(rows.filter((entry) => entry.projectId === query.projectId).map((entry) => entry.userId))),
+          this.invitations.pendingUserIdsForProject(query.projectId, userIds),
+        ])
+      : [new Set<string>(), new Set<string>()];
+    return users.map((user) => ({
+      ...user,
+      mobile: user.contact,
+      alreadyMember: members.has(user.userId),
+      alreadyInvited: invited.has(user.userId),
+    }));
   }
 }

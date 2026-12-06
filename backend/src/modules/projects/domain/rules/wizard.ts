@@ -24,6 +24,7 @@ export interface WizardState {
     readonly projectTypeId: string | null;
     readonly location: string;
     readonly imageName: string | null;
+    readonly imageKey?: string | null;
   };
   readonly schedule: {
     readonly plannedStart: string | null;

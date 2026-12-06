@@ -1,17 +1,26 @@
-import 'package:projeyar_field/core/device/location.dart';
-import 'package:projeyar_field/core/result/result.dart';
-import 'package:projeyar_field/features/reports/domain/entities/report_entities.dart';
+import 'package:arcban/core/device/location.dart';
+import 'package:arcban/core/result/result.dart';
+import 'package:arcban/features/reports/domain/entities/report_entities.dart';
 
 /// گزارش‌های گوشی (پیش‌نویس و صف) و آیتم‌های سرور. نوشتن اول در پایگاه دادهٔ محلی و صف، بعد بیدار کردن ارسال (rules ۵).
 abstract interface class ReportsRepository {
   /// پیش‌نویس باز همین پروژه، یا پیش‌نویس تازه با تاریخ کار `workDate`.
-  Future<Result<ReportDraft>> openDraft({required String projectId, required String workDate});
+  Future<Result<ReportDraft>> openDraft({
+    required String projectId,
+    required String workDate,
+  });
 
   Stream<ReportDraft?> watchReport(String reportId);
 
   Future<ReportDraft?> report(String reportId);
 
-  Future<Result<Unit>> updateHeader(String reportId, {required String workDate, Weather? weather, int? temperatureC, String? note});
+  Future<Result<Unit>> updateHeader(
+    String reportId, {
+    required String workDate,
+    Weather? weather,
+    int? temperatureC,
+    String? note,
+  });
 
   /// آیتم همین فعالیت در پیش‌نویس؛ اگر نیست، آیتم خالی با UUID تازه می‌سازد تا عکس‌ها به آن بچسبند.
   Future<Result<DraftItem>> ensureItem(String reportId, String activityId);
@@ -22,7 +31,11 @@ abstract interface class ReportsRepository {
   Future<Result<Unit>> removeItem(String reportId, String itemId);
 
   /// ذخیره در صف ارسال (M08). `attestedAt` تعهد سرپرست است.
-  Future<Result<Unit>> submit(String reportId, {required DateTime attestedAt, GeoFix? gps});
+  Future<Result<Unit>> submit(
+    String reportId, {
+    required DateTime attestedAt,
+    GeoFix? gps,
+  });
 
   Future<Result<Unit>> discardDraft(String reportId);
 
