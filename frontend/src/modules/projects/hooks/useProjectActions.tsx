@@ -3,6 +3,9 @@ import { useState, type ReactNode } from 'react';
 import { ConfirmDialog } from '@/shared/components/ui/ConfirmDialog';
 import { toast } from '@/shared/components/feedback/toastStore';
 import { useHasPermission } from '@/shared/hooks/useHasAccess';
+import { getApiErrorMessage } from '@/shared/utils/apiError';
+import { toFaDigits } from '@/shared/utils/num';
+import { DeleteProjectDialog } from '../components/DeleteProjectDialog';
 import type { ProjectListItemDto } from '../types';
 import {
   useArchiveProjectMutation,
@@ -72,8 +75,12 @@ export function useProjectActions(options: UseProjectActionsOptions = {}): Proje
   const [archive, archiveState] = useArchiveProjectMutation();
   const [restore] = useRestoreProjectMutation();
   const [remove, removeState] = useDeleteProjectMutation();
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
-  const close = () => setPending(null);
+  const close = () => {
+    setDeleteError(null);
+    setPending(null);
+  };
   const project = pending?.project;
 
   async function confirm(reason: string) {
@@ -84,18 +91,28 @@ export function useProjectActions(options: UseProjectActionsOptions = {}): Proje
       if (action === 'pause') await pause(target.id).unwrap();
       if (action === 'complete') await complete({ id: target.id, reason }).unwrap();
       if (action === 'archive') await archive({ id: target.id, reason }).unwrap();
-      if (action === 'delete') {
-        const result = await remove({ id: target.id, confirmName: target.name }).unwrap();
-        toast.success(
-          result.purgeAfterDays > 0
-            ? `«${target.name}» برای حذف علامت خورد. تا ${result.purgeAfterDays} روز مدیر سازمان می‌تواند آن را لغو کند.`
-            : `پیش‌نویس «${target.name}» حذف شد.`,
-        );
-        options.onDeleted?.(target.id);
-      }
       close();
     } catch {
       // پیام خطا را میان‌افزار سراسری نشان می‌دهد؛ دیالوگ باز می‌ماند تا کاربر دوباره تلاش کند
+    }
+  }
+
+  async function confirmDelete(confirmName: string, otp: string) {
+    if (!pending || pending.action !== 'delete') return;
+    const { project: target } = pending;
+    setDeleteError(null);
+
+    try {
+      const result = await remove({ id: target.id, confirmName, otp }).unwrap();
+      toast.success(
+        result.purgeAfterDays > 0
+          ? `«${target.name}» برای حذف علامت خورد. تا ${toFaDigits(result.purgeAfterDays)} روز مدیر سازمان می‌تواند آن را لغو کند.`
+          : `پیش‌نویس «${target.name}» حذف شد.`,
+      );
+      options.onDeleted?.(target.id);
+      close();
+    } catch (cause) {
+      setDeleteError(getApiErrorMessage(cause));
     }
   }
 
@@ -151,28 +168,15 @@ export function useProjectActions(options: UseProjectActionsOptions = {}): Proje
         reasonRequired
       />
 
-      <ConfirmDialog
-        isOpen={pending?.action === 'delete'}
-        onCancel={close}
-        onConfirm={confirm}
-        loading={loading}
-        tone="danger"
-        title={`پروژهٔ «${project.name}» حذف شود؟`}
-        description={
-          project.status === 'draft' ? (
-            'این پیش‌نویس و همهٔ داده‌هایش فوراً حذف می‌شود.'
-          ) : (
-            <>
-              پروژه فوراً از همهٔ فهرست‌ها پنهان می‌شود و پس از ۱۴ روز همهٔ WBS، CBS، گزارش‌ها، عکس‌ها
-              و ریسک‌هایش پاک می‌شود. <strong className="tx-err">تا ۱۴ روز قابل لغو است.</strong>
-            </>
-          )
-        }
-        confirmLabel="حذف پروژه"
-        confirmIcon="trash-2"
-        confirmText={project.name}
-        confirmTextLabel="برای تأیید، نام پروژه را تایپ کنید"
-      />
+      {pending?.action === 'delete' && (
+        <DeleteProjectDialog
+          project={project}
+          loading={removeState.isLoading}
+          error={deleteError}
+          onCancel={close}
+          onConfirm={(confirmName, otp) => void confirmDelete(confirmName, otp)}
+        />
+      )}
     </>
   );
 

@@ -172,8 +172,8 @@ export interface PlanDraftSummary {
   number: number;
   draftRevision: number;
   changeCount: number;
-  lastSavedAt: IsoInstant;
-  lastSavedBy: PersonRef;
+  lastSavedAt: IsoInstant | null;
+  lastSavedBy: PersonRef | null;
 }
 
 /** وضعیت نسخه‌های برنامهٔ پروژه — D05، `features/plan-versions.md` ۲. */

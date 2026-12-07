@@ -100,12 +100,12 @@ export const projectsApi = baseApi.injectEndpoints({
 
     deleteProject: build.mutation<
       { id: EntityId; purgeAfterDays: number },
-      { id: EntityId; confirmName: string }
+      { id: EntityId; confirmName: string; otp: string }
     >({
-      queryFn: serverQuery(({ id, confirmName }) => ({
+      queryFn: serverQuery(({ id, confirmName, otp }) => ({
         url: ENDPOINTS.PROJECT_DELETE(id),
         method: 'POST',
-        body: { confirmName },
+        body: { confirmName, otp },
       })),
       invalidatesTags: invalidateProject,
     }),
@@ -148,6 +148,7 @@ registerApiBehavior({
   },
   deleteProject: {
     showGlobalLoading: true,
+    showErrorToast: false,
   },
 });
 

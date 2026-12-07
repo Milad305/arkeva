@@ -42,6 +42,9 @@ describe('نگاشت خطا', () => {
   it('06 ۶ — خطاهای HTTP خود Nest کد کاتالوگ می‌گیرند؛ ناشناخته‌ها ۵۰۰ می‌شوند', () => {
     expect(mapError(new NotFoundException())?.code).toBe('NOT_FOUND');
     expect(mapError(new HttpException('x', HttpStatus.TOO_MANY_REQUESTS))?.retryable).toBe(true);
+    const tooLarge = mapError(new HttpException('File too large', HttpStatus.PAYLOAD_TOO_LARGE));
+    expect(tooLarge?.code).toBe('UPLOAD_INVALID');
+    expect(messageFor(tooLarge!.code, tooLarge?.details)).toContain('حجم فایل');
     expect(mapError(new Error('boom'))).toBeNull();
   });
 

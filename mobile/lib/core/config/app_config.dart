@@ -6,6 +6,7 @@ final class AppConfig {
 
   factory AppConfig.fromEnvironment() {
     const base = String.fromEnvironment('API_BASE_URL', defaultValue: 'http://10.0.2.2:3000');
+    // const base = String.fromEnvironment('API_BASE_URL', defaultValue: 'https://10.0.2.2:3000');
     const pin = String.fromEnvironment('CERT_SHA256');
     final config = AppConfig(
       apiBaseUrl: base.endsWith('/') ? base.substring(0, base.length - 1) : base,

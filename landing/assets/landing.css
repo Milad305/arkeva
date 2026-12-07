@@ -734,7 +734,7 @@ code, .mono { font-family: var(--mono); direction: ltr; unicode-bidi: isolate; }
   .hero .cta-row .btn { height: 44px; font-size: 13.5px; }
   .hero-chips { display: none; }
 
-  .showcase { margin-top: 12px; padding-inline: 8px; perspective: none; }
+  .showcase { display: none; }
   .laptop { transform: none !important; }
   .lid { padding: 6px; border-radius: 18px; background: linear-gradient(180deg, #242b38, #11151d); box-shadow: 0 22px 48px -22px rgba(6, 12, 23, 0.35); }
   .lid::before, .base { display: none; }

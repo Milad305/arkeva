@@ -211,7 +211,7 @@
     ];
     lines.forEach(([cls, pts, color]) => {
       const p = mk('path', { class: `l ${cls}`, d: smooth(pts), stroke: color }, svg);
-      const len = Math.ceil(p.getTotalLength ? p.getTotalLength() : 900);
+      const len = Math.ceil((p.getTotalLength && p.getTotalLength()) || 900);
       p.style.setProperty('--len', len);
     });
     [[EV[7], 'var(--success-500)'], [AC[7], 'var(--error-500)'], [PV[7], 'var(--info-500)']].forEach(([v, c]) => {
@@ -265,6 +265,7 @@
   /* ───────── مقیاس رابط داخل لپ‌تاپ ───────── */
   function fitScreens() {
     $$('[data-screen]').forEach((sc) => {
+      if (!sc.clientWidth) return;
       const app = $('.app', sc);
       const baseW = app.offsetWidth || 1200;
       const baseH = app.offsetHeight || 740;

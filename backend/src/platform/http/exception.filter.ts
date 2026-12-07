@@ -15,7 +15,7 @@ const HTTP_CODE: Readonly<Record<number, ErrorCode>> = {
   [HttpStatus.UNAUTHORIZED]: 'AUTH_REQUIRED',
   [HttpStatus.FORBIDDEN]: 'PERMISSION_DENIED',
   [HttpStatus.NOT_FOUND]: 'NOT_FOUND',
-  [HttpStatus.PAYLOAD_TOO_LARGE]: 'VALIDATION_FAILED',
+  [HttpStatus.PAYLOAD_TOO_LARGE]: 'UPLOAD_INVALID',
   [HttpStatus.TOO_MANY_REQUESTS]: 'RATE_LIMITED',
   [HttpStatus.SERVICE_UNAVAILABLE]: 'DEPENDENCY_UNAVAILABLE',
 };
@@ -42,6 +42,14 @@ export function mapError(error: unknown): Mapped | null {
   }
   if (error instanceof HttpException) {
     const status: HttpStatus = error.getStatus();
+    if (status === HttpStatus.PAYLOAD_TOO_LARGE) {
+      return {
+        status,
+        code: 'UPLOAD_INVALID',
+        details: { reason: 'حجم فایل یا درخواست بیش از حد مجاز است؛ فایل کوچک‌تری انتخاب کنید.' },
+        retryable: false,
+      };
+    }
     const code = HTTP_CODE[status];
     if (code) return { status, code, retryable: status === HttpStatus.TOO_MANY_REQUESTS || status >= HttpStatus.INTERNAL_SERVER_ERROR };
   }

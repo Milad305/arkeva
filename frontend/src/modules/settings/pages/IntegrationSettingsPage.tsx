@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 
 import { ROUTES } from '@/config/routes';
+import { StepUpOtpField } from '@/modules/auth/components/StepUpOtpField';
 import { Alert } from '@/shared/components/ui/Alert';
 import { AppButton, LinkButton } from '@/shared/components/ui/AppButton';
 import { Badge } from '@/shared/components/ui/Badge';
@@ -306,7 +307,7 @@ function TransferDialog({ projectId, userId, name, onClose, onDone }: { projectI
   async function submit() {
     setError(null);
     try {
-      await transfer({ projectId, userId, otp: toEnDigits(otp.trim()) }).unwrap();
+      await transfer({ projectId, userId, otp }).unwrap();
       onDone();
     } catch (cause) {
       setError(getApiErrorMessage(cause));
@@ -321,18 +322,23 @@ function TransferDialog({ projectId, userId, name, onClose, onDone }: { projectI
       description={`مدیریت پروژه به ${name} منتقل می‌شود.`}
       footer={
         <>
-          <AppButton variant="ghost" onClick={onClose}>
+          <AppButton variant="ghost" onClick={onClose} disabled={state.isLoading}>
             انصراف
           </AppButton>
-          <AppButton variant="primary" loading={state.isLoading} disabled={otp.trim().length !== 6} onClick={() => void submit()}>
+          <AppButton variant="primary" loading={state.isLoading} disabled={!/^\d{6}$/.test(otp)} onClick={() => void submit()}>
             تأیید و انتقال
           </AppButton>
         </>
       }
     >
       <div className="col g12">
-        <span className="t-13 tx7 lh">کد شش‌رقمی پیامک‌شده به شمارهٔ شما را وارد کنید.</span>
-        <TextInput ltr className="mono" aria-label="کد تأیید" inputMode="numeric" maxLength={6} value={otp} onChange={(event) => setOtp(event.target.value)} />
+        <StepUpOtpField
+          purpose="project.transfer_manager"
+          subjectId={projectId}
+          value={otp}
+          onChange={setOtp}
+          disabled={state.isLoading}
+        />
         {error && (
           <Alert tone="err" icon="alert-octagon">
             {error}

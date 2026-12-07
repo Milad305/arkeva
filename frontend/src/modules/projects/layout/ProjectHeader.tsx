@@ -183,11 +183,16 @@ function PlanStateChip({ project }: { project: ProjectDetailDto }) {
     const label = isBaselineDraft
       ? 'مبنای کاری · هنوز اعمال نشده'
       : `نسخهٔ کاری R${plan.draft.number} · ${toFaDigits(plan.draft.changeCount)} تغییر`;
+    const draftTitle = plan.draft.lastSavedAt
+      ? plan.draft.lastSavedBy
+        ? `آخرین ذخیره ${formatRelativeTime(plan.draft.lastSavedAt)} توسط ${plan.draft.lastSavedBy.fullName}`
+        : `آخرین ذخیره ${formatRelativeTime(plan.draft.lastSavedAt)}`
+      : 'هنوز ذخیره‌ای ثبت نشده است';
     return (
       <Link
         to={ROUTES.wbs(project.id)}
         className="bdg wrn"
-        title={`آخرین ذخیره ${formatRelativeTime(plan.draft.lastSavedAt)} توسط ${plan.draft.lastSavedBy.fullName}`}
+        title={draftTitle}
       >
         <Icon name="file-pen-line" size={12} />
         {label}

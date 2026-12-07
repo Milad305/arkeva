@@ -85,13 +85,34 @@ function extractDetailMessages(details?: Record<string, unknown>): string[] {
   return messages;
 }
 
+function extractHttpStatus(error: unknown): number | string | null {
+  if (!error || typeof error !== 'object') return null;
+  const record = error as { status?: unknown; originalStatus?: unknown };
+  if (typeof record.originalStatus === 'number') return record.originalStatus;
+  if (typeof record.status === 'number' || typeof record.status === 'string') return record.status;
+  return null;
+}
+
+function getHttpStatusMessage(error: unknown): string | null {
+  const status = extractHttpStatus(error);
+  if (status === 413) return 'حجم فایل ارسالی بیش از حد مجاز سرور است. فایل کوچک‌تری انتخاب کنید.';
+  if (status === 429) return 'تعداد درخواست‌ها زیاد است. چند لحظه صبر کنید و دوباره تلاش کنید.';
+  if (status === 408 || status === 504 || status === 'TIMEOUT_ERROR') {
+    return 'زمان پاسخ‌گویی سرور به پایان رسید. دوباره تلاش کنید.';
+  }
+  if (status === 502 || status === 503) return 'سرور موقتاً در دسترس نیست. چند لحظهٔ دیگر دوباره تلاش کنید.';
+  if (status === 'FETCH_ERROR') return 'ارتباط با سرور برقرار نشد. اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.';
+  return null;
+}
+
 /**
  * پیام خطا با جزئیات دقیق فیلدها/مانع‌ها (در صورت وجود)، یا پیام جایگزین بدون سرزنش کاربر.
  * در `VALIDATION_FAILED` به‌جای پیام کلی «چند مورد نیاز به اصلاح دارد»، دلیل دقیق فیلدها برگردانده می‌شود.
+ * در خطاهای غیر-JSON (مثل ۴۱۳ از Nginx یا قطع اتصال)، بر اساس کد وضعیت پیام روشن برگردانده می‌شود.
  */
 export function getApiErrorMessage(error: unknown, fallback = 'انجام نشد. دوباره تلاش کنید.'): string {
   const apiError = getApiError(error);
-  if (!apiError) return fallback;
+  if (!apiError) return getHttpStatusMessage(error) ?? fallback;
   const detailMessages = extractDetailMessages(apiError.details);
   if (detailMessages.length > 0) return detailMessages.join(' · ');
   return apiError.message || fallback;
