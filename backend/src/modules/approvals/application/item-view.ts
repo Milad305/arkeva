@@ -1,8 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { EntityManager } from '@mikro-orm/postgresql';
+import { AppConfig } from '../../../config/config.js';
 import { stepPercents } from '../../computation/index.js';
 import { Clock } from '../../../platform/clock/clock.js';
-import { entriesOf, FieldRecords, type ItemRecord, type ReportRecord } from '../../field/index.js';
+import { ObjectStorage } from '../../../platform/storage/object-storage.js';
+import { entriesOf, FieldRecords, type ItemRecord, type PhotoRecord, type ReportRecord } from '../../field/index.js';
 import type { CurrentItem } from '../../planning/index.js';
 import type { ProjectRules } from '../../projects/index.js';
 import { flagMessage } from '../domain/evaluate.js';
@@ -12,14 +14,37 @@ import { ReviewAccess } from './review-access.js';
 // یک آیتم گزارش برای W40 (FieldItemDto فرانت): مقادیر و پرچم‌ها، عکس‌ها، تاریخچهٔ بررسی، مهلت، «نزد چه کسی است» و
 // اقدام‌های مجاز کاربر جاری.
 
+function photoMeta(key: string, photoId: string): { fileName: string; contentType: string } {
+  const lower = key.toLowerCase();
+  if (lower.endsWith('.png')) return { fileName: `${photoId}.png`, contentType: 'image/png' };
+  if (lower.endsWith('.webp')) return { fileName: `${photoId}.webp`, contentType: 'image/webp' };
+  return { fileName: `${photoId}.jpg`, contentType: 'image/jpeg' };
+}
+
 @Injectable()
 export class ItemViews {
   constructor(
     private readonly em: EntityManager,
+    private readonly config: AppConfig,
     private readonly clock: Clock,
+    private readonly storage: ObjectStorage,
     private readonly records: FieldRecords,
     private readonly access: ReviewAccess,
   ) {}
+
+  private async photoLinks(photo: PhotoRecord): Promise<{ url: string | null; thumbUrl: string | null }> {
+    if (photo.uploadStatus !== 'complete') return { url: null, thumbUrl: null };
+    const ttlSec = this.config.storage.linkTtlSec;
+    const fullKey = photo.thumbLargeKey ?? photo.storageKey;
+    const thumbKey = photo.thumbSmallKey ?? photo.storageKey;
+    const sign = (key: string) => this.storage.signedUrl(key, { ttlSec, ...photoMeta(key, photo.id) });
+    if (fullKey === thumbKey) {
+      const url = await sign(fullKey);
+      return { url, thumbUrl: url };
+    }
+    const [url, thumbUrl] = await Promise.all([sign(fullKey), sign(thumbKey)]);
+    return { url, thumbUrl };
+  }
 
   async build(
     item: ItemRecord,
@@ -56,6 +81,23 @@ export class ItemViews {
     const ownsApproved = (code: 'report.approve.stage1' | 'report.correct') =>
       notAuthor && (this.access.scope(item.projectId, code) === 'all' || (!!this.access.scope(item.projectId, code) && firstApprover === userId));
     const superseding = loaded.items.find((entry) => entry.supersedesItemId === item.id);
+    const photos = await Promise.all(
+      loaded.photos
+        .filter((photo) => photo.reportId === report.id && (photo.itemId === item.id || photo.itemId === null))
+        .map(async (photo) => {
+          const links = await this.photoLinks(photo);
+          return {
+            id: photo.id,
+            takenAt: photo.takenAt.toISOString(),
+            caption: photo.caption ?? null,
+            distanceM: photo.distanceM ?? null,
+            uploadStatus: photo.uploadStatus,
+            markedUnsuitable: photo.markedUnsuitable,
+            url: links.url,
+            thumbUrl: links.thumbUrl,
+          };
+        }),
+    );
     return {
       id: item.id,
       reportId: item.reportId,
@@ -88,16 +130,7 @@ export class ItemViews {
       crewCount: item.crewCount ?? null,
       note: item.note ?? null,
       approvedAt: item.approvedAt?.toISOString() ?? null,
-      photos: loaded.photos
-        .filter((photo) => photo.reportId === report.id && (photo.itemId === item.id || photo.itemId === null))
-        .map((photo) => ({
-          id: photo.id,
-          takenAt: photo.takenAt.toISOString(),
-          caption: photo.caption ?? null,
-          distanceM: photo.distanceM ?? null,
-          uploadStatus: photo.uploadStatus,
-          markedUnsuitable: photo.markedUnsuitable,
-        })),
+      photos,
       reviews: reviews.map((review) => ({
         id: review.id,
         stage: review.stage as 1 | 2,

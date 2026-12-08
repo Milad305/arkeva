@@ -46,6 +46,8 @@ export function quantityText(item: FieldItemDto): string | null {
 export function toPhotos(photos: FieldPhotoDto[]): Photo[] {
   return photos.map((photo) => ({
     id: photo.id,
+    url: photo.url ?? undefined,
+    thumbUrl: photo.thumbUrl ?? undefined,
     alt: photo.caption ?? 'عکس گزارش',
     tag: `${formatTime(photo.takenAt)}${photo.distanceM != null ? ` · ${toFaDigits(photo.distanceM)}م` : ''}`,
   }));

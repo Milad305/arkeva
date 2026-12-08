@@ -8,8 +8,10 @@ import { IconButton } from './IconButton';
 
 export interface Photo {
   id: string;
-  /** نشانی تصویر؛ نبودش ← جای‌گزین راه‌راه. */
+  /** نشانی تصویر کامل (برای Lightbox)؛ نبودش ← جای‌گزین راه‌راه. */
   url?: string;
+  /** نشانی بندانگشتی (برای PhotoThumb)؛ در صورت نبود، از `url` استفاده می‌شود. */
+  thumbUrl?: string;
   /** متن جایگزین — توصیف کار انجام‌شده. */
   alt: string;
   /** مهر زمان یا مکان روی گوشهٔ تصویر. */
@@ -30,12 +32,21 @@ export interface PhotoThumbProps {
  * وقتی `url` نیست، همان جای‌گزین راه‌راه بوم نشان داده می‌شود.
  */
 export function PhotoThumb({ photo, width = 64, moreCount, onClick, className }: PhotoThumbProps) {
+  const src = photo.thumbUrl ?? photo.url;
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
+
   const content = (
     <>
-      {photo.url ? (
+      {src && !failed ? (
         <img
-          src={photo.url}
+          src={src}
           alt={photo.alt}
+          loading="lazy"
+          onError={() => setFailed(true)}
           style={{ width: '100%', height: '100%', objectFit: 'cover' }}
         />
       ) : (
@@ -80,6 +91,13 @@ export interface LightboxProps {
 /** نمایش بزرگ عکس‌ها با پیمایش فلش و بستن با Escape. */
 export function Lightbox({ photos, index, onClose, onNavigate }: LightboxProps) {
   const [isReady, setIsReady] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const current = index !== null ? photos[index] : undefined;
+  const currentSrc = current?.url ?? current?.thumbUrl;
+
+  useEffect(() => {
+    setFailed(false);
+  }, [currentSrc]);
 
   useEffect(() => {
     setIsReady(index !== null);
@@ -125,10 +143,11 @@ export function Lightbox({ photos, index, onClose, onNavigate }: LightboxProps) 
       </div>
 
       <div className="row jc grow" style={{ padding: 24, minHeight: 0 }}>
-        {photo.url ? (
+        {currentSrc && !failed ? (
           <img
-            src={photo.url}
+            src={currentSrc}
             alt={photo.alt}
+            onError={() => setFailed(true)}
             style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
           />
         ) : (

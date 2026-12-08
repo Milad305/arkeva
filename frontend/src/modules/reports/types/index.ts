@@ -35,6 +35,10 @@ export interface FieldPhotoDto {
   distanceM: number | null;
   uploadStatus: 'pending' | 'complete';
   markedUnsuitable: boolean;
+  /** لینک امضاشدهٔ تصویر بزرگ (یا اصلی)؛ تا پایان بارگذاری تهی است. */
+  url?: string | null;
+  /** لینک امضاشدهٔ بندانگشتی (یا اصلی)؛ تا پایان بارگذاری تهی است. */
+  thumbUrl?: string | null;
 }
 
 export interface RequiredActionDto {
